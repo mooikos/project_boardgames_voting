@@ -1,0 +1,16 @@
+# Backups
+/backup/
+
+# Bundler
+/.bundle/
+/vendor/bundle/
+
+# Environment variables
+.env
+.env.*
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
