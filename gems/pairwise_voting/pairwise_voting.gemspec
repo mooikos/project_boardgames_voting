@@ -6,7 +6,7 @@ Gem::Specification.new do |spec|
   # Gem identity & metadata
   spec.name = "pairwise_voting"
   spec.version = PairwiseVoting::VERSION
-  spec.authors = ["Massimiliano De Vivo"]
+  spec.authors = ["PairwiseVoting Contributors"]
   spec.summary = "Framework-agnostic pairwise (head-to-head) voting and ranking engine."
   spec.description = <<~DESC.strip
     A reusable, zero-dependency Ruby library for per-voter pairwise comparisons
