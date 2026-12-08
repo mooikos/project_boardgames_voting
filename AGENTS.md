@@ -7,6 +7,7 @@
 3. **Comment config/setup files clearly**: Add concise, generic comments above entries or categories in configuration/setup files explaining what each group is for.
 4. **Drive iteratively with questions**: Keep proposing focused design questions (via multiple-choice where helpful) whenever a design choice arises.
 5. **Keep documentation up to date**: After every round of decisions or completed phase, update `docs/project-decisions.md` (and `docs/setup-history.md` when setup/commands change) so work can always be resumed cleanly.
+6. **Maintain the extractable playbook (`docs/playbook/`)**: Whenever we adopt a new reusable methodology habit, Ruby/tooling choice, or testing pattern, update `docs/playbook/methodology.md` and/or `docs/playbook/ruby-setup-guide.md`. Keep everything inside `docs/playbook/` strictly **project-agnostic** (zero boardgame or app-specific references) so the folder can be copied or extracted into other projects as-is.
 
 ## Architecture & Hard Boundaries
 
