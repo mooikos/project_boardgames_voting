@@ -42,7 +42,7 @@ Group dependencies by role with short category headers:
 source "https://rubygems.org"
 
 # Web framework & server
-gem "puma", "~> 6.6"
+gem "puma", "~> 8.1"
 gem "rackup", "~> 2.2"
 gem "sinatra", "~> 4.1"
 
@@ -55,6 +55,16 @@ group :development, :test do
 
   # Browser UI testing
   gem "selenium-webdriver", "~> 4.27"
+
+  # Static analysis & security
+  gem "bundler-audit", "~> 0.9"
+  gem "rubocop", "~> 1.75", require: false
+  gem "rubocop-performance", "~> 1.25", require: false
+  gem "rubocop-rake", "~> 0.7", require: false
+  gem "rubocop-rspec", "~> 3.5", require: false
+
+  # Debugging
+  gem "debug", "~> 1.10"
 end
 ```
 
@@ -93,17 +103,19 @@ Auto-require `spec_helper` so individual spec files stay free of `require_relati
 
 ### RSpec Conventions
 - Prefer `RSpec.describe MyClass` with `described_class` and `subject(:instance)`.
+- Mirror module/class namespaces in spec paths (`MyApp::Web` → `spec/my_app/web_spec.rb`) so `RSpec/SpecFilePathFormat` passes cleanly without overrides.
 - Organize unit specs by method name (`describe ".new"`, `describe "#method_name"`).
 - Share repeated app/fixture setup across specs via `RSpec.shared_context` in `spec/support/` and opt in explicitly with `include_context "..."`.
 - Use RSpec `double(...)` with `allow` / `have_received` instead of hand-rolled anonymous fake objects.
 
 ### Consistent `Rakefile` Namespaces
-Group all test suites under `namespace :spec` so fast feedback stays the default while browser UI tests remain one command away:
+Group test suites under `namespace :spec` and quality checks under `namespace :quality` so fast feedback stays the default while browser UI tests and linters remain one command away:
 
 ```ruby
 # frozen_string_literal: true
 
 require "rspec/core/rake_task"
+require "rubocop/rake_task"
 
 # Project test suites
 namespace :spec do
@@ -124,10 +136,33 @@ namespace :spec do
   end
 end
 
+# Static analysis & security checks
+namespace :quality do
+  # Ruby linter (RuboCop + extensions)
+  RuboCop::RakeTask.new(:lint)
+
+  # Dependency CVE check (bundler-audit)
+  desc "Check Gemfile.lock for known security advisories"
+  task :audit do
+    sh "bundle exec bundle-audit check --update"
+  end
+
+  # Run all quality checks
+  desc "Run RuboCop and bundler-audit"
+  task all: %i[lint audit]
+end
+
 task default: "spec:fast"
 ```
 
-## 4. Pure Selenium WebDriver + Lightweight Page Objects
+## 4. Static Analysis, Security & Debugging
+
+- **RuboCop + extensions** (`rubocop`, `rubocop-performance`, `rubocop-rake`, `rubocop-rspec`, plus ORM-specific plugins such as `rubocop-sequel` when applicable): configured via `.rubocop.yml` using `plugins:` and `TargetRubyVersion: 3.4` (`RSpec/DescribeClass` excluded for `spec/ui/**/*` browser flow specs).
+- **`bundler-audit`**: checks `Gemfile.lock` against the Ruby Advisory Database (`bundle exec rake quality:audit`).
+- **Note on Brakeman**: Brakeman targets Ruby on Rails conventions and does not apply to plain Ruby / Sinatra apps; rely on RuboCop's built-in `Security/*` cops, `bundler-audit`, and Sinatra's `Rack::Protection`.
+- **`debug` gem**: Ruby's official debugger (`binding.break` / `debugger`) included in `group :development, :test`.
+
+## 5. Pure Selenium WebDriver + Lightweight Page Objects
 
 For end-to-end browser verification without Capybara:
 
@@ -151,5 +186,8 @@ bundle exec rake                    # Run fast unit & request specs
 bundle exec rake spec:ui            # Run headless Chrome Selenium UI specs
 HEADLESS=0 bundle exec rake spec:ui # Watch Chrome execute UI specs live
 bundle exec rake spec:all           # Run all project specs
+bundle exec rake quality:lint       # Run RuboCop
+bundle exec rake quality:audit      # Run bundler-audit CVE check
+bundle exec rake quality:all        # Run RuboCop + bundler-audit
 bundle exec puma -p 9292            # Start local web server
 ```

@@ -8,6 +8,8 @@
 4. **Drive iteratively with questions**: Keep proposing focused design questions (via multiple-choice where helpful) whenever a design choice arises.
 5. **Keep documentation up to date**: After every round of decisions or completed phase, update `docs/project-decisions.md` (and `docs/setup-history.md` when setup/commands change) so work can always be resumed cleanly.
 6. **Maintain the extractable playbook (`docs/playbook/`)**: Whenever we adopt a new reusable methodology habit, Ruby/tooling choice, or testing pattern, update `docs/playbook/methodology.md` and/or `docs/playbook/ruby-setup-guide.md`. Keep everything inside `docs/playbook/` strictly **project-agnostic** (zero boardgame or app-specific references) so the folder can be copied or extracted into other projects as-is.
+7. **Keep Ruby code explicit and readable**: Prefer explicit `if / else / end` over ternary `? :` operators, avoid multi-value array returns, and raise custom domain errors on invalid actions instead of silently coercing or returning booleans.
+8. **[TEMPORARY — remove this rule once `backup/` is empty and deleted] Prune `backup/` incrementally**: After each micro-step, delete any files in `backup/` whose replacement has now been cleanly re-implemented and committed.
 
 ## Architecture & Hard Boundaries
 
@@ -32,6 +34,7 @@
   - Run fast test suite: `bundle exec rake`
   - Run Selenium Chrome UI suite: `bundle exec rake spec:ui` (`HEADLESS=0` to watch live)
   - Run full test suite: `bundle exec rake spec:all`
+  - Run quality checks: `bundle exec rake quality:all` (`quality:lint` for RuboCop, `quality:audit` for `bundler-audit`)
   - Run local web server: `bundle exec puma -p 9292`
 
 ## Current Progress
@@ -40,6 +43,7 @@
 - **Phase 1** (In Progress — Outside-In TDD):
   - Bootable Sinatra app (`config.ru`, `/`, `/vote`, `/rankings`) with uncompared-pair selection + completion state.
   - Pure Selenium WebDriver + lightweight Page Objects UI suite (`rake spec:ui`).
+  - Static analysis & debugging (`rubocop` + performance/rake/rspec/sequel, `bundler-audit`, `debug`, Puma `8.1.4`, `rake quality:all`).
   - Extractable, project-agnostic playbook in `docs/playbook/`.
   - Simplified from premature local gem packaging to plain, framework-agnostic `lib/pairwise_voting/`.
 - **Next Up**:

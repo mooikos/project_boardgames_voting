@@ -26,7 +26,13 @@ A reusable workflow for building software in small, transparent, test-driven ste
 - **Separate fast feedback from slow browser checks**: Keep the default test command sub-second (unit + request specs) and run real browser UI specs via a dedicated task.
 - **Keep navigation, actions, and queries separate**: In UI specs, prefer explicit multi-line steps (`page.visit`, then `page.action`, then `result = page.query`) over chaining commands and queries together.
 
-## 4. Configuration, Documentation & Cleanup
+## 4. Code Readability & Explicitness
+
+- **Prefer explicit `if / else / end` over ternary `? :`**: Avoid ternary operators in most cases so branching reads clearly top-to-bottom.
+- **Avoid multi-value array returns**: Return a single clear value or a named value object (`Data.define`) instead of packing unrelated values into `[first, second]` arrays.
+- **Fail loudly on invalid inputs**: Raise explicit custom domain errors rather than silently coercing inputs or returning `false`.
+
+## 5. Configuration, Documentation & Cleanup
 
 - **Comment configuration files cleanly**: Add concise, generic category headers above entries in config/setup files (`.gitignore`, `Gemfile`, `.rspec`, `Rakefile`, `config.ru`, etc.) without hardcoding project-specific prose where generic labels are clearer.
 - **Living documentation**: Record architecture/product decisions in a living spec and keep reusable technical playbooks updated whenever a new tool or pattern is adopted.

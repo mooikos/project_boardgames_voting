@@ -24,9 +24,11 @@ Last updated: 2026-11-30
 - **Primary Keys**: Standard PostgreSQL `BIGSERIAL` (`bigint`) primary keys with foreign keys.
 - **Deployment Target**: Fly.io (planned in Phase 4C, using `ENV["DATABASE_URL"]` and `GET /up` health check).
 - **Testing**: RSpec (`spec:fast` via `rack-test` + unit specs, `spec:ui` via pure Selenium WebDriver + Chrome + lightweight Page Objects, `spec:all` for everything).
+- **Static Analysis & Debugging**: `rubocop` (+ `rubocop-rspec`, `rubocop-performance`, `rubocop-rake`, `rubocop-sequel`), `bundler-audit` (`rake quality:all`), and Ruby's `debug` gem. *(Skip `brakeman` since it is Rails-specific and does not apply to Sinatra; rely on RuboCop `Security/*` cops, `bundler-audit`, and Sinatra's `Rack::Protection`.)*
 
 ### Reusable `PairwiseVoting` Module (`lib/pairwise_voting/`)
 - Kept as a clean, framework-agnostic plain Ruby module inside `lib/pairwise_voting/` + anonymized `spec/pairwise_voting/` (YAGNI: no `.gemspec` or separate local gem runner until a second project actually needs it).
+- **Future Selection Enhancement**: Move beyond purely random uncompared pairs to prioritize items the voter has **not yet voted on / compared** (least-compared items first) so every game gets ranked quickly.
 - Per-voter isolation: all votes, skips, ratings, and item exclusions are scoped by `voter_id`.
 - Actions supported:
   - Choose left or right (`swipe(voter_id:, matchup:, direction: :left | :right)` or `record_vote`).
