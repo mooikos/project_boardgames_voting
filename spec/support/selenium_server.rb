@@ -11,16 +11,21 @@ module SeleniumServer
     port = server.add_tcp_listener("127.0.0.1", 0).addr[1]
     server.run
 
-    options = Selenium::WebDriver::Chrome::Options.new
-    options.add_argument("--headless=new") unless ENV["HEADLESS"] == "0"
-    options.add_argument("--window-size=1280,900")
-
-    driver = Selenium::WebDriver.for(:chrome, options: options)
+    driver = build_chrome_driver
     wait = Selenium::WebDriver::Wait.new(timeout: 5)
 
     yield driver, "http://127.0.0.1:#{port}", wait
   ensure
     driver&.quit
     server&.stop(true)
+  end
+
+  private
+
+  def build_chrome_driver
+    options = Selenium::WebDriver::Chrome::Options.new
+    options.add_argument("--headless=new") unless ENV["HEADLESS"] == "0"
+    options.add_argument("--window-size=1280,900")
+    Selenium::WebDriver.for(:chrome, options: options)
   end
 end

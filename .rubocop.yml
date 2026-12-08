@@ -1,0 +1,36 @@
+# RuboCop extensions
+plugins:
+  - rubocop-performance
+  - rubocop-rake
+  - rubocop-rspec
+  - rubocop-sequel
+
+# Global settings
+AllCops:
+  TargetRubyVersion: 3.4
+  NewCops: enable
+  Exclude:
+    - "backup/**/*"
+    - "vendor/**/*"
+
+# Layout preferences
+Layout/MultilineMethodCallIndentation:
+  EnforcedStyle: indented
+
+# Style preferences
+Style/Documentation:
+  Enabled: false
+
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
+
+# RSpec preferences
+RSpec/DescribeClass:
+  Exclude:
+    - "spec/ui/**/*"
+
+RSpec/ExampleLength:
+  Max: 15
+
+RSpec/MultipleExpectations:
+  Max: 5

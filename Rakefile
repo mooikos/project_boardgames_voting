@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "rspec/core/rake_task"
+require "rubocop/rake_task"
 
 # Project test suites
 namespace :spec do
@@ -19,6 +20,22 @@ namespace :spec do
   RSpec::Core::RakeTask.new(:all) do |t|
     t.pattern = "spec/**/*_spec.rb"
   end
+end
+
+# Static analysis & security checks
+namespace :quality do
+  # Ruby linter (RuboCop + extensions)
+  RuboCop::RakeTask.new(:lint)
+
+  # Dependency CVE check (bundler-audit)
+  desc "Check Gemfile.lock for known security advisories"
+  task :audit do
+    sh "bundle exec bundle-audit check --update"
+  end
+
+  # Run all quality checks
+  desc "Run RuboCop and bundler-audit"
+  task all: %i[lint audit]
 end
 
 task default: "spec:fast"

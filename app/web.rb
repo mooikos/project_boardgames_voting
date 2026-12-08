@@ -28,7 +28,7 @@ module BoardgamesVoting
       if settings.games.size < 2
         @insufficient_games = true
       else
-        compared_pairs = settings.votes.map { |vote| Set[vote[:winner_id], vote[:loser_id]] }.to_set
+        compared_pairs = settings.votes.to_set { |vote| Set[vote[:winner_id], vote[:loser_id]] }
         uncompared_pairs = settings.games.combination(2).reject do |left, right|
           compared_pairs.include?(Set[left[:id], right[:id]])
         end

@@ -5,6 +5,7 @@ require_relative "pages/vote_page"
 
 RSpec.describe "Vote UI" do
   include SeleniumServer
+
   include_context "with sample voting app"
 
   it "submits POST /vote and records the preference when clicking a game button" do

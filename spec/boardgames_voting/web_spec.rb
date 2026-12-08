@@ -2,6 +2,7 @@
 
 RSpec.describe BoardgamesVoting::Web do
   include Rack::Test::Methods
+
   include_context "with sample voting app"
 
   describe "GET /" do

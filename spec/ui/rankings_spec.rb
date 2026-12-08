@@ -5,6 +5,7 @@ require_relative "pages/rankings_page"
 
 RSpec.describe "Rankings UI" do
   include SeleniumServer
+
   include_context "with sample voting app"
 
   let(:votes) { [{ winner_id: wingspan[:id], loser_id: azul[:id] }] }
