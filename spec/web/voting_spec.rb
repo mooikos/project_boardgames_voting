@@ -22,6 +22,15 @@ RSpec.describe BoardgamesVoting::Web do
   let(:games) { [wingspan, azul] }
   let(:votes) { [] }
 
+  describe "GET /" do
+    it "redirects to /vote" do
+      get "/"
+
+      expect(last_response).to be_redirect
+      expect(last_response.location).to end_with("/vote")
+    end
+  end
+
   describe "GET /vote" do
     it "displays two boardgames to compare" do
       get "/vote"

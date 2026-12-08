@@ -7,13 +7,21 @@ module BoardgamesVoting
     # Sinatra paths & defaults
     set :root, File.expand_path("..", __dir__)
     set :views, File.expand_path("views", __dir__)
-    set :games, []
+    set :games, [
+      { id: 1, name: "Wingspan" },
+      { id: 2, name: "Azul" },
+      { id: 3, name: "Brass: Birmingham" }
+    ]
     set :votes, []
 
     helpers do
       def h(text)
         Rack::Utils.escape_html(text.to_s)
       end
+    end
+
+    get "/" do
+      redirect "/vote"
     end
 
     get "/vote" do
