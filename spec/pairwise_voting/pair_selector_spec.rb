@@ -45,4 +45,23 @@ RSpec.describe PairwiseVoting::PairSelector do
       end
     end
   end
+
+  describe "#record_vote" do
+    it "raises DuplicateVoteError when the same pair is recorded twice in reverse order" do
+      pair_selector.record_vote(winner_id: item_a, loser_id: item_b)
+
+      expect { pair_selector.record_vote(winner_id: item_b, loser_id: item_a) }
+        .to raise_error(PairwiseVoting::DuplicateVoteError)
+    end
+
+    it "raises InvalidVoteError when an item ID is not in the pool" do
+      expect { pair_selector.record_vote(winner_id: item_a, loser_id: "unknown_item") }
+        .to raise_error(PairwiseVoting::InvalidVoteError)
+    end
+
+    it "raises InvalidVoteError when winner_id and loser_id are identical" do
+      expect { pair_selector.record_vote(winner_id: item_a, loser_id: item_a) }
+        .to raise_error(PairwiseVoting::InvalidVoteError)
+    end
+  end
 end

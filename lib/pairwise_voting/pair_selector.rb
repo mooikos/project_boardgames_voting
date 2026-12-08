@@ -9,7 +9,18 @@ module PairwiseVoting
       @items = sorted_ids.to_h { |id| [id, { compared_ids: [] }] }
       @total_pairs = sorted_ids.size * (sorted_ids.size - 1) / 2
       @total_compared = 0
-      votes.each { |vote| register_vote(vote) }
+      votes.each { |vote| record_vote(winner_id: vote[:winner_id], loser_id: vote[:loser_id]) }
+    end
+
+    def record_vote(winner_id:, loser_id:)
+      validate_vote_items!(winner_id, loser_id)
+
+      pair = [winner_id, loser_id].sort
+      compared_ids = @items[pair.first][:compared_ids]
+      raise DuplicateVoteError, "Pair has already been compared" if compared_ids.include?(pair.last)
+
+      compared_ids << pair.last
+      @total_compared += 1
     end
 
     def select
@@ -30,15 +41,12 @@ module PairwiseVoting
 
     private
 
-    def register_vote(vote)
-      pair = [vote[:winner_id], vote[:loser_id]].sort
-      low_id = pair.first
-      high_id = pair.last
-      compared_ids = @items[low_id][:compared_ids]
-      return if compared_ids.include?(high_id)
+    def validate_vote_items!(winner_id, loser_id)
+      unless @items.key?(winner_id) && @items.key?(loser_id)
+        raise InvalidVoteError, "Vote references an unknown item ID"
+      end
 
-      compared_ids << high_id
-      @total_compared += 1
+      raise InvalidVoteError, "Vote items must be distinct" if winner_id == loser_id
     end
 
     def remaining_pairs_for(element, element_index)
