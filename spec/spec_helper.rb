@@ -4,6 +4,7 @@ ENV["APP_ENV"] = "test"
 
 require "rack/test"
 require_relative "../app/web"
+require_relative "support/web_app_context"
 
 RSpec.configure do |config|
   config.expect_with :rspec do |expectations|

@@ -1,0 +1,21 @@
+# frozen_string_literal: true
+
+RSpec.shared_context "with sample voting app" do
+  subject(:app) do
+    catalog = games
+    recorded_votes = votes
+
+    Class.new(BoardgamesVoting::Web) do
+      set :environment, :test
+      set :raise_errors, true
+      set :show_exceptions, false
+      set :games, catalog
+      set :votes, recorded_votes
+    end
+  end
+
+  let(:wingspan) { { id: 1, name: "Wingspan" } }
+  let(:azul) { { id: 2, name: "Azul" } }
+  let(:games) { [wingspan, azul] }
+  let(:votes) { [] }
+end

@@ -2,25 +2,7 @@
 
 RSpec.describe BoardgamesVoting::Web do
   include Rack::Test::Methods
-
-  subject(:app) do
-    catalog = games
-    recorded_votes = votes
-
-    Class.new(described_class) do
-      set :environment, :test
-      set :raise_errors, true
-      set :show_exceptions, false
-      set :protection, false
-      set :games, catalog
-      set :votes, recorded_votes
-    end
-  end
-
-  let(:wingspan) { { id: 1, name: "Wingspan" } }
-  let(:azul) { { id: 2, name: "Azul" } }
-  let(:games) { [wingspan, azul] }
-  let(:votes) { [] }
+  include_context "with sample voting app"
 
   describe "GET /" do
     it "redirects to /vote" do

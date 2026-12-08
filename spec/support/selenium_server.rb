@@ -1,0 +1,26 @@
+# frozen_string_literal: true
+
+require "puma"
+require "puma/log_writer"
+require "selenium-webdriver"
+
+# Boots a Rack app on an ephemeral local Puma port and yields a Selenium Chrome WebDriver.
+module SeleniumServer
+  def with_browser(rack_app)
+    server = Puma::Server.new(rack_app, nil, log_writer: Puma::LogWriter.null)
+    port = server.add_tcp_listener("127.0.0.1", 0).addr[1]
+    server.run
+
+    options = Selenium::WebDriver::Chrome::Options.new
+    options.add_argument("--headless=new") unless ENV["HEADLESS"] == "0"
+    options.add_argument("--window-size=1280,900")
+
+    driver = Selenium::WebDriver.for(:chrome, options: options)
+    wait = Selenium::WebDriver::Wait.new(timeout: 5)
+
+    yield driver, "http://127.0.0.1:#{port}", wait
+  ensure
+    driver&.quit
+    server&.stop(true)
+  end
+end
