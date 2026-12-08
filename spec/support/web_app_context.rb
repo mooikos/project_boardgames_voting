@@ -16,6 +16,7 @@ RSpec.shared_context "with sample voting app" do
 
   let(:wingspan) { { id: 1, name: "Wingspan" } }
   let(:azul) { { id: 2, name: "Azul" } }
+  let(:brass) { { id: 3, name: "Brass: Birmingham" } }
   let(:games) { [wingspan, azul] }
   let(:votes) { [] }
 end

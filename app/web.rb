@@ -25,7 +25,17 @@ module BoardgamesVoting
     end
 
     get "/vote" do
-      @left_game, @right_game = settings.games.first(2)
+      if settings.games.size < 2
+        @insufficient_games = true
+      else
+        compared_pairs = settings.votes.map { |vote| Set[vote[:winner_id], vote[:loser_id]] }.to_set
+        uncompared_pairs = settings.games.combination(2).reject do |left, right|
+          compared_pairs.include?(Set[left[:id], right[:id]])
+        end
+
+        @left_game, @right_game = uncompared_pairs.sample
+      end
+
       erb :vote
     end
 

@@ -22,6 +22,29 @@ RSpec.describe BoardgamesVoting::Web do
       expect(last_response.body).to include(wingspan[:name])
       expect(last_response.body).to include(azul[:name])
     end
+
+    context "when a pair has already been compared" do
+      let(:games) { [wingspan, azul, brass] }
+      let(:votes) { [{ winner_id: azul[:id], loser_id: wingspan[:id] }] }
+
+      it "displays an uncompared pair instead of repeating the compared pair" do
+        get "/vote"
+
+        expect(last_response.status).to eq(200)
+        expect(last_response.body).to include(brass[:name])
+      end
+    end
+
+    context "when all pairs have been compared" do
+      let(:votes) { [{ winner_id: wingspan[:id], loser_id: azul[:id] }] }
+
+      it "displays a completion message" do
+        get "/vote"
+
+        expect(last_response.status).to eq(200)
+        expect(last_response.body).to include("All pairs compared!")
+      end
+    end
   end
 
   describe "POST /vote" do
