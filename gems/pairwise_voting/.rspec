@@ -1,9 +1,0 @@
-# Test helper
---require spec_helper
-
-# Output format & colors
---format documentation
---color
-
-# Execution order
---order random

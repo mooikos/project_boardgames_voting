@@ -5,7 +5,7 @@ Last updated: 2026-11-30
 ## 1. Vision & Product Goals
 
 - Build an iterative **Boardgames Voting** web app in **Ruby + Sinatra** where users compare two boardgames at a time (choosing left or right) to express personal preferences.
-- **Reusable Pairwise Voting Engine**: Extract the "voting between two things" logic into completely separate, framework-agnostic Ruby classes (`gems/pairwise_voting/`) ready to reuse in other projects.
+- **Reusable Pairwise Voting Engine**: Keep the "voting between two things" logic in completely separate, framework-agnostic Ruby classes (`lib/pairwise_voting/`) with zero Sinatra, Sequel, or boardgame coupling — applying YAGNI by avoiding premature gem packaging while keeping extraction into a gem trivial once a second project needs it.
 - **Long-Term Goal**: Given a group of people joining a game-night session, recommend boardgames owned by attendees — not always picking the single highest-rated game, but **rotating across owned games** so multiple games get played and none are ignored.
 
 ## 2. Recorded Decisions
@@ -23,10 +23,10 @@ Last updated: 2026-11-30
 - **Database**: Local PostgreSQL 19 via Docker Compose (`postgres:19`, port `5432`), accessed via **Sequel** (`sequel` + `pg`).
 - **Primary Keys**: Standard PostgreSQL `BIGSERIAL` (`bigint`) primary keys with foreign keys.
 - **Deployment Target**: Fly.io (planned in Phase 4C, using `ENV["DATABASE_URL"]` and `GET /up` health check).
-- **Testing**: RSpec (with `rack-test` for Sinatra routes and a shared repository contract between `InMemory` and `SequelPairwiseRepository`).
+- **Testing**: RSpec (`spec:fast` via `rack-test` + unit specs, `spec:ui` via pure Selenium WebDriver + Chrome + lightweight Page Objects, `spec:all` for everything).
 
-### Reusable `pairwise_voting` Gem (`gems/pairwise_voting/`)
-- Packaged as a standalone local gem (`pairwise_voting.gemspec`, loaded via `path:` in root `Gemfile`, zero runtime dependencies).
+### Reusable `PairwiseVoting` Module (`lib/pairwise_voting/`)
+- Kept as a clean, framework-agnostic plain Ruby module inside `lib/pairwise_voting/` + anonymized `spec/pairwise_voting/` (YAGNI: no `.gemspec` or separate local gem runner until a second project actually needs it).
 - Per-voter isolation: all votes, skips, ratings, and item exclusions are scoped by `voter_id`.
 - Actions supported:
   - Choose left or right (`swipe(voter_id:, matchup:, direction: :left | :right)` or `record_vote`).

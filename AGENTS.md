@@ -11,9 +11,9 @@
 
 ## Architecture & Hard Boundaries
 
-- **Extracted Reusable Gem**: `gems/pairwise_voting/` (`PairwiseVoting`) is a zero-dependency Ruby library (`>= 3.2`) loaded via `path:` in the root `Gemfile`.
-  - **NEVER** leak Sinatra, PostgreSQL/Sequel, or boardgame domain concepts into `gems/pairwise_voting/`.
-  - Keep the repository storage contract verified by `gems/pairwise_voting/spec/support/repository_contract.rb` (shared by both `InMemory` and `SequelPairwiseRepository`).
+- **Reusable Pairwise Voting Module**: `lib/pairwise_voting/` (`PairwiseVoting`) is a plain, framework-agnostic Ruby library kept completely isolated inside `lib/pairwise_voting/` + `spec/pairwise_voting/` (no premature gem packaging — easy to extract into a gem when a second project exists).
+  - **NEVER** leak Sinatra, PostgreSQL/Sequel, or boardgame domain concepts into `lib/pairwise_voting/`.
+  - Keep `spec/pairwise_voting/` anonymized (generic `item_a`, `item_b`, `voter_1` IDs) and verify any repository implementations via a shared repository contract.
 - **Web Stack**: Ruby `3.4.13` (via `asdf` / `.tool-versions`), modular Sinatra (`BoardgamesVoting::Web < Sinatra::Base`), Sequel + `pg` against local Docker PostgreSQL 19 (port `5432`, `BIGSERIAL` PKs), ERB + bespoke CSS + minimal vanilla JS (no Node/build pipeline).
 - **Domain Rules**:
   - Votes/comparisons are strictly per-user (`voter_id` = `users.id`).
@@ -26,18 +26,25 @@
 
 - Ruby is managed via `asdf` (`~/.asdf/shims/bundle`, Ruby `3.4.13`).
 - Local archive of prior prototype lives in gitignored `backup/` (never committed).
-- Commands (once wired in Phases 1–2):
-  - Start Postgres: `docker compose up -d --wait`
-  - Prepare & seed DBs: `bundle exec rake db:prepare db:seed`
-  - Run full test suite (gem + app): `bundle exec rake`
+- Commands:
+  - Start Postgres: `docker compose up -d --wait` (once wired in Phase 2)
+  - Prepare & seed DBs: `bundle exec rake db:prepare db:seed` (once wired in Phase 2)
+  - Run fast test suite: `bundle exec rake`
+  - Run Selenium Chrome UI suite: `bundle exec rake spec:ui` (`HEADLESS=0` to watch live)
+  - Run full test suite: `bundle exec rake spec:all`
   - Run local web server: `bundle exec puma -p 9292`
 
 ## Current Progress
 
 - **Phase 0** (Done): Clean git reset (`backup/` archived & gitignored), fresh blueprint (`AGENTS.md`, `docs/project-decisions.md`).
+- **Phase 1** (In Progress — Outside-In TDD):
+  - Bootable Sinatra app (`config.ru`, `/`, `/vote`, `/rankings`) with uncompared-pair selection + completion state.
+  - Pure Selenium WebDriver + lightweight Page Objects UI suite (`rake spec:ui`).
+  - Extractable, project-agnostic playbook in `docs/playbook/`.
+  - Simplified from premature local gem packaging to plain, framework-agnostic `lib/pairwise_voting/`.
 - **Next Up**:
-  - **Phase 1**: Project scaffold & `gems/pairwise_voting/` local gem (micro-steps 1.1–1.7).
-  - **Phase 2**: Docker PostgreSQL 19, Sequel migrations, `SequelPairwiseRepository`, `bcrypt` auth, BGG entity importer (micro-steps 2.1–2.6).
-  - **Phase 3**: Sinatra web app — Compare, Quick Undo, Personal Rankings, Comparison History, Catalog & BGG lookup (micro-steps 3.1–3.7).
+  - Extract inline voting/ranking logic from `app/web.rb` into `lib/pairwise_voting/` + anonymized specs.
+  - **Phase 2**: Docker PostgreSQL 19, Sequel migrations, `SequelPairwiseRepository`, `bcrypt` auth, BGG entity importer.
+  - **Phase 3**: Full web app — Skip, Haven't Played, Quick Undo, Personal Rankings, Comparison History, Catalog & BGG lookup, CSS/JS.
   - **Phase 4B**: Game ownership + Group game-night sessions with fair rotation recommender.
   - **Phase 4C**: Fly.io deployment (`Dockerfile`, `fly.toml`, production hardening).

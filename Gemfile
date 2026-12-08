@@ -2,9 +2,6 @@
 
 source "https://rubygems.org"
 
-# Local gems
-gem "pairwise_voting", path: "gems/pairwise_voting"
-
 # Web framework & server
 gem "puma", "~> 6.6"
 gem "rackup", "~> 2.2"
