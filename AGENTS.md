@@ -17,7 +17,7 @@
 - **Domain Rules**:
   - Votes/comparisons are strictly per-user (`voter_id` = `users.id`).
   - **One pairwise comparison per pair** per user (`allow_repeat: false` default).
-  - **UI copy**: Talk about **preferences** and **comparisons** — avoid "wins/losses", "win rate", or raw Elo numbers in user-facing views.
+  - **UI copy**: Talk about **preferences**, **comparisons**, and numeric **score** — avoid "wins/losses" or "win rate" in user-facing views.
   - **BoardGameGeek (BGG)**: Used strictly as boardgame **identity & entity metadata** (`bgg_id`, title, year, player counts, playtime, images, description). Do **not** assume users have a BGG profile or BGG collection. Support `BGG_API_TOKEN` for live XML API2 calls plus local XML fixtures for offline dev/testing.
   - **Future Long-Term Goal**: Group game-night sessions recommending from games owned by attendees, balancing group preferences with play-history rotation so less-recently-played / unplayed games get rotated in.
 

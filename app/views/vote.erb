@@ -1,0 +1,19 @@
+<h1>Which would you rather play?</h1>
+
+<% if @left_game && @right_game %>
+  <form action="/vote" method="post">
+    <input type="hidden" name="left_id" value="<%= @left_game[:id] %>">
+    <input type="hidden" name="right_id" value="<%= @right_game[:id] %>">
+    <input type="hidden" name="direction" value="left">
+    <button type="submit"><%= h(@left_game[:name]) %></button>
+  </form>
+
+  <form action="/vote" method="post">
+    <input type="hidden" name="left_id" value="<%= @left_game[:id] %>">
+    <input type="hidden" name="right_id" value="<%= @right_game[:id] %>">
+    <input type="hidden" name="direction" value="right">
+    <button type="submit"><%= h(@right_game[:name]) %></button>
+  </form>
+<% else %>
+  <p>Need at least 2 games to compare.</p>
+<% end %>

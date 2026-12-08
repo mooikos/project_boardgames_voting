@@ -46,7 +46,7 @@ Last updated: 2026-11-30
 - **Email + Password auth** (`bcrypt`, normalized unique emails, `HttpOnly` signed session cookie).
 - **Comparison UX**: Side-by-side cards with click buttons + keyboard shortcuts (`←` / `→` to prefer, `↓` / `s` to skip, `z` to undo last preference), plus `"Haven't played"` per card.
 - **Undo & History UX**: Quick Undo bar on `/vote` undoes preference comparisons only (recalculating rankings and immediately re-showing that exact pair). Dedicated `/history` page in the top nav lists comparisons newest-first with a game filter, **Flip** (`A ↔ B`), and **Remove** actions that recalculate rankings automatically.
-- **Copy & Rankings**: Use preference/comparison language ("Which would you rather play?", "Preferred A over B", "N comparisons"), **not** "wins/losses" or "win rate" or raw Elo scores. Rankings page shows ranked preferences, uncompared games, and an Excluded / Haven't Played section with one-click Restore.
+- **Copy & Rankings**: Use preference/comparison language ("Which would you rather play?", "Preferred A over B", "N comparison(s)") and display the numeric score on `/rankings`, while avoiding "wins/losses" and "win rate". Rankings page shows ranked preferences, uncompared games, and an Excluded / Haven't Played section with one-click Restore.
 
 ## 3. Micro-Step Rebuild Roadmap
 
