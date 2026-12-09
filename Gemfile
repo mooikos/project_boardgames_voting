@@ -21,6 +21,7 @@ group :development, :test do
   gem "rack-test", "~> 2.2"
   gem "rake", "~> 13.2"
   gem "rspec", "~> 3.13"
+  gem "webmock", "~> 3.24", require: false
 
   # Browser UI testing
   gem "selenium-webdriver", "~> 4.27"

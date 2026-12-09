@@ -3,9 +3,12 @@
 ENV["APP_ENV"] = "test"
 
 require "rack/test"
+require "webmock/rspec"
 require_relative "../app/web"
 require_relative "support/database_helper"
 require_relative "support/web_app_context"
+
+WebMock.disable_net_connect!(allow_localhost: true)
 
 RSpec.configure do |config|
   config.expect_with :rspec do |expectations|
