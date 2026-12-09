@@ -9,7 +9,8 @@ Standard setup for RSpec, Rake task namespaces, and pure Selenium WebDriver brow
 
 ### RSpec Conventions
 - Prefer `RSpec.describe MyClass` with `described_class` and `subject(:my_class)` matching the class name 1-to-1 so tests stay resilient to class renames and immediately self-explanatory.
-- Mirror module/class namespaces in spec paths (`MyApp::Web` → `spec/my_app/web_spec.rb`) so `RSpec/SpecFilePathFormat` passes cleanly without overrides.
+- Mirror module/class namespaces in unit spec paths (`MyApp::Domain::Service` → `spec/my_app/domain/service_spec.rb`) so `RSpec/SpecFilePathFormat` passes cleanly without overrides.
+- Split HTTP endpoint specs 1-to-1 by route or feature area under a dedicated web subfolder (e.g., `spec/my_app/web/health_spec.rb`, `spec/my_app/web/..._spec.rb`), mirroring browser UI specs (`spec/ui/`) so endpoint suites stay small and focused (excluding that subfolder from `RSpec/SpecFilePathFormat` in `.rubocop.yml`).
 - Organize unit specs by method name (`describe ".new"`, `describe "#method_name"`) so output reads like an executable API specification.
 - Share repeated app/fixture setup across specs via `RSpec.shared_context` in `spec/support/` and opt in explicitly with `include_context "..."` to avoid hidden global magic while eliminating duplication.
 - Use RSpec `double(...)` / `instance_double(...)` with `allow` / `have_received` for external boundaries rather than hand-rolled anonymous fake objects.
