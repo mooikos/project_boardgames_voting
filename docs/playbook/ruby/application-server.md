@@ -6,6 +6,7 @@ Lightweight Ruby web stack choices designed for fast iteration with zero JavaScr
 
 - Subclass `Sinatra::Base` (modular style) rather than using classic top-level DSL so the app can be configured, subclassed, and isolated cleanly in tests.
 - Keep Sinatra routes thin: parse HTTP params at the boundary and delegate domain logic to plain Ruby classes in `lib/`.
+- Disable Sinatra's debug exception page (`set :show_exceptions, false`) and define explicit `not_found` (404) and `error` (500) handlers so unhandled failures log internally without ever leaking stack traces or `ENV` secrets to browsers.
 - Rely on Sinatra's built-in `Rack::Protection` and signed `HttpOnly` (`same_site: :lax`) session cookies when sessions are enabled.
 
 ## 2. Views & Frontend (Zero Node Build Pipeline)

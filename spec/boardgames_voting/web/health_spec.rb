@@ -22,4 +22,24 @@ RSpec.describe BoardgamesVoting::Web do
       expect(last_response.location).to end_with("/vote")
     end
   end
+
+  describe "error handling" do
+    it "returns a clean 404 page for unknown routes" do
+      get "/does-not-exist"
+
+      expect(last_response.status).to eq(404)
+      expect(last_response.body).to include("Page not found")
+    end
+
+    it "returns a safe 500 page without leaking internal error details" do
+      app.set :raise_errors, false
+      allow(boardgames_repo).to receive(:all).and_raise(RuntimeError, "secret_internal_detail")
+
+      get "/vote"
+
+      expect(last_response.status).to eq(500)
+      expect(last_response.body).to include("Something went wrong")
+      expect(last_response.body).not_to include("secret_internal_detail")
+    end
+  end
 end

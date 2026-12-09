@@ -38,6 +38,17 @@ RSpec.describe BoardgamesVoting::Web do
         expect(last_response.body).to include("All pairs compared!")
       end
     end
+
+    context "when fewer than 2 games exist in the database" do
+      before { TEST_DB[:boardgames].delete }
+
+      it "displays an insufficient games message" do
+        get "/vote"
+
+        expect(last_response.status).to eq(200)
+        expect(last_response.body).to include("Need at least 2 games to compare.")
+      end
+    end
   end
 
   describe "POST /vote" do

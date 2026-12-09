@@ -16,5 +16,16 @@ RSpec.describe BoardgamesVoting::Web do
       expect(last_response.body).to include("1 comparison(s)")
       expect(last_response.body.index(wingspan.name)).to be < last_response.body.index(azul.name)
     end
+
+    context "when fewer than 2 games exist in the database" do
+      before { TEST_DB[:boardgames].delete }
+
+      it "renders an empty state instead of raising an error" do
+        get "/rankings"
+
+        expect(last_response.status).to eq(200)
+        expect(last_response.body).to include("Need at least 2 games to build rankings.")
+      end
+    end
   end
 end

@@ -1,10 +1,14 @@
 <h1>Your Rankings</h1>
 
-<ol>
-  <% @ranked_games.each do |entry| %>
-    <li>
-      <strong><%= h(entry[:game].name) %></strong>
-      — score: <%= entry[:score] %> · <%= entry[:comparisons] %> comparison(s)
-    </li>
-  <% end %>
-</ol>
+<% if @ranked_games.empty? %>
+  <p>Need at least 2 games to build rankings.</p>
+<% else %>
+  <ol>
+    <% @ranked_games.each do |entry| %>
+      <li>
+        <strong><%= h(entry[:game].name) %></strong>
+        — score: <%= entry[:score] %> · <%= entry[:comparisons] %> comparison(s)
+      </li>
+    <% end %>
+  </ol>
+<% end %>

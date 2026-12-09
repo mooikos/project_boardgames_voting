@@ -10,6 +10,7 @@ module BoardgamesVoting
     # Sinatra paths & defaults
     set :root, File.expand_path("..", __dir__)
     set :views, File.expand_path("views", __dir__)
+    set :show_exceptions, false
     set :db, -> { BoardgamesVoting::Database.connect }
     set :boardgames_repo, -> { BoardgamesVoting::Boardgames::Repository.new(settings.db) }
     set :votes, []
@@ -71,6 +72,8 @@ module BoardgamesVoting
 
       voting_engine(settings.boardgames_repo.all_ids).vote(matchup:, outcome:)
       redirect "/vote"
+    rescue ArgumentError, PairwiseVoting::Error
+      redirect "/vote"
     end
 
     get "/rankings" do
@@ -81,6 +84,25 @@ module BoardgamesVoting
       end
 
       erb :rankings
+    rescue PairwiseVoting::InsufficientItemsError
+      @ranked_games = []
+      erb :rankings
+    end
+
+    not_found do
+      @error_title = "Page not found"
+      @error_message = "The page you requested could not be found."
+      erb :error
+    end
+
+    error do
+      err = env["sinatra.error"]
+      warn("[BoardgamesVoting] #{err.class}: #{err.message}") if err && !settings.test?
+
+      status 500
+      @error_title = "Something went wrong"
+      @error_message = "An unexpected error occurred. Please try again later."
+      erb :error
     end
   end
 end
