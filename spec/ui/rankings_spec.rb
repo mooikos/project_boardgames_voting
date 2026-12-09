@@ -16,8 +16,8 @@ RSpec.describe "Rankings UI" do
       rankings_page.visit
       entries = rankings_page.entries
 
-      expect(entries.first).to include(wingspan[:name], "score: 1", "1 comparison(s)")
-      expect(entries.last).to include(azul[:name], "score: -1", "1 comparison(s)")
+      expect(entries.first).to include(wingspan.name, "score: 1", "1 comparison(s)")
+      expect(entries.last).to include(azul.name, "score: -1", "1 comparison(s)")
     end
   end
 end

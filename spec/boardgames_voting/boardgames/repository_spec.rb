@@ -2,7 +2,7 @@
 
 require_relative "../../../lib/boardgames_voting/boardgames/repository"
 
-RSpec.describe BoardgamesVoting::Boardgames::Repository, :db do
+RSpec.describe BoardgamesVoting::Boardgames::Repository do
   subject(:repository) { described_class.new(TEST_DB) }
 
   let(:wingspan_bgg_id) { 266_192 }

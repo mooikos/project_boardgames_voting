@@ -1,10 +1,10 @@
 <h1>Your Rankings</h1>
 
 <ol>
-  <% @ranked_games.each do |game| %>
+  <% @ranked_games.each do |entry| %>
     <li>
-      <strong><%= h(game[:name]) %></strong>
-      — score: <%= game[:score] %> · <%= game[:comparisons] %> comparison(s)
+      <strong><%= h(entry[:game].name) %></strong>
+      — score: <%= entry[:score] %> · <%= entry[:comparisons] %> comparison(s)
     </li>
   <% end %>
 </ol>

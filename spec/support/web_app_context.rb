@@ -2,26 +2,30 @@
 
 RSpec.shared_context "with sample voting app" do
   subject(:app) do
-    catalog = games
+    db = TEST_DB
+    repo = boardgames_repo
     recorded_votes = votes
 
     Class.new(BoardgamesVoting::Web) do
       set :environment, :test
       set :raise_errors, true
       set :show_exceptions, false
-      set :games, catalog
+      set :db, db
+      set :boardgames_repo, repo
       set :votes, recorded_votes
     end
   end
 
-  let(:wingspan) { { id: 1, name: "Wingspan" } }
-  let(:azul) { { id: 2, name: "Azul" } }
-  let(:brass) { { id: 3, name: "Brass: Birmingham" } }
-  let(:games) { [wingspan, azul] }
+  let(:boardgames_repo) { BoardgamesVoting::Boardgames::Repository.new(TEST_DB) }
+  let(:wingspan) { boardgames_repo.create(bgg_id: 266_192, name: "Wingspan") }
+  let(:azul) { boardgames_repo.create(bgg_id: 230_802, name: "Azul") }
+  let(:brass) { boardgames_repo.create(bgg_id: 224_517, name: "Brass: Birmingham") }
   let(:votes) { [] }
 
+  before { [wingspan, azul] }
+
   def build_vote(left, right, outcome:)
-    matchup = PairwiseVoting::Matchup.new(left_id: left[:id], right_id: right[:id])
+    matchup = PairwiseVoting::Matchup.new(left_id: left.id, right_id: right.id)
     PairwiseVoting::Vote.new(matchup:, outcome:)
   end
 end

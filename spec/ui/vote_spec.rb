@@ -12,7 +12,7 @@ RSpec.describe "Vote UI" do
     with_browser(app) do |driver, base_url, wait|
       vote_page = UiPages::VotePage.new(driver:, base_url:, wait:)
       vote_page.visit
-      vote_page.choose(wingspan[:name])
+      vote_page.choose(wingspan.name)
 
       expect(vote_page).to be_completed
       expect(vote_page.current_url).to end_with(UiPages::VotePage::PATH)

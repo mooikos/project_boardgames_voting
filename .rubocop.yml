@@ -29,6 +29,10 @@ RSpec/DescribeClass:
   Exclude:
     - "spec/ui/**/*"
 
+RSpec/SpecFilePathFormat:
+  Exclude:
+    - "spec/boardgames_voting/web/**/*"
+
 RSpec/ExampleLength:
   Max: 15
 

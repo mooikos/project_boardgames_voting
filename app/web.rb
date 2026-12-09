@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require "sinatra/base"
+require_relative "../config/database"
+require_relative "../lib/boardgames_voting/boardgames/repository"
 require_relative "../lib/pairwise_voting"
 
 module BoardgamesVoting
@@ -8,11 +10,8 @@ module BoardgamesVoting
     # Sinatra paths & defaults
     set :root, File.expand_path("..", __dir__)
     set :views, File.expand_path("views", __dir__)
-    set :games, [
-      { id: 1, name: "Wingspan" },
-      { id: 2, name: "Azul" },
-      { id: 3, name: "Brass: Birmingham" }
-    ]
+    set :db, -> { BoardgamesVoting::Database.connect }
+    set :boardgames_repo, -> { BoardgamesVoting::Boardgames::Repository.new(settings.db) }
     set :votes, []
 
     helpers do
@@ -20,15 +19,12 @@ module BoardgamesVoting
         Rack::Utils.escape_html(text.to_s)
       end
 
-      def games_by_id
-        settings.games.to_h { |game| [game[:id], game] }
+      def games_by_id(games)
+        games.to_h { |game| [game.id, game] }
       end
 
-      def voting_engine
-        PairwiseVoting::Engine.new(
-          item_ids: settings.games.map { |game| game[:id] },
-          votes: settings.votes
-        )
+      def voting_engine(item_ids)
+        PairwiseVoting::Engine.new(item_ids:, votes: settings.votes)
       end
 
       def parse_outcome(raw_direction)
@@ -41,14 +37,22 @@ module BoardgamesVoting
       end
     end
 
+    get "/up" do
+      settings.db.test_connection
+      status 200
+      content_type :text
+      "ok"
+    end
+
     get "/" do
       redirect "/vote"
     end
 
     get "/vote" do
-      matchup = voting_engine.next_matchup
+      games = settings.boardgames_repo.all
+      matchup = voting_engine(games.map(&:id)).next_matchup
       if matchup
-        by_id = games_by_id
+        by_id = games_by_id(games)
         @left_game = by_id[matchup.left_id]
         @right_game = by_id[matchup.right_id]
       end
@@ -65,14 +69,15 @@ module BoardgamesVoting
       matchup = PairwiseVoting::Matchup.new(left_id:, right_id:)
       outcome = parse_outcome(params[:direction])
 
-      voting_engine.vote(matchup:, outcome:)
+      voting_engine(settings.boardgames_repo.all_ids).vote(matchup:, outcome:)
       redirect "/vote"
     end
 
     get "/rankings" do
-      by_id = games_by_id
-      @ranked_games = voting_engine.rankings.map do |rating|
-        by_id[rating.item_id].merge(score: rating.score, comparisons: rating.comparisons)
+      games = settings.boardgames_repo.all
+      by_id = games_by_id(games)
+      @ranked_games = voting_engine(games.map(&:id)).rankings.map do |rating|
+        { game: by_id[rating.item_id], score: rating.score, comparisons: rating.comparisons }
       end
 
       erb :rankings

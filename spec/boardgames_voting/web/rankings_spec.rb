@@ -1,0 +1,20 @@
+# frozen_string_literal: true
+
+RSpec.describe BoardgamesVoting::Web do
+  include Rack::Test::Methods
+
+  include_context "with sample voting app"
+
+  describe "GET /rankings" do
+    let(:votes) { [build_vote(wingspan, azul, outcome: :left)] }
+
+    it "orders the preferred game ahead of the other" do
+      get "/rankings"
+
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).to include("score: 1")
+      expect(last_response.body).to include("1 comparison(s)")
+      expect(last_response.body.index(wingspan.name)).to be < last_response.body.index(azul.name)
+    end
+  end
+end
