@@ -8,6 +8,7 @@ module BoardgamesVoting
     DEFAULT_PORT = 5432
     DEFAULT_USER = "boardgames_voting_user"
     DEFAULT_PASSWORD = "boardgames_voting_password"
+    DROPPABLE_ENVS = %w[development test].freeze
 
     def self.database_name(env: current_env)
       "boardgames_voting_#{env}"
@@ -31,14 +32,26 @@ module BoardgamesVoting
 
     def self.create!(env: current_env)
       options = connection_options(env:)
-      return false unless options.is_a?(Hash)
+      return unless options.is_a?(Hash)
 
       db_name = options[:database]
       Sequel.connect(options.merge(database: "postgres")) do |admin_db|
-        return false unless admin_db[:pg_database].where(datname: db_name).empty?
+        next unless admin_db[:pg_database].where(datname: db_name).empty?
 
         admin_db.run(%(CREATE DATABASE "#{db_name}"))
-        true
+      end
+    end
+
+    def self.drop!(env:)
+      unless DROPPABLE_ENVS.include?(env.to_s)
+        raise ArgumentError, "Refusing to drop non-local database environment: #{env.inspect}"
+      end
+
+      options = connection_options(env:)
+      return unless options.is_a?(Hash)
+
+      Sequel.connect(options.merge(database: "postgres")) do |admin_db|
+        admin_db.run(%(DROP DATABASE IF EXISTS "#{options[:database]}" WITH (FORCE)))
       end
     end
 

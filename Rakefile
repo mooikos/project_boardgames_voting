@@ -44,31 +44,26 @@ end
 namespace :db do
   desc "Create local development and test PostgreSQL databases if missing"
   task :create do
-    %w[development test].each do |env|
-      created = BoardgamesVoting::Database.create!(env:)
-      db_name = BoardgamesVoting::Database.database_name(env:)
-      if created
-        puts "Created database #{db_name}"
-      else
-        puts "Database #{db_name} already exists"
-      end
-    end
+    %w[development test].each { |env| BoardgamesVoting::Database.create!(env:) }
+  end
+
+  desc "Drop local development and test PostgreSQL databases"
+  task :drop do
+    %w[development test].each { |env| BoardgamesVoting::Database.drop!(env:) }
   end
 
   desc "Run Sequel migrations for APP_ENV (default: development)"
   task :migrate do
-    env = BoardgamesVoting::Database.current_env
-    BoardgamesVoting::Database.migrate_env!(env:)
-    puts "Migrated #{BoardgamesVoting::Database.database_name(env:)}"
+    BoardgamesVoting::Database.migrate_env!
   end
 
   desc "Create and migrate development and test databases"
   task prepare: :create do
-    %w[development test].each do |env|
-      BoardgamesVoting::Database.migrate_env!(env:)
-      puts "Prepared #{BoardgamesVoting::Database.database_name(env:)}"
-    end
+    %w[development test].each { |env| BoardgamesVoting::Database.migrate_env!(env:) }
   end
+
+  desc "Drop, recreate, and migrate local development and test databases"
+  task reset: %i[drop prepare]
 end
 
 task default: "spec:fast"
