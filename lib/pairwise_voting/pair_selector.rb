@@ -2,20 +2,20 @@
 
 module PairwiseVoting
   class PairSelector
-    def initialize(item_ids:, votes: [])
+    def initialize(item_ids:, compared_pairs: [])
       sorted_ids = item_ids.uniq.sort
       raise InsufficientItemsError, "At least 2 distinct items are required" if sorted_ids.size < 2
 
       @items = sorted_ids.to_h { |id| [id, { compared_ids: [] }] }
       @total_pairs = sorted_ids.size * (sorted_ids.size - 1) / 2
       @total_compared = 0
-      votes.each { |vote| record_vote(winner_id: vote[:winner_id], loser_id: vote[:loser_id]) }
+      compared_pairs.each { |first_id, second_id| mark_compared(first_id, second_id) }
     end
 
-    def record_vote(winner_id:, loser_id:)
-      validate_vote_items!(winner_id, loser_id)
+    def mark_compared(first_id, second_id)
+      validate_pair_items!(first_id, second_id)
 
-      pair = [winner_id, loser_id].sort
+      pair = [first_id, second_id].sort
       compared_ids = @items[pair.first][:compared_ids]
       raise DuplicateVoteError, "Pair has already been compared" if compared_ids.include?(pair.last)
 
@@ -41,12 +41,12 @@ module PairwiseVoting
 
     private
 
-    def validate_vote_items!(winner_id, loser_id)
-      unless @items.key?(winner_id) && @items.key?(loser_id)
-        raise InvalidVoteError, "Vote references an unknown item ID"
+    def validate_pair_items!(first_id, second_id)
+      unless @items.key?(first_id) && @items.key?(second_id)
+        raise InvalidVoteError, "Pair references an unknown item ID"
       end
 
-      raise InvalidVoteError, "Vote items must be distinct" if winner_id == loser_id
+      raise InvalidVoteError, "Pair items must be distinct" if first_id == second_id
     end
 
     def remaining_pairs_for(element, element_index)
