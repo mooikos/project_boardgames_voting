@@ -2,21 +2,34 @@
 
 ## Working Agreements (MUST FOLLOW)
 
-1. **Always confirm before file changes**: List the exact planned file creations/edits (1–3 small files per micro-step) and wait for the user's explicit go-ahead before creating or modifying files.
+1. **Always confirm before file changes & explain the design idea**: Before proposing any new files or edits, explain the design rationale and class responsibilities, list the exact 1–3 small files, and wait for explicit go-ahead. Always use targeted edits (`edit_file`) on existing files rather than full-file overwrites so diffs stay crisp.
 2. **Micro-step cadence with diff review**: Work in small, easy-to-follow steps (1–3 files at a time). After each step, run relevant tests, show the exact `git diff` (or new file summary) with a clear explanation, and make a focused git commit so the full history is easy to follow.
 3. **Comment config/setup files clearly**: Add concise, generic comments above entries or categories in configuration/setup files explaining what each group is for.
 4. **Drive iteratively with questions**: Keep proposing focused design questions (via multiple-choice where helpful) whenever a design choice arises.
-5. **Keep documentation up to date**: After every round of decisions or completed phase, update `docs/project-decisions.md` (and `docs/setup-history.md` when setup/commands change) so work can always be resumed cleanly.
+5. **Always record technical decisions in `AGENTS.md` and docs**: Every time we agree on a technical detail, naming rule, testing convention, or architecture choice, update `AGENTS.md` and `docs/project-decisions.md` (plus `docs/setup-history.md` when setup/commands change) so work can always be resumed cleanly.
 6. **Maintain the extractable playbook (`docs/playbook/`)**: Whenever we adopt a new reusable methodology habit, Ruby/tooling choice, or testing pattern, update `docs/playbook/methodology.md` and/or `docs/playbook/ruby-setup-guide.md`. Keep everything inside `docs/playbook/` strictly **project-agnostic** (zero boardgame or app-specific references) so the folder can be copied or extracted into other projects as-is.
-7. **Keep Ruby code explicit and readable**: Prefer explicit `if / else / end` over ternary `? :` operators, avoid multi-value array returns, and raise custom domain errors on invalid actions instead of silently coercing or returning booleans.
-8. **[TEMPORARY — remove this rule once `backup/` is empty and deleted] Prune `backup/` incrementally**: After each micro-step, delete any files in `backup/` whose replacement has now been cleanly re-implemented and committed.
+7. **Keep Ruby code explicit, modern, and readable**:
+   - Use modern Ruby shorthand keyword/hash syntax (`matchup:`, `outcome:`, `compared_pairs:`) instead of `matchup: matchup`.
+   - Prefer explicit `if / else / end` over ternary `? :` operators, avoid multi-value array returns, and avoid mutating passed-in hash/array arguments (return fresh data instead).
+   - Use plain, everyday English names (e.g., `results`, `first_element_id`, `first_element_index`) rather than overly sophisticated or abbreviated identifiers.
+   - Raise explicit custom domain errors (`UnknownOutcomeError`, `InvalidVoteError`, `DuplicateVoteError`, `InsufficientItemsError`) on invalid actions instead of silently coercing or returning booleans.
+8. **Testing conventions**:
+   - Prefer **sociable unit tests** inside the domain (use real fast in-memory collaborators like `PairSelector`; mock only external boundaries like HTTP APIs or clocks).
+   - Keep **browser UI tests** black-box (assert visible browser behavior via Page Objects, never internal Ruby domain objects).
+   - Match `subject` 1-to-1 with class names (`subject(:pair_selector)`), decouple endpoint/page tests by preparing initial state directly, and avoid chaining navigation with queries (`page.visit` then `page.entries`).
+9. **[TEMPORARY — remove this rule once `backup/` is empty and deleted] Prune `backup/` incrementally**: After each micro-step, delete any files in `backup/` whose replacement has now been cleanly re-implemented and committed.
 
 ## Architecture & Hard Boundaries
 
 - **Reusable Pairwise Voting Module**: `lib/pairwise_voting/` (`PairwiseVoting`) is a plain, framework-agnostic Ruby library kept completely isolated inside `lib/pairwise_voting/` + `spec/pairwise_voting/` (no premature gem packaging — easy to extract into a gem when a second project exists).
   - **NEVER** leak Sinatra, PostgreSQL/Sequel, or boardgame domain concepts into `lib/pairwise_voting/`.
-  - Keep `spec/pairwise_voting/` anonymized (generic `item_a`, `item_b`, `voter_1` IDs) and verify any repository implementations via a shared repository contract.
-- **Web Stack**: Ruby `3.4.13` (via `asdf` / `.tool-versions`), modular Sinatra (`BoardgamesVoting::Web < Sinatra::Base`), Sequel + `pg` against local Docker PostgreSQL 19 (port `5432`, `BIGSERIAL` PKs), ERB + bespoke CSS + minimal vanilla JS (no Node/build pipeline).
+  - **Responsibilities**:
+    - `Matchup(left_id:, right_id:)` — pair shown to the voter.
+    - `Vote(matchup:, outcome:)` — outcome recorded on a matchup (`:left` / `:right` today; designed to support future outcomes like unknown/unplayed games while still allowing at most 1 vote per pair).
+    - `PairSelector` — outcome-agnostic pair tracking & O(N) combinatory selection (`initialize(item_ids:, compared_pairs:)`, `#mark_compared(first_id, second_id)`, `#select`).
+    - `Engine` — single entry-point facade (`initialize(item_ids:, votes:)`, `#next_matchup`, `#vote(matchup:, outcome:)`, `#rankings`), raising `UnknownOutcomeError` on unrecognized outcomes.
+  - Keep `spec/pairwise_voting/` anonymized (generic `item_a`, `item_b`, `voter_1` IDs).
+- **Web Stack**: Project/app name is **Boardgames Voting**. Ruby `3.4.13` (via `asdf` / `.tool-versions`), modular Sinatra (`BoardgamesVoting::Web < Sinatra::Base`), Sequel + `pg` against local Docker PostgreSQL 19 (port `5432`, `BIGSERIAL` PKs), ERB + bespoke CSS + minimal vanilla JS (no Node/build pipeline).
 - **Domain Rules**:
   - Votes/comparisons are strictly per-user (`voter_id` = `users.id`).
   - **One pairwise comparison per pair** per user (`allow_repeat: false` default).
@@ -40,15 +53,14 @@
 ## Current Progress
 
 - **Phase 0** (Done): Clean git reset (`backup/` archived & gitignored), fresh blueprint (`AGENTS.md`, `docs/project-decisions.md`).
-- **Phase 1** (In Progress — Outside-In TDD):
-  - Bootable Sinatra app (`config.ru`, `/`, `/vote`, `/rankings`) with uncompared-pair selection + completion state.
+- **Phase 1** (Done — Outside-In TDD):
+  - Bootable Sinatra app (**Boardgames Voting**: `config.ru`, `/`, `/vote`, `/rankings`) delegating all voting, pair selection, and ranking logic to `lib/pairwise_voting/`.
+  - `PairwiseVoting` (`Matchup`, `Vote`, `Rating`, `PairSelector`, `Engine`) with combinatory O(N) uncompared-pair selection, flexible `Vote(matchup:, outcome:)`, custom errors, and anonymized specs.
   - Pure Selenium WebDriver + lightweight Page Objects UI suite (`rake spec:ui`).
   - Static analysis & debugging (`rubocop` + performance/rake/rspec/sequel, `bundler-audit`, `debug`, Puma `8.1.4`, `rake quality:all`).
   - Extractable, project-agnostic playbook in `docs/playbook/`.
-  - Simplified from premature local gem packaging to plain, framework-agnostic `lib/pairwise_voting/`.
 - **Next Up**:
-  - Extract inline voting/ranking logic from `app/web.rb` into `lib/pairwise_voting/` + anonymized specs.
-  - **Phase 2**: Docker PostgreSQL 19, Sequel migrations, `SequelPairwiseRepository`, `bcrypt` auth, BGG entity importer.
+  - **Phase 2**: Docker PostgreSQL 19, Sequel migrations, persistence repository, `bcrypt` auth, BGG entity importer.
   - **Phase 3**: Full web app — Skip, Haven't Played, Quick Undo, Personal Rankings, Comparison History, Catalog & BGG lookup, CSS/JS.
   - **Phase 4B**: Game ownership + Group game-night sessions with fair rotation recommender.
   - **Phase 4C**: Fly.io deployment (`Dockerfile`, `fly.toml`, production hardening).

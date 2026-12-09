@@ -26,7 +26,14 @@ RSpec.describe BoardgamesVoting::Web do
 
     context "when a pair has already been compared" do
       let(:games) { [wingspan, azul, brass] }
-      let(:votes) { [{ winner_id: azul[:id], loser_id: wingspan[:id] }] }
+      let(:votes) do
+        [
+          PairwiseVoting::Vote.new(
+            matchup: PairwiseVoting::Matchup.new(left_id: azul[:id], right_id: wingspan[:id]),
+            outcome: :left
+          )
+        ]
+      end
 
       it "displays an uncompared pair instead of repeating the compared pair" do
         get "/vote"
@@ -37,7 +44,14 @@ RSpec.describe BoardgamesVoting::Web do
     end
 
     context "when all pairs have been compared" do
-      let(:votes) { [{ winner_id: wingspan[:id], loser_id: azul[:id] }] }
+      let(:votes) do
+        [
+          PairwiseVoting::Vote.new(
+            matchup: PairwiseVoting::Matchup.new(left_id: wingspan[:id], right_id: azul[:id]),
+            outcome: :left
+          )
+        ]
+      end
 
       it "displays a completion message" do
         get "/vote"
@@ -52,7 +66,11 @@ RSpec.describe BoardgamesVoting::Web do
     it "records the preferred game" do
       post "/vote", left_id: wingspan[:id], right_id: azul[:id], direction: "left"
 
-      expect(votes).to eq([{ winner_id: wingspan[:id], loser_id: azul[:id] }])
+      expected_vote = PairwiseVoting::Vote.new(
+        matchup: PairwiseVoting::Matchup.new(left_id: wingspan[:id], right_id: azul[:id]),
+        outcome: :left
+      )
+      expect(votes).to eq([expected_vote])
     end
 
     it "redirects back to /vote" do
@@ -64,7 +82,14 @@ RSpec.describe BoardgamesVoting::Web do
   end
 
   describe "GET /rankings" do
-    let(:votes) { [{ winner_id: wingspan[:id], loser_id: azul[:id] }] }
+    let(:votes) do
+      [
+        PairwiseVoting::Vote.new(
+          matchup: PairwiseVoting::Matchup.new(left_id: wingspan[:id], right_id: azul[:id]),
+          outcome: :left
+        )
+      ]
+    end
 
     it "orders the preferred game ahead of the other" do
       get "/rankings"

@@ -19,4 +19,9 @@ RSpec.shared_context "with sample voting app" do
   let(:brass) { { id: 3, name: "Brass: Birmingham" } }
   let(:games) { [wingspan, azul] }
   let(:votes) { [] }
+
+  def build_vote(left, right, outcome:)
+    matchup = PairwiseVoting::Matchup.new(left_id: left[:id], right_id: right[:id])
+    PairwiseVoting::Vote.new(matchup:, outcome:)
+  end
 end

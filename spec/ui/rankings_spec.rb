@@ -8,11 +8,11 @@ RSpec.describe "Rankings UI" do
 
   include_context "with sample voting app"
 
-  let(:votes) { [{ winner_id: wingspan[:id], loser_id: azul[:id] }] }
+  let(:votes) { [build_vote(wingspan, azul, outcome: :left)] }
 
   it "displays ranked games with score and comparison count" do
     with_browser(app) do |driver, base_url, wait|
-      rankings_page = UiPages::RankingsPage.new(driver: driver, base_url: base_url, wait: wait)
+      rankings_page = UiPages::RankingsPage.new(driver:, base_url:, wait:)
       rankings_page.visit
       entries = rankings_page.entries
 

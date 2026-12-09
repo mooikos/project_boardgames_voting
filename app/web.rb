@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "sinatra/base"
+require_relative "../lib/pairwise_voting"
 
 module BoardgamesVoting
   class Web < Sinatra::Base
@@ -18,6 +19,26 @@ module BoardgamesVoting
       def h(text)
         Rack::Utils.escape_html(text.to_s)
       end
+
+      def games_by_id
+        settings.games.to_h { |game| [game[:id], game] }
+      end
+
+      def voting_engine
+        PairwiseVoting::Engine.new(
+          item_ids: settings.games.map { |game| game[:id] },
+          votes: settings.votes
+        )
+      end
+
+      def parse_outcome(raw_direction)
+        case raw_direction.to_s
+        when "left"
+          :left
+        when "right"
+          :right
+        end
+      end
     end
 
     get "/" do
@@ -25,49 +46,34 @@ module BoardgamesVoting
     end
 
     get "/vote" do
-      if settings.games.size < 2
-        @insufficient_games = true
-      else
-        compared_pairs = settings.votes.to_set { |vote| Set[vote[:winner_id], vote[:loser_id]] }
-        uncompared_pairs = settings.games.combination(2).reject do |left, right|
-          compared_pairs.include?(Set[left[:id], right[:id]])
-        end
-
-        @left_game, @right_game = uncompared_pairs.sample
+      matchup = voting_engine.next_matchup
+      if matchup
+        by_id = games_by_id
+        @left_game = by_id[matchup.left_id]
+        @right_game = by_id[matchup.right_id]
       end
 
+      erb :vote
+    rescue PairwiseVoting::InsufficientItemsError
+      @insufficient_games = true
       erb :vote
     end
 
     post "/vote" do
       left_id = Integer(params[:left_id], 10)
       right_id = Integer(params[:right_id], 10)
+      matchup = PairwiseVoting::Matchup.new(left_id:, right_id:)
+      outcome = parse_outcome(params[:direction])
 
-      winner_id, loser_id =
-        if params[:direction].to_s == "left"
-          [left_id, right_id]
-        else
-          [right_id, left_id]
-        end
-
-      settings.votes << { winner_id: winner_id, loser_id: loser_id }
+      voting_engine.vote(matchup:, outcome:)
       redirect "/vote"
     end
 
     get "/rankings" do
-      scores = Hash.new(0)
-      comparisons = Hash.new(0)
-
-      settings.votes.each do |vote|
-        scores[vote[:winner_id]] += 1
-        scores[vote[:loser_id]] -= 1
-        comparisons[vote[:winner_id]] += 1
-        comparisons[vote[:loser_id]] += 1
+      by_id = games_by_id
+      @ranked_games = voting_engine.rankings.map do |rating|
+        by_id[rating.item_id].merge(score: rating.score, comparisons: rating.comparisons)
       end
-
-      @ranked_games = settings.games
-        .map { |game| game.merge(score: scores[game[:id]], comparisons: comparisons[game[:id]]) }
-        .sort_by { |game| [-game[:score], game[:name]] }
 
       erb :rankings
     end

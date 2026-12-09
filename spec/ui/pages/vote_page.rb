@@ -15,6 +15,10 @@ module UiPages
       self
     end
 
+    def completed?
+      wait.until { driver.find_element(tag_name: "main").text.include?("All pairs compared!") }
+    end
+
     def go_to_rankings
       click_nav("My Rankings")
       wait.until { driver.current_url.end_with?(RankingsPage::PATH) }
