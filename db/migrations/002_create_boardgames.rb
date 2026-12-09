@@ -8,8 +8,8 @@ Sequel.migration do
       String :name, null: false
       String :thumbnail_url
       String :image_url
-      column :created_at, "timestamptz", null: false
-      column :updated_at, "timestamptz", null: false
+      DateTime :created_at, null: false
+      DateTime :updated_at, null: false
     end
   end
 end

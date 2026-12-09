@@ -1,0 +1,57 @@
+# frozen_string_literal: true
+
+require_relative "../../../lib/boardgames_voting/boardgames/repository"
+
+RSpec.describe BoardgamesVoting::Boardgames::Repository, :db do
+  subject(:repository) { described_class.new(TEST_DB) }
+
+  let(:wingspan_bgg_id) { 266_192 }
+  let(:azul_bgg_id) { 230_802 }
+
+  describe "#create" do
+    it "inserts a new boardgame and returns a Boardgame record" do
+      game = repository.create(
+        bgg_id: wingspan_bgg_id,
+        name: "Wingspan",
+        thumbnail_url: "https://example.test/thumb.jpg",
+        image_url: "https://example.test/image.jpg"
+      )
+
+      expect(game).to be_a(BoardgamesVoting::Boardgames::Boardgame)
+      expect(game.id).to be_a(Integer)
+      expect(game.bgg_id).to eq(wingspan_bgg_id)
+      expect(game.name).to eq("Wingspan")
+      expect(game.thumbnail_url).to eq("https://example.test/thumb.jpg")
+    end
+  end
+
+  describe "#find" do
+    it "returns the matching boardgame by id" do
+      created = repository.create(bgg_id: wingspan_bgg_id, name: "Wingspan")
+
+      expect(repository.find(created.id)).to eq(created)
+    end
+
+    it "returns nil when no boardgame matches" do
+      expect(repository.find(999_999)).to be_nil
+    end
+  end
+
+  describe "#all" do
+    it "returns all boardgames ordered alphabetically by name" do
+      wingspan = repository.create(bgg_id: wingspan_bgg_id, name: "Wingspan")
+      azul = repository.create(bgg_id: azul_bgg_id, name: "Azul")
+
+      expect(repository.all).to eq([azul, wingspan])
+    end
+  end
+
+  describe "#all_ids" do
+    it "returns all persisted boardgame IDs" do
+      wingspan = repository.create(bgg_id: wingspan_bgg_id, name: "Wingspan")
+      azul = repository.create(bgg_id: azul_bgg_id, name: "Azul")
+
+      expect(repository.all_ids).to contain_exactly(wingspan.id, azul.id)
+    end
+  end
+end

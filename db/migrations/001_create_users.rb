@@ -7,8 +7,8 @@ Sequel.migration do
       String :email, null: false, unique: true
       String :password_digest, null: false
       String :display_name, null: false
-      column :created_at, "timestamptz", null: false
-      column :updated_at, "timestamptz", null: false
+      DateTime :created_at, null: false
+      DateTime :updated_at, null: false
     end
   end
 end

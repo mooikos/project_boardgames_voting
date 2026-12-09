@@ -30,6 +30,7 @@
     - `Engine` — single entry-point facade (`initialize(item_ids:, votes:)`, `#next_matchup`, `#vote(matchup:, outcome:)`, `#rankings`), raising `UnknownOutcomeError` on unrecognized outcomes.
   - Keep `spec/pairwise_voting/` anonymized (generic `item_a`, `item_b`, `voter_1` IDs).
 - **Web Stack**: Project/app name is **Boardgames Voting**. Ruby `3.4.13` (via `asdf` / `.tool-versions`), modular Sinatra (`BoardgamesVoting::Web < Sinatra::Base`), Sequel + `pg` against local Docker PostgreSQL 19 (port `5432`, `BIGSERIAL` PKs), ERB + bespoke CSS + minimal vanilla JS (no Node/build pipeline).
+  - **Database-agnostic schemas & queries**: Keep migrations and repository operations database-agnostic (standard Sequel types like `DateTime`, plain `#insert` over vendor-specific `ON CONFLICT` / `"timestamptz"`). Avoid speculative secondary indexes upfront, and always verify concrete query use cases are backed by appropriate indexes once implemented.
 - **Domain Rules**:
   - Votes/comparisons are strictly per-user (`voter_id` = `users.id`).
   - **One pairwise comparison per pair** per user (`allow_repeat: false` default).
