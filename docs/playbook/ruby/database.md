@@ -12,6 +12,7 @@ Rationale behind database tooling, schema design, migrations, and test isolation
 - **Prefer portable Sequel column types and expressions** (`DateTime`, `String`, `Integer`, `Bignum`, standard foreign keys, Sequel's portable `check` DSL) rather than vendor-specific column names or raw SQL (such as PostgreSQL-only `"timestamptz"`).
 - **Store timestamps in UTC** globally (`Sequel.default_timezone = :utc`) so time comparisons remain consistent across environments and databases.
 - **Prefer simple standard operations** (plain `#insert` + `#find`) over vendor-specific upsert clauses (`ON CONFLICT`) unless a concrete concurrency or bulk-sync requirement genuinely calls for it.
+- **Bound list queries by default**: Repository listing methods (such as `#all(limit: DEFAULT_LIMIT, offset: 0)`) should apply a sensible default limit and pagination offset rather than performing unbounded full-table reads.
 
 ## 3. YAGNI Schema & Query-Driven Indexing
 

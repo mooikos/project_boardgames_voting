@@ -2,18 +2,30 @@
 
 require "sinatra/base"
 require_relative "../config/database"
+require_relative "../lib/boardgames_voting/bgg/client"
 require_relative "../lib/boardgames_voting/boardgames/repository"
 require_relative "../lib/pairwise_voting"
+require_relative "routes/bgg"
+require_relative "routes/catalog"
+require_relative "routes/rankings"
+require_relative "routes/voting"
 
 module BoardgamesVoting
   class Web < Sinatra::Base
     # Sinatra paths & defaults
     set :root, File.expand_path("..", __dir__)
     set :views, File.expand_path("views", __dir__)
+    set :public_folder, File.expand_path("../public", __dir__)
     set :show_exceptions, false
     set :db, -> { BoardgamesVoting::Database.connect }
     set :boardgames_repo, -> { BoardgamesVoting::Boardgames::Repository.new(settings.db) }
+    set :bgg_client, nil
     set :votes, []
+
+    register Routes::Bgg
+    register Routes::Catalog
+    register Routes::Rankings
+    register Routes::Voting
 
     helpers do
       def h(text)
@@ -28,13 +40,11 @@ module BoardgamesVoting
         PairwiseVoting::Engine.new(item_ids:, votes: settings.votes)
       end
 
-      def parse_outcome(raw_direction)
-        case raw_direction.to_s
-        when "left"
-          :left
-        when "right"
-          :right
-        end
+      def render_error(status_code:, title:, message:)
+        status status_code
+        @error_title = title
+        @error_message = message
+        erb :error
       end
     end
 
@@ -45,53 +55,9 @@ module BoardgamesVoting
       "ok"
     end
 
-    get "/" do
-      redirect "/vote"
-    end
-
-    get "/vote" do
-      games = settings.boardgames_repo.all
-      matchup = voting_engine(games.map(&:id)).next_matchup
-      if matchup
-        by_id = games_by_id(games)
-        @left_game = by_id[matchup.left_id]
-        @right_game = by_id[matchup.right_id]
-      end
-
-      erb :vote
-    rescue PairwiseVoting::InsufficientItemsError
-      @insufficient_games = true
-      erb :vote
-    end
-
-    post "/vote" do
-      left_id = Integer(params[:left_id], 10)
-      right_id = Integer(params[:right_id], 10)
-      matchup = PairwiseVoting::Matchup.new(left_id:, right_id:)
-      outcome = parse_outcome(params[:direction])
-
-      voting_engine(settings.boardgames_repo.all_ids).vote(matchup:, outcome:)
-      redirect "/vote"
-    rescue ArgumentError, PairwiseVoting::Error
-      redirect "/vote"
-    end
-
-    get "/rankings" do
-      games = settings.boardgames_repo.all
-      by_id = games_by_id(games)
-      @ranked_games = voting_engine(games.map(&:id)).rankings.map do |rating|
-        { game: by_id[rating.item_id], score: rating.score, comparisons: rating.comparisons }
-      end
-
-      erb :rankings
-    rescue PairwiseVoting::InsufficientItemsError
-      @ranked_games = []
-      erb :rankings
-    end
-
     not_found do
-      @error_title = "Page not found"
-      @error_message = "The page you requested could not be found."
+      @error_title ||= "Page not found"
+      @error_message ||= "The page you requested could not be found."
       erb :error
     end
 

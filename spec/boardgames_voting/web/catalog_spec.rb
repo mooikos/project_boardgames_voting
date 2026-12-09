@@ -1,0 +1,87 @@
+# frozen_string_literal: true
+
+RSpec.describe BoardgamesVoting::Web do
+  include Rack::Test::Methods
+
+  include_context "with sample voting app"
+
+  describe "GET /catalog" do
+    it "lists boardgames currently saved in the database" do
+      get "/catalog"
+
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).to include("Catalog")
+      expect(last_response.body).to include(wingspan.name)
+      expect(last_response.body).to include(azul.name)
+      expect(last_response.body).to include('href="/catalog/new"')
+    end
+  end
+
+  describe "GET /catalog/new" do
+    it "renders the search form page without calling BGG on load" do
+      expect(bgg_client).not_to receive(:search)
+
+      get "/catalog/new"
+
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).to include("Add a boardgame")
+      expect(last_response.body).to include("/javascripts/catalog_new.js")
+    end
+  end
+
+  describe "POST /catalog" do
+    let(:terra_details) do
+      BoardgamesVoting::Bgg::GameDetails.new(
+        bgg_id: 120_677,
+        name: "Terra Mystica",
+        thumbnail_url: "https://example.test/tm-thumb.jpg",
+        image_url: "https://example.test/tm.jpg"
+      )
+    end
+
+    it "fetches game details from BGG, persists the boardgame, and redirects to /catalog" do
+      expect(bgg_client).to receive(:fetch_game).with(bgg_id: terra_details.bgg_id).and_return(terra_details)
+
+      post "/catalog", bgg_id: terra_details.bgg_id.to_s
+
+      expect(last_response).to be_redirect
+      expect(last_response.location).to end_with("/catalog")
+      saved = boardgames_repo.find_by_bgg_id(terra_details.bgg_id)
+      expect(saved.name).to eq(terra_details.name)
+      expect(saved.thumbnail_url).to eq(terra_details.thumbnail_url)
+    end
+
+    context "when BGG has no details for the requested ID" do
+      it "returns 404 instead of silently succeeding" do
+        expect(bgg_client).to receive(:fetch_game).with(bgg_id: terra_details.bgg_id).and_return(nil)
+
+        post "/catalog", bgg_id: terra_details.bgg_id.to_s
+
+        expect(last_response.status).to eq(404)
+        expect(last_response.body).to include("Boardgame not found")
+      end
+    end
+
+    context "when bgg_id is not a valid integer" do
+      it "returns 400 without calling BGG" do
+        expect(bgg_client).not_to receive(:fetch_game)
+
+        post "/catalog", bgg_id: "not-a-number"
+
+        expect(last_response.status).to eq(400)
+        expect(last_response.body).to include("Invalid boardgame ID")
+      end
+    end
+
+    context "when a stale tab or concurrent request adds an existing game" do
+      it "skips BGG lookup and avoids creating a duplicate" do
+        expect(bgg_client).not_to receive(:fetch_game)
+
+        post "/catalog", bgg_id: wingspan.bgg_id.to_s
+
+        expect(last_response).to be_redirect
+        expect(boardgames_repo.all.size).to eq(2)
+      end
+    end
+  end
+end

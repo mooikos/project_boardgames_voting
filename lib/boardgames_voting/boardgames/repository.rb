@@ -5,6 +5,8 @@ require_relative "boardgame"
 module BoardgamesVoting
   module Boardgames
     class Repository
+      DEFAULT_LIMIT = 50
+
       def initialize(db)
         @db = db
       end
@@ -24,12 +26,25 @@ module BoardgamesVoting
         hydrate(row)
       end
 
-      def all
-        @db[:boardgames].order(:name).map { |row| hydrate(row) }
+      def find_by_bgg_id(bgg_id)
+        row = @db[:boardgames].where(bgg_id:).first
+        return nil unless row
+
+        hydrate(row)
+      end
+
+      def all(limit: DEFAULT_LIMIT, offset: 0)
+        @db[:boardgames].order(:name).limit(limit, offset).map { |row| hydrate(row) }
       end
 
       def all_ids
         @db[:boardgames].select_map(:id)
+      end
+
+      def filter_existing_bgg_ids(bgg_ids)
+        return Set.new if bgg_ids.empty?
+
+        @db[:boardgames].where(bgg_id: bgg_ids).select_map(:bgg_id).to_set
       end
 
       private

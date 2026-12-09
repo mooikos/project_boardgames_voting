@@ -1,0 +1,58 @@
+# frozen_string_literal: true
+
+module BoardgamesVoting
+  module Routes
+    module Catalog
+      def self.registered(app)
+        app.helpers Helpers
+
+        app.get("/catalog") { catalog_get }
+        app.get("/catalog/new") { catalog_new_get }
+        app.post("/catalog") { catalog_post }
+      end
+
+      module Helpers
+        def catalog_get
+          @games = settings.boardgames_repo.all
+          erb :"catalog/index"
+        end
+
+        def catalog_new_get
+          erb :"catalog/new"
+        end
+
+        def catalog_post
+          bgg_id = Integer(params[:bgg_id].to_s, 10)
+          redirect "/catalog" if settings.boardgames_repo.find_by_bgg_id(bgg_id)
+
+          import_from_bgg(bgg_id)
+        rescue ArgumentError
+          message = "Please provide a valid numeric BoardGameGeek ID."
+          render_error(status_code: 400, title: "Invalid boardgame ID", message:)
+        end
+
+        private
+
+        def import_from_bgg(bgg_id)
+          details = settings.bgg_client.fetch_game(bgg_id:)
+          unless details
+            message = "Could not find a boardgame with BGG ID #{bgg_id}."
+            return render_error(status_code: 404, title: "Boardgame not found", message:)
+          end
+
+          save_boardgame(details)
+          redirect "/catalog"
+        end
+
+        def save_boardgame(details)
+          settings.boardgames_repo.create(
+            bgg_id: details.bgg_id,
+            name: details.name,
+            thumbnail_url: details.thumbnail_url,
+            image_url: details.image_url
+          )
+        end
+      end
+    end
+  end
+end

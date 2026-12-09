@@ -19,12 +19,12 @@ Last updated: 2026-12-09
 
 ### Stack & Infrastructure
 - **Ruby**: `3.4.13` via `asdf` (`.tool-versions`).
-- **Web Framework**: Modular Sinatra (`sinatra` 4 + `puma`, server-rendered ERB, bespoke CSS & vanilla JS, zero Node build pipeline).
+- **Web Framework**: Modular Sinatra (`sinatra` 4 + `puma`, server-rendered ERB, bespoke CSS & vanilla JS, zero Node build pipeline). Route groups live in Sinatra `register` extension modules under `app/routes/*.rb` (registered alphabetically in `app/web.rb`) with `<path>_<verb>` route helper names (`catalog_get`, `bgg_search_get`, `vote_get`, etc.).
 - **Database**: Local PostgreSQL 19 via Docker Compose (`postgres:19`, port `5432`), accessed via **Sequel** (`sequel` + `pg`).
 - **Primary Keys**: Standard PostgreSQL `BIGSERIAL` (`bigint`) primary keys with foreign keys.
-- **Database Schema & Indexing**: Keep migrations and repository operations **database-agnostic** (standard Sequel types like `DateTime` rather than vendor-specific `"timestamptz"`, simple `#create` inserts rather than vendor-specific `ON CONFLICT` upserts). Keep initial tables minimal/YAGNI (`boardgames`: `id`, `bgg_id`, `name`, `thumbnail_url`, `image_url`, timestamps; `votes`: `voter_id`, `left_id`, `right_id`, `outcome`, `recorded_at`). Avoid speculative secondary indexes upfront, and **always review and add proper indexes** once concrete query use cases are implemented.
+- **Database Schema & Indexing**: Keep migrations and repository operations **database-agnostic** (standard Sequel types like `DateTime` rather than vendor-specific `"timestamptz"`, simple `#create` inserts rather than vendor-specific `ON CONFLICT` upserts). Always bound repository list queries with sensible `limit:` / `offset:` defaults instead of unbounded `.all` calls. Keep initial tables minimal/YAGNI (`boardgames`: `id`, `bgg_id`, `name`, `thumbnail_url`, `image_url`, timestamps; `votes`: `voter_id`, `left_id`, `right_id`, `outcome`, `recorded_at`). Avoid speculative secondary indexes upfront, and **always review and add proper indexes** once concrete query use cases are implemented.
 - **Deployment Target**: Fly.io (planned in Phase 4C, using `ENV["DATABASE_URL"]` and `GET /up` health check).
-- **Testing**: RSpec (`spec:fast` via `rack-test` + unit specs, `spec:ui` via pure Selenium WebDriver + Chrome + lightweight Page Objects, `spec:all` for everything).
+- **Testing**: RSpec (`spec:fast` via `rack-test` + unit specs, `spec:ui` via pure Selenium WebDriver + Chrome + lightweight Page Objects, `spec:all` for everything). Endpoint specs are split by route group (`spec/boardgames_voting/web/*_spec.rb`), external boundaries use verified `instance_double`s with single-step `expect(...).to receive(...).and_return(...)` (`EnforcedStyle: receive`), and test DB rows are cleaned uniformly in `spec/support/database_helper.rb`.
 - **Static Analysis & Debugging**: `rubocop` (+ `rubocop-rspec`, `rubocop-performance`, `rubocop-rake`, `rubocop-sequel`), `bundler-audit` (`rake quality:all`), and Ruby's `debug` gem. *(Skip `brakeman` since it is Rails-specific and does not apply to Sinatra; rely on RuboCop `Security/*` cops, `bundler-audit`, and Sinatra's `Rack::Protection`.)*
 
 ### Reusable `PairwiseVoting` Module (`lib/pairwise_voting/`)
@@ -45,6 +45,7 @@ Last updated: 2026-12-09
 - **BGG is used strictly for game identity & entity data** (`bgg_id`, name, year published, player counts, playing time, image/thumbnail URLs, description).
 - **Do NOT expect users to have a BoardGameGeek profile or collection.**
 - Live BGG XML API2 (`/xmlapi2/search`, `/xmlapi2/thing`) supports `BGG_API_TOKEN` Bearer auth + HTTP 202 retry, paired with local XML fixture import (`db/seeds/bgg_sample_catalog.xml`) so dev and tests work offline.
+- **Catalog & BGG Search Flow**: `GET /catalog` lists saved local boardgames; `GET /catalog/new` renders an empty BGG-powered search page (never calls BGG on load, no URL query persistence); vanilla JS submits queries to the server-side JSON proxy `GET /bgg/search?query=...` (which keeps `BGG_API_TOKEN` secret and tags each result with `in_catalog`); `POST /catalog` fetches full details from BGG, fails explicitly (`404` when missing, `400` when non-numeric), and guards against stale-tab duplicates.
 - Shared catalog first; game ownership will be introduced cleanly in Phase 4B alongside group game-night sessions.
 
 ### Auth & UI/UX

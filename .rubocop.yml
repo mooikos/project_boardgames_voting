@@ -1,11 +1,11 @@
-# RuboCop extensions
+# --- RuboCop extensions ---
 plugins:
   - rubocop-performance
   - rubocop-rake
   - rubocop-rspec
   - rubocop-sequel
 
-# Global settings
+# --- Global settings ---
 AllCops:
   TargetRubyVersion: 3.4
   NewCops: enable
@@ -13,28 +13,44 @@ AllCops:
     - "backup/**/*"
     - "vendor/**/*"
 
-# Layout preferences
+# --- Layout & Style ---
+
+# Indent chained method calls relative to the start of the line for cleaner diffs
 Layout/MultilineMethodCallIndentation:
   EnforcedStyle: indented
 
-# Style preferences
+# Skip mandatory top-level class/module comments when names are self-explanatory
 Style/Documentation:
   Enabled: false
 
+# Use double quotes consistently so adding interpolation never requires changing quotes
 Style/StringLiterals:
   EnforcedStyle: double_quotes
 
-# RSpec preferences
+# --- RSpec ---
+
+# Black-box browser UI specs describe user flows rather than internal Ruby classes
 RSpec/DescribeClass:
   Exclude:
     - "spec/ui/**/*"
 
+# Web endpoint specs are split by route group rather than mirroring a single app class 1-to-1
 RSpec/SpecFilePathFormat:
   Exclude:
     - "spec/boardgames_voting/web/**/*"
 
+# Allow readable setup and assertions in endpoint and integration specs
 RSpec/ExampleLength:
   Max: 15
 
+# Allow verifying status, headers, and key response details within one request example
 RSpec/MultipleExpectations:
   Max: 5
+
+# Prefer single-step expect(...).to receive(...) over duplicating setup with allow + have_received
+RSpec/MessageSpies:
+  EnforcedStyle: receive
+
+# Allow pairing receive expectations with .and_return(...) in the same statement
+RSpec/StubbedMock:
+  Enabled: false

@@ -37,12 +37,33 @@ RSpec.describe BoardgamesVoting::Boardgames::Repository do
     end
   end
 
+  describe "#find_by_bgg_id" do
+    it "returns the matching boardgame by bgg_id" do
+      created = repository.create(bgg_id: wingspan_bgg_id, name: "Wingspan")
+
+      expect(repository.find_by_bgg_id(wingspan_bgg_id)).to eq(created)
+    end
+
+    it "returns nil when no boardgame matches" do
+      expect(repository.find_by_bgg_id(999_999)).to be_nil
+    end
+  end
+
   describe "#all" do
     it "returns all boardgames ordered alphabetically by name" do
       wingspan = repository.create(bgg_id: wingspan_bgg_id, name: "Wingspan")
       azul = repository.create(bgg_id: azul_bgg_id, name: "Azul")
 
       expect(repository.all).to eq([azul, wingspan])
+    end
+
+    it "supports limit and offset pagination" do
+      repository.create(bgg_id: wingspan_bgg_id, name: "Wingspan")
+      azul = repository.create(bgg_id: azul_bgg_id, name: "Azul")
+      brass = repository.create(bgg_id: 224_517, name: "Brass: Birmingham")
+
+      expect(repository.all(limit: 1, offset: 0)).to eq([azul])
+      expect(repository.all(limit: 1, offset: 1)).to eq([brass])
     end
   end
 
@@ -52,6 +73,18 @@ RSpec.describe BoardgamesVoting::Boardgames::Repository do
       azul = repository.create(bgg_id: azul_bgg_id, name: "Azul")
 
       expect(repository.all_ids).to contain_exactly(wingspan.id, azul.id)
+    end
+  end
+
+  describe "#filter_existing_bgg_ids" do
+    it "returns only the bgg_ids that already exist in the database" do
+      repository.create(bgg_id: wingspan_bgg_id, name: "Wingspan")
+
+      expect(repository.filter_existing_bgg_ids([wingspan_bgg_id, azul_bgg_id])).to eq(Set[wingspan_bgg_id])
+    end
+
+    it "returns an empty Set when given an empty list" do
+      expect(repository.filter_existing_bgg_ids([])).to eq(Set.new)
     end
   end
 end

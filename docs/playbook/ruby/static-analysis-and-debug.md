@@ -11,12 +11,13 @@ Rationale behind linting, dependency vulnerability scanning, and debugging choic
   - ORM-specific plugins (such as `rubocop-sequel`): add only when that ORM is in use.
 - **Target the project's pinned Ruby version** and enable `NewCops` so modern Ruby idioms are checked automatically.
 - **Exclude generated/archived folders** (such as `vendor/` or temporary `backup/` archives) so linting stays focused on active source code.
-- **Keep RuboCop's idiomatic defaults intact** (such as guard clauses, short `if`/`unless` modifiers, and clean conditional assignments) unless a specific override is justified:
+- **Keep RuboCop's idiomatic defaults intact** (such as guard clauses, short `if`/`unless` modifiers, and clean conditional assignments), and add a concise one-line rationale comment above every configured rule (separated cleanly from section headers):
   - `Style/Documentation` disabled when concise, self-explanatory class/method naming is preferred over mandatory boilerplate class comments.
   - `Style/StringLiterals` set consistently (double quotes) to avoid churn when adding string interpolation.
   - `Layout/MultilineMethodCallIndentation` set to `indented` so chained method calls align cleanly regardless of receiver length.
   - `RSpec/DescribeClass` excluded for browser UI flow specs (`spec/ui/**/*`) because they verify multi-step user journeys rather than a single Ruby class.
   - Keep `RSpec/ExampleLength` and `RSpec/MultipleExpectations` moderately bounded so tests stay focused without forcing artificial splits on multi-step request/UI assertions.
+  - Keep `RSpec/VerifiedDoubles` enabled (`instance_double`) so external boundary doubles stay checked against real method signatures, and configure `RSpec/MessageSpies` (`EnforcedStyle: receive`) with `RSpec/StubbedMock` disabled when preferring single-step `expect(...).to receive(...).and_return(...)` over duplicating setup across `allow` and `have_received`.
 
 ## 2. Security & Dependency Auditing
 

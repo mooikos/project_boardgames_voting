@@ -1,0 +1,17 @@
+<h1>Catalog</h1>
+<p><a href="/catalog/new">Search BoardGameGeek to add a boardgame</a></p>
+
+<% if @games.empty? %>
+  <p>No boardgames in the catalog yet.</p>
+<% else %>
+  <ul>
+    <% @games.each do |game| %>
+      <li>
+        <% if game.thumbnail_url %>
+          <img src="<%= h(game.thumbnail_url) %>" alt="<%= h(game.name) %>">
+        <% end %>
+        <span><%= h(game.name) %></span>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

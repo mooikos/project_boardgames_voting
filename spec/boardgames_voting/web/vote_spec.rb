@@ -16,6 +16,7 @@ RSpec.describe BoardgamesVoting::Web do
     end
 
     context "when a pair has already been compared" do
+      let(:brass) { boardgames_repo.create(bgg_id: 224_517, name: "Brass: Birmingham") }
       let(:votes) { [build_vote(azul, wingspan, outcome: :left)] }
 
       before { brass }

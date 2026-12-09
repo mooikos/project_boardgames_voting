@@ -1,0 +1,14 @@
+<h1>Add a boardgame</h1>
+<p>Search BoardGameGeek to find a game and add it to the catalog.</p>
+<p><a href="/catalog">Back to Catalog</a></p>
+
+<form id="bgg-search-form" action="/bgg/search" method="get">
+  <label for="bgg-query">Boardgame name</label>
+  <input id="bgg-query" name="query" type="search" required>
+  <button type="submit">Search BGG</button>
+</form>
+
+<p id="bgg-search-status" aria-live="polite"></p>
+<ul id="bgg-search-results"></ul>
+
+<script src="/javascripts/catalog_new.js" defer></script>
