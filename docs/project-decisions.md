@@ -1,6 +1,6 @@
 # Project Decisions & Living Specification
 
-Last updated: 2026-11-30
+Last updated: 2026-12-09
 
 ## 1. Vision & Product Goals
 
@@ -12,10 +12,10 @@ Last updated: 2026-11-30
 
 ### Working Process
 - Build in **micro-steps (1–3 small files at a time)** so every single change is easy to follow.
-- **File-change confirmation**: Always list planned file creations/edits and wait for explicit approval before modifying files.
+- **Explain design rationale & confirm before editing**: State the design idea and class responsibilities, list planned files, and wait for explicit approval before modifying files.
 - **Diff & commit cadence**: Show the exact diff and explain each change after every micro-step, verify tests, and make a small, focused git commit.
 - **Commented configuration**: Keep config/setup files cleanly commented with concise, generic category headers.
-- Maintain living documentation (`AGENTS.md`, `docs/project-decisions.md`, `docs/setup-history.md`) so work can always be resumed cleanly.
+- Maintain living documentation (`AGENTS.md`, `docs/project-decisions.md`, `docs/setup-history.md`, and project-agnostic `docs/playbook/`) so work can always be resumed cleanly.
 
 ### Stack & Infrastructure
 - **Ruby**: `3.4.13` via `asdf` (`.tool-versions`).
@@ -28,15 +28,17 @@ Last updated: 2026-11-30
 
 ### Reusable `PairwiseVoting` Module (`lib/pairwise_voting/`)
 - Kept as a clean, framework-agnostic plain Ruby module inside `lib/pairwise_voting/` + anonymized `spec/pairwise_voting/` (YAGNI: no `.gemspec` or separate local gem runner until a second project actually needs it).
-- **Future Selection Enhancement**: Move beyond purely random uncompared pairs to prioritize items the voter has **not yet voted on / compared** (least-compared items first) so every game gets ranked quickly.
-- Per-voter isolation: all votes, skips, ratings, and item exclusions are scoped by `voter_id`.
-- Actions supported:
-  - Choose left or right (`swipe(voter_id:, matchup:, direction: :left | :right)` or `record_vote`).
-  - Skip a pair without affecting scores (`skip_matchup`).
-  - Exclude / unexclude an item for a voter (`exclude_item` / `unexclude_item`, e.g., "haven't played").
-  - Inspect & edit past votes (`votes_for`, `last_vote`, `undo_last_vote`, `flip_vote`, `remove_vote`) using persisted `Vote#id` and repository CRUD (`find_vote`, `update_vote`, `delete_vote`), automatically recalculating ratings via `recalculate_ratings(voter_id:)`.
-- **One comparison per pair**: `Selectors::Random` defaults to `allow_repeat: false` so each unordered pair `(A, B)` is compared at most once per voter. Skipped unvoted pairs may be revisited once fresh pairs run out; returns `nil` when all pairs have been compared. (`allow_repeat: true` remains available for other projects.)
-- Pluggable **Scorer** (default `Scorers::Elo`, hidden from end-user UI copy) and pluggable **Selector** (default `Selectors::Random`).
+- **Core Responsibilities (Phase 1)**:
+  - `Matchup(left_id:, right_id:)` — pair shown to the voter.
+  - `Vote(matchup:, outcome:)` — outcome recorded on a matchup (`:left` or `:right` today; designed to stay flexible for future non-preference outcomes like unknown/unplayed games while still enforcing at most **1 vote per pair**).
+  - `PairSelector` — outcome-agnostic pair tracker & O(N) combinatory selector (`initialize(item_ids:, compared_pairs:)`, `#mark_compared(first_id, second_id)`, `#select`), returning `nil` when all pairs are handled and raising `InsufficientItemsError` / `InvalidVoteError` / `DuplicateVoteError`.
+  - `Engine` — single entry-point facade (`initialize(item_ids:, votes:)`, `#next_matchup`, `#vote(matchup:, outcome:)`, `#rankings`), raising `UnknownOutcomeError` on unrecognized outcomes.
+- **Planned Expansions (Phases 2–3)**:
+  - Per-voter persistence scoped by `voter_id`.
+  - Flexible outcomes (skip, unknown/unplayed one or either game) while keeping 1 vote per pair.
+  - History inspection & edits (undo last vote, flip, remove + recalculate rankings).
+  - Smarter matchup selection prioritizing items the voter has **not yet voted on / compared** (least-compared items first) so every game gets ranked quickly.
+  - Pluggable scoring (e.g., Elo) if/when we want weighted ratings beyond simple `+1 / -1`.
 
 ### Boardgames Domain & BGG Integration
 - **BGG is used strictly for game identity & entity data** (`bgg_id`, name, year published, player counts, playing time, image/thumbnail URLs, description).
@@ -53,8 +55,8 @@ Last updated: 2026-11-30
 ## 3. Micro-Step Rebuild Roadmap
 
 - [x] **Phase 0**: Clean git reset (archived prior files to gitignored `backup/`), fresh blueprint (`AGENTS.md`, `docs/project-decisions.md`).
-- [ ] **Phase 1**: Project scaffold & `gems/pairwise_voting/` local gem (Steps 1.1–1.7).
-- [ ] **Phase 2**: Docker PostgreSQL 19, Sequel migrations, `SequelPairwiseRepository`, `bcrypt` auth, BGG entity parser/client/importer + sample XML seed (Steps 2.1–2.6).
+- [x] **Phase 1**: Bootable **Boardgames Voting** Sinatra app, `lib/pairwise_voting/` (`Matchup`, `Vote`, `Rating`, `PairSelector`, `Engine`), pure Selenium WebDriver + Page Objects UI suite, RuboCop + `bundler-audit` + `debug`, and extractable `docs/playbook/`.
+- [ ] **Phase 2**: Docker PostgreSQL 19, Sequel migrations, persistence repository, `bcrypt` auth, BGG entity parser/client/importer + sample XML seed.
 - [ ] **Phase 3**: Sinatra web app — Compare, Quick Undo, Personal Rankings, Comparison History, Catalog & BGG lookup (Steps 3.1–3.7).
 - [ ] **Phase 4B**: Game ownership (users mark which catalog games they own) + Group game-night sessions with a group play log and fair rotation recommender (ranked shortlist + reasons like "Loved by group" / "Not played in a while").
 - [ ] **Phase 4C**: Fly.io deployment (`Dockerfile`, `fly.toml`, production env/session hardening, release migration command).
