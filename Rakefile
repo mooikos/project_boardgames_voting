@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
+require "dotenv/load" if File.exist?(".env")
 require "rspec/core/rake_task"
 require "rubocop/rake_task"
+require_relative "config/database"
 
 # Project test suites
 namespace :spec do
@@ -36,6 +38,37 @@ namespace :quality do
   # Run all quality checks
   desc "Run RuboCop and bundler-audit"
   task all: %i[lint audit]
+end
+
+# Database lifecycle tasks
+namespace :db do
+  desc "Create local development and test PostgreSQL databases if missing"
+  task :create do
+    %w[development test].each do |env|
+      created = BoardgamesVoting::Database.create!(env:)
+      db_name = BoardgamesVoting::Database.database_name(env:)
+      if created
+        puts "Created database #{db_name}"
+      else
+        puts "Database #{db_name} already exists"
+      end
+    end
+  end
+
+  desc "Run Sequel migrations for APP_ENV (default: development)"
+  task :migrate do
+    env = BoardgamesVoting::Database.current_env
+    BoardgamesVoting::Database.migrate_env!(env:)
+    puts "Migrated #{BoardgamesVoting::Database.database_name(env:)}"
+  end
+
+  desc "Create and migrate development and test databases"
+  task prepare: :create do
+    %w[development test].each do |env|
+      BoardgamesVoting::Database.migrate_env!(env:)
+      puts "Prepared #{BoardgamesVoting::Database.database_name(env:)}"
+    end
+  end
 end
 
 task default: "spec:fast"

@@ -1,0 +1,26 @@
+# Database services
+services:
+  postgres:
+    image: postgres:19
+    container_name: postgres_boardgames_voting
+    # Local credentials & default database
+    environment:
+      POSTGRES_USER: boardgames_voting_user
+      POSTGRES_PASSWORD: boardgames_voting_password
+      POSTGRES_DB: boardgames_voting_development
+    # Exposed ports
+    ports:
+      - "5432:5432"
+    # Persistent storage
+    volumes:
+      - postgres_boardgames_voting_data:/var/lib/postgresql
+    # Readiness check
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U boardgames_voting_user -d boardgames_voting_development"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+# Named volumes
+volumes:
+  postgres_boardgames_voting_data:
