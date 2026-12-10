@@ -19,12 +19,17 @@ module BoardgamesVoting
 
           hits = settings.bgg_client.search(query:)
           JSON.generate(results: serialize_bgg_hits(hits))
-        rescue BoardgamesVoting::Bgg::Error
-          status 502
-          JSON.generate(error: "BoardGameGeek is temporarily unavailable.")
+        rescue BoardgamesVoting::Bgg::Error => e
+          render_bgg_search_unavailable(e)
         end
 
         private
+
+        def render_bgg_search_unavailable(error)
+          warn("[BoardgamesVoting] #{error.class}: #{error.message}") unless settings.test?
+          status 502
+          JSON.generate(error: "BoardGameGeek is temporarily unavailable.")
+        end
 
         def serialize_bgg_hits(hits)
           existing_ids = settings.boardgames_repo.filter_existing_bgg_ids(hits.map(&:bgg_id))
