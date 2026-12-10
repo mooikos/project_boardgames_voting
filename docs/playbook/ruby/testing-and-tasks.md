@@ -13,7 +13,9 @@ Standard setup for RSpec, Rake task namespaces, and pure Selenium WebDriver brow
 - Split HTTP endpoint specs 1-to-1 by route or feature area under a dedicated web subfolder (e.g., `spec/my_app/web/health_spec.rb`, `spec/my_app/web/..._spec.rb`), mirroring browser UI specs (`spec/ui/`) so endpoint suites stay small and focused (excluding that subfolder from `RSpec/SpecFilePathFormat` in `.rubocop.yml`).
 - Organize unit specs by method name (`describe ".new"`, `describe "#method_name"`) so output reads like an executable API specification.
 - Share repeated app/fixture setup across specs via `RSpec.shared_context` in `spec/support/` and opt in explicitly with `include_context "..."` to avoid hidden global magic while eliminating duplication.
-- Use RSpec `double(...)` / `instance_double(...)` with `allow` / `have_received` for external boundaries rather than hand-rolled anonymous fake objects.
+- Use RSpec verified doubles (`instance_double(...)`) with single-step `expect(...).to receive(...).and_return(...)` for external boundaries rather than hand-rolled anonymous fake objects or duplicated `allow` + `have_received` setup.
+- Block external network calls globally in `spec/spec_helper.rb` with `WebMock.disable_net_connect!(allow_localhost: true)` so no spec can accidentally hit live third-party services while local browser/server traffic continues working, and test HTTP clients directly against real `Net::HTTP` via WebMock stubs.
+- Inject a lightweight `sleeper:` callable (defaulting to `Kernel.method(:sleep)`) for retry/backoff tests so suites run instantaneously (note that clock-freezing libraries like Timecop freeze `Time.now` rather than intercepting `Kernel#sleep`).
 
 ## 2. Consistent `Rakefile` Namespaces
 

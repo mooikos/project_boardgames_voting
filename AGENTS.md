@@ -19,6 +19,7 @@
    - Keep **browser UI tests** black-box (assert visible browser behavior via Page Objects, never internal Ruby domain objects).
    - Match `subject` 1-to-1 with class names (`subject(:pair_selector)`), decouple endpoint/page tests by preparing initial state directly, split endpoint specs 1-to-1 by route group (`spec/boardgames_voting/web/*_spec.rb`), and avoid chaining navigation with queries (`page.visit` then `page.entries`).
    - Clean test DB tables uniformly in `spec/support/database_helper.rb` (no `:db` / `:ui` tags).
+   - Block all external network calls globally via `WebMock.disable_net_connect!(allow_localhost: true)` in `spec/spec_helper.rb`, and inject a lightweight `sleeper:` callable for retry specs (Timecop only affects `Time.now`, not `Kernel#sleep`).
 9. **[TEMPORARY — remove this rule once `backup/` is empty and deleted] Prune `backup/` incrementally**: After each micro-step, delete any files in `backup/` whose replacement has now been cleanly re-implemented and committed.
 
 ## Architecture & Hard Boundaries
@@ -38,7 +39,12 @@
   - Votes/comparisons are strictly per-user (`voter_id` = `users.id`).
   - **One pairwise comparison per pair** per user (`allow_repeat: false` default).
   - **UI copy**: Talk about **preferences**, **comparisons**, and numeric **score** — avoid "wins/losses" or "win rate" in user-facing views.
-  - **BoardGameGeek (BGG)**: Used strictly as boardgame **identity & entity metadata** (`bgg_id`, title, thumbnail/image today; additional metadata added via migrations only when needed). Do **not** assume users have a BGG profile or BGG collection. Catalog flow uses `GET /catalog` (local saved list), `GET /catalog/new` (empty BGG search page powered by vanilla JS, never calling BGG on load), `GET /bgg/search?query=...` (JSON proxy keeping `BGG_API_TOKEN` server-side and tagging `in_catalog`), and `POST /catalog` (fetches details from BGG, returns `404` if missing / `400` if non-numeric, idempotent redirect on stale-tab duplicate). Support `BGG_API_TOKEN` for live XML API2 calls plus local XML fixtures for offline dev/testing.
+  - **BoardGameGeek (BGG)**:
+    - Used strictly as boardgame **identity & entity metadata** (`bgg_id`, title, thumbnail/image today; additional metadata added via migrations only when needed).
+    - Do **not** assume users have a BGG profile or BGG collection.
+    - Canonical BGG links (`Bgg.game_url(bgg_id)` → `https://boardgamegeek.com/boardgame/<id>`) are derived from `bgg_id` (no extra DB column) and shown on every game result (BGG search, catalog, vote, rankings).
+    - Catalog routes: `GET /catalog` (local saved list), `GET /catalog/new` (empty JS-powered BGG search page, never calling BGG on load), `GET /bgg/search?query=...` (JSON proxy keeping `BGG_API_TOKEN` server-side, tagging `in_catalog`, `502` on BGG errors), and `POST /catalog` (fetches details from BGG, `404` if missing / `400` if non-numeric / `502` on BGG failure, idempotent redirect on stale-tab duplicate).
+    - Supports `BGG_API_TOKEN` for live XML API2 calls plus local XML fixtures for offline dev/testing.
   - **Future Long-Term Goal**: Group game-night sessions recommending from games owned by attendees, balancing group preferences with play-history rotation so less-recently-played / unplayed games get rotated in.
 
 ## Environment & Commands
@@ -64,8 +70,13 @@
   - Static analysis & debugging (`rubocop` + performance/rake/rspec/sequel, `bundler-audit`, `debug`, Puma `8.1.4`, `rake quality:all`).
   - Extractable, project-agnostic playbook in `docs/playbook/`.
 - **Phase 2** (In Progress):
-  - Done: Docker PostgreSQL 19, `config/database.rb`, `db:*` Rake tasks, 3 database-agnostic migrations (`users`, `boardgames`, `votes`), `Boardgames::Repository` (bounded `#all`, `#find_by_bgg_id`, `#filter_existing_bgg_ids`, `#create`), modular `app/routes/*.rb`, Catalog + `/bgg/search` JSON proxy + `public/javascripts/catalog_new.js`, and `Bgg::SearchHit`/`GameDetails`/`Client` boundary contract.
-  - Next Up: `Bgg::Parser` & real `Bgg::Client` (XML API2 + `BGG_API_TOKEN`), `bcrypt` auth, persistent per-user `Votes::Repository`, and index audit.
+  - **Done**:
+    - Docker PostgreSQL 19, `config/database.rb`, `db:*` Rake tasks, and 3 database-agnostic migrations (`users`, `boardgames`, `votes`).
+    - `Boardgames::Repository` (bounded `#all`, `#find_by_bgg_id`, `#filter_existing_bgg_ids`, `#create`).
+    - Modular `app/routes/*.rb`, Catalog views + `/bgg/search` JSON proxy + `public/javascripts/catalog_new.js`.
+    - `WebMock`, `Bgg::Client` (`Net::HTTP`, Bearer auth, 202 retry), `Bgg::Parser` (`REXML`), `502` BGG error handling, and `Bgg.game_url(bgg_id)` links across all views.
+  - **Next Up**:
+    - `bcrypt` auth (`/signup`, `/login`, `/logout`), persistent per-user `Votes::Repository`, `dotenv/load` in `config.ru`, and index audit.
   - **Phase 3**: Full web app — Skip, Haven't Played, Quick Undo, Personal Rankings, Comparison History, Catalog & BGG lookup, CSS/JS.
   - **Phase 4B**: Game ownership + Group game-night sessions with fair rotation recommender.
   - **Phase 4C**: Fly.io deployment (`Dockerfile`, `fly.toml`, production hardening).
