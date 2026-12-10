@@ -27,6 +27,15 @@
     return addForm;
   }
 
+  function buildBggLink(url) {
+    const link = document.createElement("a");
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "View on BGG";
+    return link;
+  }
+
   function buildResultItem(game) {
     const item = document.createElement("li");
     const label = document.createElement("span");
@@ -36,6 +45,11 @@
       label.textContent = `${game.name} `;
     }
     item.appendChild(label);
+
+    if (game.bgg_url) {
+      item.appendChild(buildBggLink(game.bgg_url));
+      item.appendChild(document.createTextNode(" "));
+    }
 
     if (game.in_catalog) {
       const badge = document.createElement("span");

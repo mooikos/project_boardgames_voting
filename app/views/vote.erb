@@ -9,6 +9,7 @@
     <input type="hidden" name="direction" value="left">
     <button type="submit"><%= h(@left_game.name) %></button>
   </form>
+  <p><a href="<%= h(@left_game.bgg_url) %>" target="_blank" rel="noopener noreferrer">View on BGG</a></p>
 
   <form action="/vote" method="post">
     <input type="hidden" name="left_id" value="<%= @left_game.id %>">
@@ -16,6 +17,7 @@
     <input type="hidden" name="direction" value="right">
     <button type="submit"><%= h(@right_game.name) %></button>
   </form>
+  <p><a href="<%= h(@right_game.bgg_url) %>" target="_blank" rel="noopener noreferrer">View on BGG</a></p>
 <% else %>
   <p>All pairs compared!</p>
   <p><a href="/rankings">View my rankings</a></p>

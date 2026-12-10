@@ -19,7 +19,7 @@ module BoardgamesVoting
     set :show_exceptions, false
     set :db, -> { BoardgamesVoting::Database.connect }
     set :boardgames_repo, -> { BoardgamesVoting::Boardgames::Repository.new(settings.db) }
-    set :bgg_client, nil
+    set :bgg_client, -> { BoardgamesVoting::Bgg::Client.new }
     set :votes, []
 
     register Routes::Bgg

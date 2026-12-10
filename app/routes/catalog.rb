@@ -29,6 +29,9 @@ module BoardgamesVoting
         rescue ArgumentError
           message = "Please provide a valid numeric BoardGameGeek ID."
           render_error(status_code: 400, title: "Invalid boardgame ID", message:)
+        rescue BoardgamesVoting::Bgg::Error
+          message = "Could not reach BoardGameGeek right now. Please try again later."
+          render_error(status_code: 502, title: "BoardGameGeek unavailable", message:)
         end
 
         private

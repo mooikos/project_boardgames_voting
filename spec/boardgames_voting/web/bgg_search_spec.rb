@@ -10,6 +10,7 @@ RSpec.describe BoardgamesVoting::Web do
   describe "GET /bgg/search" do
     context "when a search query is provided" do
       let(:search_query) { "Terra" }
+      let(:bgg_base_url) { "https://boardgamegeek.com/boardgame" }
       let(:terra_hit) do
         BoardgamesVoting::Bgg::SearchHit.new(bgg_id: 120_677, name: "Terra Mystica", year_published: 2012)
       end
@@ -22,12 +23,14 @@ RSpec.describe BoardgamesVoting::Web do
             "bgg_id" => terra_hit.bgg_id,
             "name" => terra_hit.name,
             "year_published" => terra_hit.year_published,
+            "bgg_url" => "#{bgg_base_url}/#{terra_hit.bgg_id}",
             "in_catalog" => false
           },
           {
             "bgg_id" => wingspan_hit.bgg_id,
             "name" => wingspan_hit.name,
             "year_published" => wingspan_hit.year_published,
+            "bgg_url" => "#{bgg_base_url}/#{wingspan_hit.bgg_id}",
             "in_catalog" => true
           }
         ]
@@ -41,6 +44,19 @@ RSpec.describe BoardgamesVoting::Web do
         expect(last_response.status).to eq(200)
         expect(last_response.content_type).to include("application/json")
         expect(JSON.parse(last_response.body)).to eq("results" => expected_results)
+      end
+    end
+
+    context "when BoardGameGeek is unavailable" do
+      it "returns 502 with a JSON error payload" do
+        expect(bgg_client).to receive(:search).with(query: "Terra")
+          .and_raise(BoardgamesVoting::Bgg::RateLimitError, "HTTP 429")
+
+        get "/bgg/search", query: "Terra"
+
+        expect(last_response.status).to eq(502)
+        expect(last_response.content_type).to include("application/json")
+        expect(JSON.parse(last_response.body)).to eq("error" => "BoardGameGeek is temporarily unavailable.")
       end
     end
 

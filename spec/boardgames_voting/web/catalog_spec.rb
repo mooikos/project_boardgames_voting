@@ -15,6 +15,13 @@ RSpec.describe BoardgamesVoting::Web do
       expect(last_response.body).to include(azul.name)
       expect(last_response.body).to include('href="/catalog/new"')
     end
+
+    it "links each boardgame to its BoardGameGeek page" do
+      get "/catalog"
+
+      expect(last_response.body).to include(wingspan.bgg_url)
+      expect(last_response.body).to include(azul.bgg_url)
+    end
   end
 
   describe "GET /catalog/new" do
@@ -70,6 +77,18 @@ RSpec.describe BoardgamesVoting::Web do
 
         expect(last_response.status).to eq(400)
         expect(last_response.body).to include("Invalid boardgame ID")
+      end
+    end
+
+    context "when BoardGameGeek is unavailable" do
+      it "returns 502 with a friendly error page" do
+        expect(bgg_client).to receive(:fetch_game).with(bgg_id: terra_details.bgg_id)
+          .and_raise(BoardgamesVoting::Bgg::RequestError, "HTTP 500")
+
+        post "/catalog", bgg_id: terra_details.bgg_id.to_s
+
+        expect(last_response.status).to eq(502)
+        expect(last_response.body).to include("BoardGameGeek unavailable")
       end
     end
 

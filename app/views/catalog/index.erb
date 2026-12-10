@@ -11,6 +11,7 @@
           <img src="<%= h(game.thumbnail_url) %>" alt="<%= h(game.name) %>">
         <% end %>
         <span><%= h(game.name) %></span>
+        <a href="<%= h(game.bgg_url) %>" target="_blank" rel="noopener noreferrer">View on BGG</a>
       </li>
     <% end %>
   </ul>

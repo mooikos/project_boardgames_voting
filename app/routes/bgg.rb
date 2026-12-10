@@ -15,12 +15,13 @@ module BoardgamesVoting
         def bgg_search_get
           content_type :json
           query = params[:query].to_s.strip
-          if query.empty?
-            JSON.generate(results: [])
-          else
-            hits = settings.bgg_client.search(query:)
-            JSON.generate(results: serialize_bgg_hits(hits))
-          end
+          return JSON.generate(results: []) if query.empty?
+
+          hits = settings.bgg_client.search(query:)
+          JSON.generate(results: serialize_bgg_hits(hits))
+        rescue BoardgamesVoting::Bgg::Error
+          status 502
+          JSON.generate(error: "BoardGameGeek is temporarily unavailable.")
         end
 
         private
@@ -32,6 +33,7 @@ module BoardgamesVoting
               bgg_id: hit.bgg_id,
               name: hit.name,
               year_published: hit.year_published,
+              bgg_url: hit.bgg_url,
               in_catalog: existing_ids.include?(hit.bgg_id)
             }
           end
