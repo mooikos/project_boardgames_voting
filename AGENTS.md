@@ -45,6 +45,7 @@
     - Canonical BGG links (`Bgg.game_url(bgg_id)` → `https://boardgamegeek.com/boardgame/<id>`) are derived from `bgg_id` (no extra DB column) and shown on every game result (BGG search, catalog, vote, rankings).
     - Catalog routes: `GET /catalog` (local saved list), `GET /catalog/new` (empty JS-powered BGG search page, never calling BGG on load), `GET /bgg/search?query=...` (JSON proxy keeping `BGG_API_TOKEN` server-side, tagging `in_catalog`, `502` on BGG errors), and `POST /catalog` (fetches details from BGG, `404` if missing / `400` if non-numeric / `502` on BGG failure, idempotent redirect on stale-tab duplicate).
     - Supports `BGG_API_TOKEN` for live XML API2 calls plus local XML fixtures for offline dev/testing.
+    - **BGG API Compliance**: Keep the official "Powered by BGG" logo (`public/images/powered-by-bgg-rgb.svg`, plus `powered-by-bgg-reversed-rgb.svg` for dark backgrounds) linked to `https://boardgamegeek.com` in the global footer, cache game metadata locally in PostgreSQL, never use BGG data for AI/LLM training, and **re-verify BGG XML API Terms of Use (`https://boardgamegeek.com/xmlapi/termsofuse`) before adding any money-related feature** (donations, tips, ads, sponsorships, or paid plans).
   - **Future Long-Term Goal**: Group game-night sessions recommending from games owned by attendees, balancing group preferences with play-history rotation so less-recently-played / unplayed games get rotated in.
 
 ## Environment & Commands

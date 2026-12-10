@@ -56,6 +56,11 @@ Last updated: 2026-12-09
   - `GET /bgg/search?query=...`: server-side JSON proxy called by vanilla JS; keeps `BGG_API_TOKEN` secret, tags each hit with `in_catalog`, and returns `502` on BGG errors.
   - `POST /catalog`: fetches full details from BGG, fails explicitly (`404` when missing, `400` when non-numeric, `502` on BGG failure), and guards against stale-tab duplicates.
   - Canonical BGG links (`https://boardgamegeek.com/boardgame/<bgg_id>`, derived from `bgg_id` with no redundant DB column) are shown on every game display (search results, catalog, compare, rankings).
+- **BGG XML API Compliance**:
+  - Display the official "Powered by BGG" SVG logo (`public/images/powered-by-bgg-rgb.svg`, with `powered-by-bgg-reversed-rgb.svg` saved for dark backgrounds) linked to `https://boardgamegeek.com` in the global footer alongside canonical per-game links.
+  - Keep requests polite and cached locally in PostgreSQL (and gate/rate-limit BGG proxy endpoints before public launch).
+  - Never use BGG API data to train AI/LLM systems.
+  - **Money-related features guardrail**: Re-verify BGG's XML API Terms of Use (`https://boardgamegeek.com/xmlapi/termsofuse`) and commercial licensing requirements before creating any money-related feature (donations, tips, ads, sponsorships, or paid plans).
 - Shared catalog first; game ownership will be introduced cleanly in Phase 4B alongside group game-night sessions.
 
 ### Auth & UI/UX
