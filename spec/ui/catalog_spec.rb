@@ -1,0 +1,59 @@
+# frozen_string_literal: true
+
+require_relative "../support/selenium_server"
+require_relative "pages/catalog_new_page"
+require_relative "pages/catalog_page"
+
+RSpec.describe "Catalog UI" do
+  include SeleniumServer
+
+  include_context "with sample voting app"
+
+  it "displays saved boardgames with their BoardGameGeek links" do
+    with_browser(app) do |driver, base_url, wait|
+      catalog_page = UiPages::CatalogPage.new(driver:, base_url:, wait:)
+      catalog_page.visit
+      entries = catalog_page.entries
+      links = catalog_page.bgg_links
+
+      expect(entries.join(" ")).to include(wingspan.name, azul.name)
+      expect(links).to include(wingspan.bgg_url, azul.bgg_url)
+    end
+  end
+
+  describe "searching BGG and adding a boardgame" do
+    let(:terra_hit) do
+      BoardgamesVoting::Bgg::SearchHit.new(bgg_id: 120_677, name: "Terra Mystica", year_published: 2012)
+    end
+    let(:wingspan_hit) do
+      BoardgamesVoting::Bgg::SearchHit.new(bgg_id: wingspan.bgg_id, name: wingspan.name, year_published: 2019)
+    end
+    let(:terra_details) do
+      BoardgamesVoting::Bgg::GameDetails.new(
+        bgg_id: terra_hit.bgg_id,
+        name: terra_hit.name,
+        thumbnail_url: nil,
+        image_url: nil
+      )
+    end
+
+    it "renders live BGG search results and saves the chosen game to the catalog" do
+      expect(bgg_client).to receive(:search).with(query: "Terra").and_return([terra_hit, wingspan_hit])
+      expect(bgg_client).to receive(:fetch_game).with(bgg_id: terra_hit.bgg_id).and_return(terra_details)
+
+      with_browser(app) do |driver, base_url, wait|
+        new_page = UiPages::CatalogNewPage.new(driver:, base_url:, wait:)
+        new_page.visit
+        new_page.search("Terra")
+        expect(new_page.results).to contain_exactly(
+          a_string_including("Terra Mystica (2012)", "View on BGG", "Add"),
+          a_string_including(wingspan.name, "Already in catalog")
+        )
+        new_page.click_add("Terra Mystica")
+        catalog_page = UiPages::CatalogPage.new(driver:, base_url:, wait:)
+        expect(catalog_page.wait_for_game("Terra Mystica")).to be(true)
+        expect(catalog_page.current_url).to end_with("/catalog")
+      end
+    end
+  end
+end
