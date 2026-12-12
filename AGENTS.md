@@ -10,7 +10,7 @@
 6. **Maintain the extractable playbook (`docs/playbook/`)**: Whenever we adopt a new reusable methodology habit, Ruby/tooling choice, or testing pattern, update the relevant topic file under `docs/playbook/methodology/` (strictly language-agnostic) or `docs/playbook/ruby/` (Ruby-specific). Keep everything inside `docs/playbook/` strictly **project-agnostic** and **rationale-focused** (explain *why* choices are made rather than hardcoding stale versions/magic values) so the folder can be copied or extracted into other projects as-is.
 7. **Keep Ruby code explicit, modern, and readable**:
    - Use modern Ruby shorthand keyword/hash syntax (`matchup:`, `outcome:`, `compared_pairs:`) instead of `matchup: matchup`.
-   - Prefer explicit `if / else / end` over ternary `? :` operators, avoid multi-value array returns, and avoid mutating passed-in hash/array arguments (return fresh data instead).
+   - Prefer explicit `if / else / end` over ternary `? :` operators, avoid lambdas (`-> { ... }` / `lambda`) in favor of explicit named methods (`def` / `method(:name)`), avoid multi-value array returns, and avoid mutating passed-in hash/array arguments (return fresh data instead).
    - Use plain, everyday English names (e.g., `results`, `first_element_id`, `first_element_index`) rather than overly sophisticated or abbreviated identifiers.
    - Raise explicit custom domain errors (`UnknownOutcomeError`, `InvalidVoteError`, `DuplicateVoteError`, `InsufficientItemsError`) on invalid actions instead of silently coercing or returning booleans.
 8. **Testing conventions**:

@@ -24,6 +24,7 @@ Rationale behind database tooling, schema design, migrations, and test isolation
 - **Docker Compose** provides an isolated, reproducible local database container with a named data volume and readiness `healthcheck` so startup commands (`docker compose up -d --wait`) wait until the database accepts connections.
 - **Single `Database` configuration module (`config/database.rb`)**:
   - Prefers `ENV["DATABASE_URL"]` (and `ENV["TEST_DATABASE_URL"]` in test) when present, falling back to local Docker defaults.
+  - Exposes a lazy, thread-safe memoized pool (`Database.connection` guarded by a `Mutex`, with `Database.disconnect!` for clean reset) and an explicit bounded `max_connections` pool size aligned with the web server's thread count — ensuring multi-threaded servers like Puma share one Sequel connection pool per process instead of opening a new pool per request.
   - Exposes focused lifecycle methods (`connect`, `create!`, `drop!`, `migrate!`, `migrate_env!`) — with `drop!` explicitly guarding against non-local environments (`development`/`test` only).
 - **Consistent `namespace :db` Rake tasks**: `db:create`, `db:drop`, `db:migrate`, `db:prepare`, and `db:reset`.
 
