@@ -13,6 +13,17 @@
       <a href="/rankings">My Rankings</a>
       |
       <a href="/catalog">Catalog</a>
+      |
+      <% if current_user %>
+        <span>Signed in as <%= h(current_user.display_name) %></span>
+        <form action="/logout" method="post" style="display: inline">
+          <button type="submit">Log out</button>
+        </form>
+      <% else %>
+        <a href="/login">Log in</a>
+        |
+        <a href="/signup">Sign up</a>
+      <% end %>
     </nav>
   </header>
 

@@ -1,10 +1,14 @@
 # frozen_string_literal: true
 
+require "rack/session"
+require "securerandom"
 require "sinatra/base"
 require_relative "../config/database"
+require_relative "../lib/boardgames_voting/auth/authenticator"
 require_relative "../lib/boardgames_voting/bgg/client"
 require_relative "../lib/boardgames_voting/boardgames/repository"
 require_relative "../lib/pairwise_voting"
+require_relative "routes/auth"
 require_relative "routes/bgg"
 require_relative "routes/catalog"
 require_relative "routes/rankings"
@@ -19,6 +23,20 @@ module BoardgamesVoting
     set :show_exceptions, false
     set :votes, []
 
+    def self.session_secret
+      configured = ENV.fetch("SESSION_SECRET", "")
+      return configured unless configured.empty?
+      raise "SESSION_SECRET must be set in production" if production?
+
+      @session_secret ||= SecureRandom.hex(64)
+    end
+
+    use Rack::Session::Cookie,
+        key: "boardgames_voting.session",
+        httponly: true,
+        same_site: :lax,
+        secret: session_secret
+
     def self.db
       @db ||= BoardgamesVoting::Database.connection
     end
@@ -31,12 +49,30 @@ module BoardgamesVoting
       @bgg_client ||= BoardgamesVoting::Bgg::Client.new
     end
 
+    def self.authenticator
+      @authenticator ||= BoardgamesVoting::Auth::Authenticator.new
+    end
+
+    register Routes::Auth
     register Routes::Bgg
     register Routes::Catalog
     register Routes::Rankings
     register Routes::Voting
 
     helpers do
+      def current_user
+        return @current_user if defined?(@current_user)
+
+        @current_user = load_session_user
+      end
+
+      def load_session_user
+        user_id = session[:user_id]
+        return nil unless user_id
+
+        settings.authenticator.find_user(user_id)
+      end
+
       def h(text)
         Rack::Utils.escape_html(text.to_s)
       end
