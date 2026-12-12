@@ -7,6 +7,7 @@ require_relative "../config/database"
 require_relative "../lib/boardgames_voting/auth/authenticator"
 require_relative "../lib/boardgames_voting/bgg/client"
 require_relative "../lib/boardgames_voting/boardgames/repository"
+require_relative "../lib/boardgames_voting/users/repository"
 require_relative "../lib/pairwise_voting"
 require_relative "routes/auth"
 require_relative "routes/bgg"
@@ -49,8 +50,12 @@ module BoardgamesVoting
       @bgg_client ||= BoardgamesVoting::Bgg::Client.new
     end
 
+    def self.users_repo
+      @users_repo ||= BoardgamesVoting::Users::Repository.new(db)
+    end
+
     def self.authenticator
-      @authenticator ||= BoardgamesVoting::Auth::Authenticator.new
+      @authenticator ||= BoardgamesVoting::Auth::Authenticator.new(users_repo:)
     end
 
     register Routes::Auth
