@@ -8,6 +8,7 @@ module BoardgamesVoting
       def self.registered(app)
         app.helpers Helpers
 
+        app.before("/bgg/search") { require_login!(json: true) }
         app.get("/bgg/search") { bgg_search_get }
       end
 

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "json"
+
 module BoardgamesVoting
   module Routes
     module Auth
@@ -14,6 +16,23 @@ module BoardgamesVoting
       end
 
       module Helpers
+        def current_user
+          return @current_user if defined?(@current_user)
+
+          @current_user = load_session_user
+        end
+
+        def require_login!(json: false)
+          return if current_user
+
+          if json
+            content_type :json
+            halt 401, JSON.generate(error: "Authentication required.")
+          else
+            redirect "/login"
+          end
+        end
+
         def signup_get
           erb :"auth/signup"
         end
@@ -47,6 +66,13 @@ module BoardgamesVoting
         end
 
         private
+
+        def load_session_user
+          user_id = session[:user_id]
+          return nil unless user_id
+
+          settings.authenticator.find_user(user_id)
+        end
 
         def signup_params
           {

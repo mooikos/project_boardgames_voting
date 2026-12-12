@@ -23,6 +23,22 @@ module UiPages
       link.click
     end
 
+    def nav_text
+      wait.until { driver.find_element(tag_name: "nav") }.text
+    end
+
+    def click_log_out
+      button = wait.until { driver.find_element(css: 'form[action="/logout"] button[type="submit"]') }
+      button.click
+    end
+
+    def loaded?
+      wait.until do
+        driver.current_url.end_with?(self.class::PATH) &&
+          driver.find_element(tag_name: "h1").text.strip == self.class::HEADING
+      end
+    end
+
     private
 
     attr_reader :driver, :base_url, :wait

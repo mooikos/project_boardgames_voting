@@ -6,7 +6,7 @@ module BoardgamesVoting
       def self.registered(app)
         app.helpers Helpers
 
-        app.get("/") { redirect "/vote" }
+        app.before("/vote") { require_login! }
         app.get("/vote") { vote_get }
         app.post("/vote") { vote_post }
       end

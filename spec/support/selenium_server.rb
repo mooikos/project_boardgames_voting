@@ -15,11 +15,10 @@ module SeleniumServer
     server = Puma::Server.new(rack_app, nil, log_writer: Puma::LogWriter.null)
     port = server.add_tcp_listener("127.0.0.1", 0).addr[1]
     server.run
-
     driver = build_chrome_driver
-    wait = Selenium::WebDriver::Wait.new(timeout: 5, ignore: IGNORED_WAIT_ERRORS)
-
-    yield driver, "http://127.0.0.1:#{port}", wait
+    yield driver, "http://127.0.0.1:#{port}", build_wait
+  rescue Selenium::WebDriver::Error::TimeoutError => e
+    raise e, timeout_message(driver, e)
   ensure
     driver&.quit
     server&.stop(true)
@@ -27,10 +26,26 @@ module SeleniumServer
 
   private
 
+  def build_wait
+    Selenium::WebDriver::Wait.new(timeout: 5, ignore: IGNORED_WAIT_ERRORS)
+  end
+
+  def timeout_message(driver, error)
+    "#{error.message} (url=#{driver.current_url}, heading=#{current_heading(driver).inspect})"
+  end
+
+  def current_heading(driver)
+    driver.find_element(tag_name: "h1").text.strip
+  rescue Selenium::WebDriver::Error::WebDriverError
+    nil
+  end
+
   def build_chrome_driver
     options = Selenium::WebDriver::Chrome::Options.new
     options.add_argument("--headless=new") unless ENV["HEADLESS"] == "0"
     options.add_argument("--window-size=1280,900")
+    # Prevent Chrome's credential service from intercepting login form fields in tests
+    options.add_preference("credentials_enable_service", false)
     Selenium::WebDriver.for(:chrome, options: options)
   end
 end

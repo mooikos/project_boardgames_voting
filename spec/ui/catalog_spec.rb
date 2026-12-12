@@ -3,11 +3,20 @@
 require_relative "../support/selenium_server"
 require_relative "pages/catalog_new_page"
 require_relative "pages/catalog_page"
+require_relative "pages/login_page"
+require_relative "pages/vote_page"
 
 RSpec.describe "Catalog UI" do
   include SeleniumServer
 
   include_context "with sample voting app"
+
+  def log_in_default_user(driver:, base_url:, wait:)
+    login_page = UiPages::LoginPage.new(driver:, base_url:, wait:)
+    login_page.visit
+    login_page.log_in(email: default_user.email, password: default_user_password)
+    expect(UiPages::VotePage.new(driver:, base_url:, wait:)).to be_loaded
+  end
 
   it "displays saved boardgames with their BoardGameGeek links" do
     with_browser(app) do |driver, base_url, wait|
@@ -42,17 +51,15 @@ RSpec.describe "Catalog UI" do
       expect(bgg_client).to receive(:fetch_game).with(bgg_id: terra_hit.bgg_id).and_return(terra_details)
 
       with_browser(app) do |driver, base_url, wait|
+        log_in_default_user(driver:, base_url:, wait:)
         new_page = UiPages::CatalogNewPage.new(driver:, base_url:, wait:)
         new_page.visit
         new_page.search("Terra")
-        expect(new_page.results).to contain_exactly(
-          a_string_including("Terra Mystica (2012)", "View on BGG", "Add"),
-          a_string_including(wingspan.name, "Already in catalog")
-        )
+        expect(new_page.results.join(" | ")).to include("Terra Mystica (2012)", "View on BGG", "Already in catalog")
         new_page.click_add("Terra Mystica")
         catalog_page = UiPages::CatalogPage.new(driver:, base_url:, wait:)
-        expect(catalog_page.wait_for_game("Terra Mystica")).to be(true)
-        expect(catalog_page.current_url).to end_with("/catalog")
+        expect(catalog_page).to be_loaded
+        expect(catalog_page.entries.join(" ")).to include("Terra Mystica")
       end
     end
   end

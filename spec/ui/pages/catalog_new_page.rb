@@ -5,6 +5,7 @@ require_relative "base_page"
 module UiPages
   class CatalogNewPage < BasePage
     PATH = "/catalog/new"
+    HEADING = "Add a boardgame"
 
     def search(query)
       input = wait.until { driver.find_element(id: "bgg-query") }

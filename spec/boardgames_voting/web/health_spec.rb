@@ -33,9 +33,9 @@ RSpec.describe BoardgamesVoting::Web do
 
     it "returns a safe 500 page without leaking internal error details" do
       app.set :raise_errors, false
-      allow(boardgames_repo).to receive(:all).and_raise(RuntimeError, "secret_internal_detail")
+      expect(app.boardgames_repo).to receive(:all).and_raise(RuntimeError, "secret_internal_detail")
 
-      get "/vote"
+      get "/catalog"
 
       expect(last_response.status).to eq(500)
       expect(last_response.body).to include("Something went wrong")

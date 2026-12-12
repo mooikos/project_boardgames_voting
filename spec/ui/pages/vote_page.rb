@@ -6,6 +6,7 @@ require_relative "rankings_page"
 module UiPages
   class VotePage < BasePage
     PATH = "/vote"
+    HEADING = "Which would you rather play?"
 
     def choose(game_name)
       button = wait.until do

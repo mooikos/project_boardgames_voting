@@ -6,9 +6,12 @@ module BoardgamesVoting
       def self.registered(app)
         app.helpers Helpers
 
+        app.before("/catalog") { require_login! if request.post? }
         app.get("/catalog") { catalog_get }
-        app.get("/catalog/new") { catalog_new_get }
         app.post("/catalog") { catalog_post }
+
+        app.before("/catalog/new") { require_login! }
+        app.get("/catalog/new") { catalog_new_get }
       end
 
       module Helpers

@@ -8,6 +8,8 @@ RSpec.describe BoardgamesVoting::Web do
   describe "GET /rankings" do
     let(:votes) { [build_vote(wingspan, azul, outcome: :left)] }
 
+    before { sign_in }
+
     it "orders the preferred game ahead of the other" do
       get "/rankings"
 
@@ -15,6 +17,17 @@ RSpec.describe BoardgamesVoting::Web do
       expect(last_response.body).to include("score: 1")
       expect(last_response.body).to include("1 comparison(s)")
       expect(last_response.body.index(wingspan.name)).to be < last_response.body.index(azul.name)
+    end
+
+    context "when signed out" do
+      before { sign_out }
+
+      it "redirects to /login" do
+        get "/rankings"
+
+        expect(last_response).to be_redirect
+        expect(last_response.location).to end_with("/login")
+      end
     end
 
     context "when fewer than 2 games exist in the database" do

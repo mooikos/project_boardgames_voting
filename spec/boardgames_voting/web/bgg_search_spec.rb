@@ -8,6 +8,22 @@ RSpec.describe BoardgamesVoting::Web do
   include_context "with sample voting app"
 
   describe "GET /bgg/search" do
+    before { sign_in }
+
+    context "when signed out" do
+      before { sign_out }
+
+      it "returns 401 JSON without calling BGG" do
+        expect(bgg_client).not_to receive(:search)
+
+        get "/bgg/search", query: "Terra"
+
+        expect(last_response.status).to eq(401)
+        expect(last_response.content_type).to include("application/json")
+        expect(JSON.parse(last_response.body)).to eq("error" => "Authentication required.")
+      end
+    end
+
     context "when a search query is provided" do
       let(:search_query) { "Terra" }
       let(:bgg_base_url) { "https://boardgamegeek.com/boardgame" }

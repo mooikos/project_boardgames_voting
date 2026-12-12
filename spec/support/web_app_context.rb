@@ -3,7 +3,6 @@
 RSpec.shared_context "with sample voting app" do
   subject(:app) do
     db = TEST_DB
-    repo = boardgames_repo
     client = bgg_client
     recorded_votes = votes
 
@@ -12,7 +11,6 @@ RSpec.shared_context "with sample voting app" do
       set :raise_errors, true
       set :show_exceptions, false
       set :db, db
-      set :boardgames_repo, repo
       set :bgg_client, client
       set :votes, recorded_votes
     end
@@ -25,6 +23,26 @@ RSpec.shared_context "with sample voting app" do
   let(:votes) { [] }
 
   before { [wingspan, azul] }
+
+  def default_user_password
+    "bgv-local-test-pass-948271"
+  end
+
+  def default_user
+    @default_user ||= app.authenticator.register(
+      email: "player@example.test",
+      password: default_user_password,
+      display_name: "Player"
+    )
+  end
+
+  def sign_in(user = default_user)
+    env "rack.session", { user_id: user.id }
+  end
+
+  def sign_out
+    env "rack.session", {}
+  end
 
   def build_vote(left, right, outcome:)
     matchup = PairwiseVoting::Matchup.new(left_id: left.id, right_id: right.id)

@@ -6,6 +6,7 @@ module BoardgamesVoting
       def self.registered(app)
         app.helpers Helpers
 
+        app.before("/rankings") { require_login! }
         app.get("/rankings") { rankings_get }
       end
 

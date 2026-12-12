@@ -65,19 +65,6 @@ module BoardgamesVoting
     register Routes::Voting
 
     helpers do
-      def current_user
-        return @current_user if defined?(@current_user)
-
-        @current_user = load_session_user
-      end
-
-      def load_session_user
-        user_id = session[:user_id]
-        return nil unless user_id
-
-        settings.authenticator.find_user(user_id)
-      end
-
       def h(text)
         Rack::Utils.escape_html(text.to_s)
       end
@@ -103,6 +90,10 @@ module BoardgamesVoting
       status 200
       content_type :text
       "ok"
+    end
+
+    get "/" do
+      redirect "/vote"
     end
 
     not_found do

@@ -25,6 +25,8 @@ RSpec.describe BoardgamesVoting::Web do
   end
 
   describe "GET /catalog/new" do
+    before { sign_in }
+
     it "renders the search form page without calling BGG on load" do
       expect(bgg_client).not_to receive(:search)
 
@@ -33,6 +35,17 @@ RSpec.describe BoardgamesVoting::Web do
       expect(last_response.status).to eq(200)
       expect(last_response.body).to include("Add a boardgame")
       expect(last_response.body).to include("/javascripts/catalog_new.js")
+    end
+
+    context "when signed out" do
+      before { sign_out }
+
+      it "redirects to /login" do
+        get "/catalog/new"
+
+        expect(last_response).to be_redirect
+        expect(last_response.location).to end_with("/login")
+      end
     end
   end
 
@@ -46,6 +59,8 @@ RSpec.describe BoardgamesVoting::Web do
       )
     end
 
+    before { sign_in }
+
     it "fetches game details from BGG, persists the boardgame, and redirects to /catalog" do
       expect(bgg_client).to receive(:fetch_game).with(bgg_id: terra_details.bgg_id).and_return(terra_details)
 
@@ -56,6 +71,19 @@ RSpec.describe BoardgamesVoting::Web do
       saved = boardgames_repo.find_by_bgg_id(terra_details.bgg_id)
       expect(saved.name).to eq(terra_details.name)
       expect(saved.thumbnail_url).to eq(terra_details.thumbnail_url)
+    end
+
+    context "when signed out" do
+      before { sign_out }
+
+      it "redirects to /login without calling BGG" do
+        expect(bgg_client).not_to receive(:fetch_game)
+
+        post "/catalog", bgg_id: terra_details.bgg_id.to_s
+
+        expect(last_response).to be_redirect
+        expect(last_response.location).to end_with("/login")
+      end
     end
 
     context "when BGG has no details for the requested ID" do
