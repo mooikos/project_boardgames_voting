@@ -16,7 +16,7 @@
 8. **Testing conventions**:
    - Prefer **sociable unit tests** inside the domain (use real fast in-memory collaborators like `PairSelector` and real `Data.define` value objects; mock only external boundaries like HTTP APIs or clocks using verified `instance_double`s).
    - For external boundary mocks, prefer single-step `expect(...).to receive(...).and_return(...)` (`RSpec/MessageSpies: EnforcedStyle: receive`, `RSpec/StubbedMock: Enabled: false`) rather than duplicating setup across `allow` + `have_received`.
-   - Keep **browser UI tests** black-box (assert visible browser behavior via Page Objects, never internal Ruby domain objects).
+   - Keep **browser UI tests** black-box (assert visible browser behavior via Page Objects, never internal Ruby domain objects), maintaining at least **1 Selenium UI spec per page and 1 per main user flow** — always add or update Selenium UI specs whenever adding a new page or user flow.
    - Match `subject` 1-to-1 with class names (`subject(:pair_selector)`), decouple endpoint/page tests by preparing initial state directly, split endpoint specs 1-to-1 by route group (`spec/boardgames_voting/web/*_spec.rb`), and avoid chaining navigation with queries (`page.visit` then `page.entries`).
    - Clean test DB tables uniformly in `spec/support/database_helper.rb` (no `:db` / `:ui` tags).
    - Block all external network calls globally via `WebMock.disable_net_connect!(allow_localhost: true)` in `spec/spec_helper.rb`, and inject a lightweight `sleeper:` callable for retry specs (Timecop only affects `Time.now`, not `Kernel#sleep`).

@@ -36,10 +36,10 @@ Choosing **pure `selenium-webdriver` without Capybara** keeps the browser test s
 1. **Ephemeral Puma server helper (`spec/support/selenium_server.rb`)**:
    - Boots an in-process `Puma::Server` with a null log writer bound to loopback (`127.0.0.1`) on port `0` so the OS assigns an unused port — preventing port conflicts without hardcoding test ports.
    - Launches Chrome headless by default (with an opt-out env flag like `HEADLESS=0` for visual debugging) and relies on Selenium Manager to resolve `chromedriver` automatically.
-   - Always quits the WebDriver and stops Puma in an `ensure` block so failed specs never leak orphan browser processes.
+   - Always quits the WebDriver and stops Puma in an `ensure` block so failed specs never leak orphan browser processes, and configures `Selenium::WebDriver::Wait` to ignore both `NoSuchElementError` and `StaleElementReferenceError` so page navigations never flake mid-wait.
    - Require this helper only inside `spec/ui/` specs so fast specs never pay Selenium's boot overhead.
-2. **One UI spec file per view (`spec/ui/<page>_spec.rb`)**:
-   - Mirror views 1-to-1 and assert visible browser behavior only (black-box).
+2. **At least one UI spec per page and one per main user flow (`spec/ui/<area>_spec.rb`)**:
+   - Mirror views/areas cleanly, assert visible browser behavior only (black-box), and always add or update Selenium UI specs whenever introducing a new page or user flow.
 3. **Lightweight Page Objects (`spec/ui/pages/`)**:
    - `BasePage` holds the driver, base URL, and explicit wait helper, defines `#visit` once via `self.class::PATH` (avoiding duplicated `visit` methods in subclasses), and provides shared navigation helpers.
    - Subclasses declare `PATH` and expose domain-level actions/queries while isolating CSS selectors and Selenium waits in one place.
