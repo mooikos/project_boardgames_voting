@@ -17,10 +17,19 @@ module BoardgamesVoting
     set :views, File.expand_path("views", __dir__)
     set :public_folder, File.expand_path("../public", __dir__)
     set :show_exceptions, false
-    set :db, -> { BoardgamesVoting::Database.connect }
-    set :boardgames_repo, -> { BoardgamesVoting::Boardgames::Repository.new(settings.db) }
-    set :bgg_client, -> { BoardgamesVoting::Bgg::Client.new }
     set :votes, []
+
+    def self.db
+      @db ||= BoardgamesVoting::Database.connection
+    end
+
+    def self.boardgames_repo
+      @boardgames_repo ||= BoardgamesVoting::Boardgames::Repository.new(db)
+    end
+
+    def self.bgg_client
+      @bgg_client ||= BoardgamesVoting::Bgg::Client.new
+    end
 
     register Routes::Bgg
     register Routes::Catalog

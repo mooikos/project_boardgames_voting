@@ -8,7 +8,9 @@ module BoardgamesVoting
     DEFAULT_PORT = 5432
     DEFAULT_USER = "boardgames_voting_user"
     DEFAULT_PASSWORD = "boardgames_voting_password"
+    DEFAULT_POOL_SIZE = 5
     DROPPABLE_ENVS = %w[development test].freeze
+    CONNECTION_MUTEX = Mutex.new
 
     def self.database_name(env: current_env)
       "boardgames_voting_#{env}"
@@ -25,9 +27,26 @@ module BoardgamesVoting
       local_connection_options(env:)
     end
 
+    def self.pool_size
+      Integer(ENV.fetch("DB_POOL_SIZE", DEFAULT_POOL_SIZE))
+    end
+
     def self.connect(env: current_env)
       Sequel.default_timezone = :utc
-      Sequel.connect(connection_options(env:))
+      Sequel.connect(connection_options(env:), max_connections: pool_size)
+    end
+
+    def self.connection
+      CONNECTION_MUTEX.synchronize do
+        @connection ||= connect
+      end
+    end
+
+    def self.disconnect!
+      CONNECTION_MUTEX.synchronize do
+        @connection&.disconnect
+        @connection = nil
+      end
     end
 
     def self.create!(env: current_env)

@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
 RSpec.describe BoardgamesVoting::Bgg::Client do
-  subject(:client) { described_class.new(api_token:, parser:, sleeper:) }
+  subject(:client) { described_class.new(api_token:, parser:, sleeper: method(:record_sleep)) }
 
   let(:api_token) { "test-bgg-token" }
   let(:parser) { instance_double(BoardgamesVoting::Bgg::Parser) }
   let(:sleep_calls) { [] }
 
-  def sleeper
-    ->(seconds) { sleep_calls << seconds }
+  def record_sleep(seconds)
+    sleep_calls << seconds
   end
 
   def expected_headers
