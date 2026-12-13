@@ -10,6 +10,7 @@
 
   function buildAddForm(bggId) {
     const addForm = document.createElement("form");
+    addForm.className = "inline-form";
     addForm.method = "post";
     addForm.action = "/boardgames";
 
@@ -19,6 +20,7 @@
     hiddenInput.value = String(bggId);
 
     const submitButton = document.createElement("button");
+    submitButton.className = "btn-small";
     submitButton.type = "submit";
     submitButton.textContent = "Add";
 
@@ -38,21 +40,27 @@
 
   function buildResultItem(game) {
     const item = document.createElement("li");
-    const label = document.createElement("span");
-    if (game.year_published) {
-      label.textContent = `${game.name} (${game.year_published}) `;
-    } else {
-      label.textContent = `${game.name} `;
-    }
-    item.appendChild(label);
+    item.className = "item-row";
+
+    const details = document.createElement("div");
+
+    const title = document.createElement("div");
+    title.className = "item-name";
+    title.textContent = game.year_published ? `${game.name} (${game.year_published})` : game.name;
+    details.appendChild(title);
 
     if (game.bgg_url) {
-      item.appendChild(buildBggLink(game.bgg_url));
-      item.appendChild(document.createTextNode(" "));
+      const meta = document.createElement("div");
+      meta.className = "item-meta";
+      meta.appendChild(buildBggLink(game.bgg_url));
+      details.appendChild(meta);
     }
+
+    item.appendChild(details);
 
     if (game.in_catalog) {
       const badge = document.createElement("span");
+      badge.className = "badge";
       badge.textContent = "Already added";
       item.appendChild(badge);
     } else {

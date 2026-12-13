@@ -1,14 +1,22 @@
-<h1>Add a boardgame</h1>
-<p>Search BoardGameGeek to find a game and add it to the boardgames list.</p>
-<p><a href="/boardgames">Back to Boardgames</a></p>
+<div class="page-header">
+  <div>
+    <h1>Add a boardgame</h1>
+    <p class="subtitle">Search BoardGameGeek to find a game and add it to the boardgames list.</p>
+  </div>
+  <a class="btn btn-secondary btn-small" href="/boardgames">Back to Boardgames</a>
+</div>
 
-<form id="bgg-search-form" action="/bgg/search" method="get">
-  <label for="bgg-query">Boardgame name</label>
-  <input id="bgg-query" name="query" type="search" required>
-  <button type="submit">Search BGG</button>
-</form>
+<section class="card">
+  <form id="bgg-search-form" class="search-bar" action="/bgg/search" method="get">
+    <div class="field">
+      <label for="bgg-query">Boardgame name</label>
+      <input id="bgg-query" name="query" type="search" required>
+    </div>
+    <button type="submit">Search BGG</button>
+  </form>
+</section>
 
-<p id="bgg-search-status" aria-live="polite"></p>
-<ul id="bgg-search-results"></ul>
+<p id="bgg-search-status" class="status-message" aria-live="polite"></p>
+<ul id="bgg-search-results" class="item-list"></ul>
 
 <script src="/javascripts/boardgames_new.js" defer></script>
