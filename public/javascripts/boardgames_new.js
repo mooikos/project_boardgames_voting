@@ -1,11 +1,28 @@
 (() => {
   const form = document.getElementById("bgg-search-form");
   const queryInput = document.getElementById("bgg-query");
+  const minYearInput = document.getElementById("bgg-min-year");
+  const maxYearInput = document.getElementById("bgg-max-year");
+  const excludeExpansionsInput = document.getElementById("bgg-exclude-expansions");
   const statusEl = document.getElementById("bgg-search-status");
   const resultsEl = document.getElementById("bgg-search-results");
 
   if (!form || !queryInput || !statusEl || !resultsEl) {
     return;
+  }
+
+  function buildSearchUrl(query) {
+    const params = new URLSearchParams({ query });
+    if (excludeExpansionsInput) {
+      params.set("exclude_expansions", String(excludeExpansionsInput.checked));
+    }
+    if (minYearInput && minYearInput.value.trim().length > 0) {
+      params.set("min_year", minYearInput.value.trim());
+    }
+    if (maxYearInput && maxYearInput.value.trim().length > 0) {
+      params.set("max_year", maxYearInput.value.trim());
+    }
+    return `/bgg/search?${params.toString()}`;
   }
 
   function buildAddForm(bggId) {
@@ -97,12 +114,13 @@
     resultsEl.replaceChildren();
 
     try {
-      const response = await fetch(`/bgg/search?query=${encodeURIComponent(query)}`);
+      const response = await fetch(buildSearchUrl(query));
+      const payload = await response.json();
       if (!response.ok) {
-        throw new Error(`Search failed with status ${response.status}`);
+        statusEl.textContent = payload.error || "Could not search BoardGameGeek right now. Please try again.";
+        return;
       }
 
-      const payload = await response.json();
       renderResults(payload.results || []);
     } catch (_error) {
       statusEl.textContent = "Could not search BoardGameGeek right now. Please try again.";

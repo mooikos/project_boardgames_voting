@@ -363,6 +363,26 @@ button[type="submit"]:hover {
   min-width: 12rem;
 }
 
+.field-narrow {
+  flex: 0 0 8.5rem;
+  min-width: 7.5rem;
+}
+
+.checkbox-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 500;
+  cursor: pointer;
+  width: fit-content;
+}
+
+.field-hint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
 label {
   font-size: 0.86rem;
   font-weight: 600;

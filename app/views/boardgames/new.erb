@@ -7,12 +7,29 @@
 </div>
 
 <section class="card">
-  <form id="bgg-search-form" class="search-bar" action="/bgg/search" method="get">
-    <div class="field">
-      <label for="bgg-query">Boardgame name</label>
-      <input id="bgg-query" name="query" type="search" required>
+  <form id="bgg-search-form" class="form-stack" action="/bgg/search" method="get">
+    <div class="search-bar">
+      <div class="field">
+        <label for="bgg-query">Boardgame name</label>
+        <input id="bgg-query" name="query" type="search" required>
+      </div>
+      <div class="field field-narrow">
+        <label for="bgg-min-year">Released from</label>
+        <input id="bgg-min-year" name="min_year" type="number" value="2000" placeholder="Any">
+      </div>
+      <div class="field field-narrow">
+        <label for="bgg-max-year">Released to</label>
+        <input id="bgg-max-year" name="max_year" type="number" placeholder="Any">
+      </div>
+      <button type="submit">Search BGG</button>
     </div>
-    <button type="submit">Search BGG</button>
+
+    <label class="checkbox-row">
+      <input id="bgg-exclude-expansions" name="exclude_expansions" type="checkbox" checked>
+      <span>Exclude expansions</span>
+    </label>
+
+    <p class="field-hint">Released from defaults to 2000 — clear it to include older classics.</p>
   </form>
 </section>
 
