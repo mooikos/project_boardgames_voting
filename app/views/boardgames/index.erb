@@ -1,17 +1,30 @@
-<h1>Boardgames</h1>
-<p><a href="/boardgames/new">Search BoardGameGeek to add a boardgame</a></p>
+<div class="page-header">
+  <div>
+    <h1>Boardgames</h1>
+    <p class="subtitle">Shared boardgame catalog available for comparisons.</p>
+  </div>
+  <a class="btn" href="/boardgames/new">Add a boardgame</a>
+</div>
 
 <% if @games.empty? %>
-  <p>No boardgames added yet.</p>
+  <div class="card">
+    <p>No boardgames added yet.</p>
+  </div>
 <% else %>
-  <ul>
+  <ul class="item-list">
     <% @games.each do |game| %>
-      <li>
-        <% if game.thumbnail_url %>
-          <img src="<%= h(game.thumbnail_url) %>" alt="<%= h(game.name) %>">
-        <% end %>
-        <span><%= h(game.name) %></span>
-        <a href="<%= h(game.bgg_url) %>" target="_blank" rel="noopener noreferrer">View on BGG</a>
+      <li class="item-row">
+        <div class="item-main">
+          <% if game.thumbnail_url %>
+            <img class="game-thumb" src="<%= h(game.thumbnail_url) %>" alt="<%= h(game.name) %>">
+          <% end %>
+          <div>
+            <div class="item-name"><%= h(game.name) %></div>
+            <div class="item-meta">
+              <a href="<%= h(game.bgg_url) %>" target="_blank" rel="noopener noreferrer">View on BGG</a>
+            </div>
+          </div>
+        </div>
       </li>
     <% end %>
   </ul>

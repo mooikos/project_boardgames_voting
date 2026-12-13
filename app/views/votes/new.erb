@@ -1,24 +1,34 @@
 <h1>Which would you rather play?</h1>
+<p class="subtitle">Pick the boardgame you prefer for your next game night.</p>
 
 <% if @insufficient_games %>
-  <p>Need at least 2 games to compare.</p>
+  <div class="card">
+    <p>Need at least 2 games to compare.</p>
+    <p><a class="btn btn-secondary" href="/boardgames">Browse boardgames</a></p>
+  </div>
 <% elsif @left_game && @right_game %>
-  <form action="/votes" method="post">
-    <input type="hidden" name="left_id" value="<%= @left_game.id %>">
-    <input type="hidden" name="right_id" value="<%= @right_game.id %>">
-    <input type="hidden" name="direction" value="left">
-    <button type="submit"><%= h(@left_game.name) %></button>
-  </form>
-  <p><a href="<%= h(@left_game.bgg_url) %>" target="_blank" rel="noopener noreferrer">View on BGG</a></p>
-
-  <form action="/votes" method="post">
-    <input type="hidden" name="left_id" value="<%= @left_game.id %>">
-    <input type="hidden" name="right_id" value="<%= @right_game.id %>">
-    <input type="hidden" name="direction" value="right">
-    <button type="submit"><%= h(@right_game.name) %></button>
-  </form>
-  <p><a href="<%= h(@right_game.bgg_url) %>" target="_blank" rel="noopener noreferrer">View on BGG</a></p>
+  <div class="matchup-grid">
+    <% [[:left, @left_game], [:right, @right_game]].each do |direction, game| %>
+      <article class="card vote-card">
+        <% cover_url = game.image_url || game.thumbnail_url %>
+        <% if cover_url %>
+          <img class="game-cover" src="<%= h(cover_url) %>" alt="<%= h(game.name) %>">
+        <% end %>
+        <form action="/votes" method="post">
+          <input type="hidden" name="left_id" value="<%= @left_game.id %>">
+          <input type="hidden" name="right_id" value="<%= @right_game.id %>">
+          <input type="hidden" name="direction" value="<%= direction %>">
+          <button type="submit"><%= h(game.name) %></button>
+        </form>
+        <p class="item-meta">
+          <a href="<%= h(game.bgg_url) %>" target="_blank" rel="noopener noreferrer">View on BGG</a>
+        </p>
+      </article>
+    <% end %>
+  </div>
 <% else %>
-  <p>All pairs compared!</p>
-  <p><a href="/rankings">View my rankings</a></p>
+  <div class="card">
+    <p>All pairs compared!</p>
+    <p><a class="btn" href="/rankings">View my rankings</a></p>
+  </div>
 <% end %>

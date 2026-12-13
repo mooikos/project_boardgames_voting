@@ -1,14 +1,28 @@
 <h1>Your Rankings</h1>
+<p class="subtitle">Ordered by your personal preference score across completed comparisons.</p>
 
 <% if @ranked_games.empty? %>
-  <p>Need at least 2 games to build rankings.</p>
+  <div class="card">
+    <p>Need at least 2 games to build rankings.</p>
+  </div>
 <% else %>
-  <ol>
-    <% @ranked_games.each do |entry| %>
-      <li>
-        <strong><%= h(entry[:game].name) %></strong>
-        — score: <%= entry[:score] %> · <%= entry[:comparisons] %> comparison(s)
-        · <a href="<%= h(entry[:game].bgg_url) %>" target="_blank" rel="noopener noreferrer">View on BGG</a>
+  <ol class="item-list">
+    <% @ranked_games.each_with_index do |entry, index| %>
+      <li class="item-row">
+        <div class="item-main">
+          <span class="rank-num"><%= index + 1 %></span>
+          <% if entry[:game].thumbnail_url %>
+            <img class="game-thumb" src="<%= h(entry[:game].thumbnail_url) %>" alt="<%= h(entry[:game].name) %>">
+          <% end %>
+          <div>
+            <div class="item-name"><%= h(entry[:game].name) %></div>
+            <div class="item-meta">
+              <%= entry[:comparisons] %> comparison(s) ·
+              <a href="<%= h(entry[:game].bgg_url) %>" target="_blank" rel="noopener noreferrer">View on BGG</a>
+            </div>
+          </div>
+        </div>
+        <span class="badge">score: <%= entry[:score] %></span>
       </li>
     <% end %>
   </ol>
