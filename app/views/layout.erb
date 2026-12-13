@@ -4,27 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Boardgames Voting</title>
+  <link rel="stylesheet" href="/stylesheets/app.css">
 </head>
 <body>
-  <header>
-    <nav aria-label="Primary">
-      <a href="/votes/new">Compare</a>
-      |
-      <a href="/rankings">My Rankings</a>
-      |
-      <a href="/boardgames">Boardgames</a>
-      |
-      <% if current_user %>
-        <span>Signed in as <%= h(current_user.display_name) %></span>
-        <form action="/sessions" method="post" style="display: inline">
-          <input type="hidden" name="_method" value="delete">
-          <button type="submit">Log out</button>
-        </form>
-      <% else %>
-        <a href="/sessions/new">Log in</a>
-        |
-        <a href="/users/new">Sign up</a>
-      <% end %>
+  <header class="app-header">
+    <nav class="app-nav" aria-label="Primary">
+      <div class="nav-links">
+        <a class="brand" href="/boardgames">Boardgames Voting</a>
+        <a href="/votes/new"<%= ' aria-current="page"' if request.path_info.start_with?("/votes") %>>Compare</a>
+        <a href="/rankings"<%= ' aria-current="page"' if request.path_info == "/rankings" %>>My Rankings</a>
+        <a href="/boardgames"<%= ' aria-current="page"' if request.path_info.start_with?("/boardgames") %>>Boardgames</a>
+      </div>
+      <div class="nav-user">
+        <% if current_user %>
+          <span>Signed in as <%= h(current_user.display_name) %></span>
+          <form class="inline-form" action="/sessions" method="post">
+            <input type="hidden" name="_method" value="delete">
+            <button class="btn-secondary btn-small" type="submit">Log out</button>
+          </form>
+        <% else %>
+          <a href="/sessions/new"<%= ' aria-current="page"' if request.path_info == "/sessions/new" %>>Log in</a>
+          <a class="btn btn-small" href="/users/new">Sign up</a>
+        <% end %>
+      </div>
     </nav>
   </header>
 
@@ -32,7 +34,8 @@
     <%= yield %>
   </main>
 
-  <footer>
+  <footer class="app-footer">
+    <span>Boardgames Voting</span>
     <a href="https://boardgamegeek.com" target="_blank" rel="noopener noreferrer">
       <img src="/images/powered-by-bgg-rgb.svg" alt="Powered by BoardGameGeek" height="36">
     </a>
