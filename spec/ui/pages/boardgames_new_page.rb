@@ -7,10 +7,23 @@ module UiPages
     PATH = "/boardgames/new"
     HEADING = "Add a boardgame"
 
+    def min_year_value
+      wait.until { driver.find_element(id: "bgg-min-year") }.attribute("value")
+    end
+
+    def exclude_expansions_checked?
+      wait.until { driver.find_element(id: "bgg-exclude-expansions") }.selected?
+    end
+
+    def apply_filters(min_year:, max_year:, exclude_expansions:)
+      fill_input("bgg-min-year", min_year)
+      fill_input("bgg-max-year", max_year)
+      checkbox = wait.until { driver.find_element(id: "bgg-exclude-expansions") }
+      checkbox.click if checkbox.selected? != exclude_expansions
+    end
+
     def search(query)
-      input = wait.until { driver.find_element(id: "bgg-query") }
-      input.clear
-      input.send_keys(query)
+      fill_input("bgg-query", query)
       driver.find_element(css: '#bgg-search-form button[type="submit"]').click
     end
 
@@ -24,6 +37,12 @@ module UiPages
     end
 
     private
+
+    def fill_input(element_id, value)
+      input = wait.until { driver.find_element(id: element_id) }
+      input.clear
+      input.send_keys(value.to_s) unless value.to_s.empty?
+    end
 
     def result_items
       items = driver.find_elements(css: "#bgg-search-results li")
