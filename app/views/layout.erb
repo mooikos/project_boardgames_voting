@@ -16,13 +16,14 @@
       |
       <% if current_user %>
         <span>Signed in as <%= h(current_user.display_name) %></span>
-        <form action="/logout" method="post" style="display: inline">
+        <form action="/sessions" method="post" style="display: inline">
+          <input type="hidden" name="_method" value="delete">
           <button type="submit">Log out</button>
         </form>
       <% else %>
-        <a href="/login">Log in</a>
+        <a href="/sessions/new">Log in</a>
         |
-        <a href="/signup">Sign up</a>
+        <a href="/users/new">Sign up</a>
       <% end %>
     </nav>
   </header>

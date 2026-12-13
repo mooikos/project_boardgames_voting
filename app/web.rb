@@ -10,10 +10,11 @@ require_relative "../lib/boardgames_voting/boardgames/repository"
 require_relative "../lib/boardgames_voting/users/repository"
 require_relative "../lib/boardgames_voting/votes/repository"
 require_relative "../lib/pairwise_voting"
-require_relative "routes/auth"
 require_relative "routes/bgg"
 require_relative "routes/boardgames"
 require_relative "routes/rankings"
+require_relative "routes/sessions"
+require_relative "routes/users"
 require_relative "routes/votes"
 
 module BoardgamesVoting
@@ -23,6 +24,7 @@ module BoardgamesVoting
     set :views, File.expand_path("views", __dir__)
     set :public_folder, File.expand_path("../public", __dir__)
     set :show_exceptions, false
+    enable :method_override
 
     def self.session_secret
       configured = ENV.fetch("SESSION_SECRET", "")
@@ -62,10 +64,11 @@ module BoardgamesVoting
       @authenticator ||= BoardgamesVoting::Auth::Authenticator.new(users_repo:)
     end
 
-    register Routes::Auth
     register Routes::Bgg
     register Routes::Boardgames
     register Routes::Rankings
+    register Routes::Sessions
+    register Routes::Users
     register Routes::Votes
 
     helpers do

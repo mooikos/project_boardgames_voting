@@ -3,15 +3,14 @@
 require_relative "base_page"
 
 module UiPages
-  class SignupPage < BasePage
-    PATH = "/signup"
-    HEADING = "Sign up"
+  class SessionsNewPage < BasePage
+    PATH = "/sessions/new"
+    HEADING = "Log in"
 
-    def sign_up(display_name:, email:, password:)
-      fill_input("display-name", display_name)
+    def log_in(email:, password:)
       fill_input("email", email)
       fill_input("password", password)
-      driver.find_element(css: 'form[action="/signup"] button[type="submit"]').click
+      driver.find_element(css: 'form[action="/sessions"] button[type="submit"]').click
     end
 
     def error_message

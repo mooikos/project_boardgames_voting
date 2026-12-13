@@ -4,7 +4,7 @@
   <p role="alert"><%= h(@error_message) %></p>
 <% end %>
 
-<form action="/signup" method="post">
+<form action="/users" method="post">
   <div>
     <label for="display-name">Display name</label>
     <input id="display-name" name="display_name" type="text" value="<%= h(@display_name) %>" required>
@@ -23,4 +23,4 @@
   <button type="submit">Create account</button>
 </form>
 
-<p>Already have an account? <a href="/login">Log in</a></p>
+<p>Already have an account? <a href="/sessions/new">Log in</a></p>

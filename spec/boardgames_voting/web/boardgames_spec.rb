@@ -40,11 +40,11 @@ RSpec.describe BoardgamesVoting::Web do
     context "when signed out" do
       before { sign_out }
 
-      it "redirects to /login" do
+      it "redirects to /sessions/new" do
         get "/boardgames/new"
 
         expect(last_response).to be_redirect
-        expect(last_response.location).to end_with("/login")
+        expect(last_response.location).to end_with("/sessions/new")
       end
     end
   end
@@ -76,13 +76,13 @@ RSpec.describe BoardgamesVoting::Web do
     context "when signed out" do
       before { sign_out }
 
-      it "redirects to /login without calling BGG" do
+      it "redirects to /sessions/new without calling BGG" do
         expect(bgg_client).not_to receive(:fetch_game)
 
         post "/boardgames", bgg_id: terra_details.bgg_id.to_s
 
         expect(last_response).to be_redirect
-        expect(last_response.location).to end_with("/login")
+        expect(last_response.location).to end_with("/sessions/new")
       end
     end
 

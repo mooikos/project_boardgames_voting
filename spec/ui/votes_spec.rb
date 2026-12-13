@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../support/selenium_server"
-require_relative "pages/login_page"
+require_relative "pages/sessions_new_page"
 require_relative "pages/votes_new_page"
 
 RSpec.describe "Votes UI" do
@@ -10,9 +10,9 @@ RSpec.describe "Votes UI" do
   include_context "with sample voting app"
 
   def log_in_default_user(driver:, base_url:, wait:)
-    login_page = UiPages::LoginPage.new(driver:, base_url:, wait:)
-    login_page.visit
-    login_page.log_in(email: default_user.email, password: default_user_password)
+    sessions_new_page = UiPages::SessionsNewPage.new(driver:, base_url:, wait:)
+    sessions_new_page.visit
+    sessions_new_page.log_in(email: default_user.email, password: default_user_password)
   end
 
   it "records the preference and shows completion when clicking the last pair" do

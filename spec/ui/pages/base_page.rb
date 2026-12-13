@@ -28,7 +28,7 @@ module UiPages
     end
 
     def click_log_out
-      button = wait.until { driver.find_element(css: 'form[action="/logout"] button[type="submit"]') }
+      button = wait.until { driver.find_element(css: 'form[action="/sessions"] button[type="submit"]') }
       button.click
     end
 

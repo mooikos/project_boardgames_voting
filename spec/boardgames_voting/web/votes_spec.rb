@@ -20,11 +20,11 @@ RSpec.describe BoardgamesVoting::Web do
     context "when signed out" do
       before { sign_out }
 
-      it "redirects to /login" do
+      it "redirects to /sessions/new" do
         get "/votes/new"
 
         expect(last_response).to be_redirect
-        expect(last_response.location).to end_with("/login")
+        expect(last_response.location).to end_with("/sessions/new")
       end
     end
 
@@ -105,11 +105,11 @@ RSpec.describe BoardgamesVoting::Web do
     context "when signed out" do
       before { sign_out }
 
-      it "redirects to /login without recording a vote" do
+      it "redirects to /sessions/new without recording a vote" do
         post "/votes", left_id: wingspan.id, right_id: azul.id, direction: "left"
 
         expect(last_response).to be_redirect
-        expect(last_response.location).to end_with("/login")
+        expect(last_response.location).to end_with("/sessions/new")
         expect(votes_repo.for_voter(default_user.id)).to be_empty
       end
     end

@@ -23,11 +23,11 @@ RSpec.describe BoardgamesVoting::Web do
     context "when signed out" do
       before { sign_out }
 
-      it "redirects to /login" do
+      it "redirects to /sessions/new" do
         get "/rankings"
 
         expect(last_response).to be_redirect
-        expect(last_response.location).to end_with("/login")
+        expect(last_response.location).to end_with("/sessions/new")
       end
     end
 

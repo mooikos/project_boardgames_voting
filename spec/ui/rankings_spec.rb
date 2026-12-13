@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 require_relative "../support/selenium_server"
-require_relative "pages/login_page"
 require_relative "pages/rankings_page"
+require_relative "pages/sessions_new_page"
 require_relative "pages/votes_new_page"
 
 RSpec.describe "Rankings UI" do
@@ -14,9 +14,9 @@ RSpec.describe "Rankings UI" do
 
   it "displays ranked games with score and comparison count" do
     with_browser(app) do |driver, base_url, wait|
-      login_page = UiPages::LoginPage.new(driver:, base_url:, wait:)
-      login_page.visit
-      login_page.log_in(email: default_user.email, password: default_user_password)
+      sessions_new_page = UiPages::SessionsNewPage.new(driver:, base_url:, wait:)
+      sessions_new_page.visit
+      sessions_new_page.log_in(email: default_user.email, password: default_user_password)
       UiPages::VotesNewPage.new(driver:, base_url:, wait:).loaded?
 
       rankings_page = UiPages::RankingsPage.new(driver:, base_url:, wait:)
