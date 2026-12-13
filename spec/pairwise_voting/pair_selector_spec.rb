@@ -3,16 +3,15 @@
 require_relative "../../lib/pairwise_voting"
 
 RSpec.describe PairwiseVoting::PairSelector do
-  subject(:pair_selector) { described_class.new(item_ids: item_ids, compared_pairs: compared_pairs) }
+  subject(:pair_selector) { described_class.new(item_ids:, compared_pairs:, excluded_ids:) }
 
-  let(:item_a) { "item_a" }
-  let(:item_b) { "item_b" }
-  let(:item_ids) { [item_a, item_b] }
+  let(:item_ids) { %w[item_a item_b] }
   let(:compared_pairs) { [] }
+  let(:excluded_ids) { [] }
 
   describe ".new" do
     it "raises InsufficientItemsError when fewer than 2 unique items are given" do
-      expect { described_class.new(item_ids: [item_a, item_a]) }
+      expect { described_class.new(item_ids: %w[item_a item_a]) }
         .to raise_error(PairwiseVoting::InsufficientItemsError)
     end
   end
@@ -22,45 +21,79 @@ RSpec.describe PairwiseVoting::PairSelector do
       matchup = pair_selector.select
 
       expect(matchup).to be_a(PairwiseVoting::Matchup)
-      expect([matchup.left_id, matchup.right_id]).to contain_exactly(item_a, item_b)
+      expect([matchup.left_id, matchup.right_id]).to contain_exactly("item_a", "item_b")
     end
 
     context "when a pair has already been compared" do
-      let(:item_c) { "item_c" }
-      let(:item_ids) { [item_a, item_b, item_c] }
-      let(:compared_pairs) { [[item_b, item_a]] }
+      let(:item_ids) { %w[item_a item_b item_c] }
+      let(:compared_pairs) { [%w[item_b item_a]] }
 
       it "skips the compared pair regardless of item order" do
         matchup = pair_selector.select
 
-        expect([matchup.left_id, matchup.right_id]).to include(item_c)
+        expect([matchup.left_id, matchup.right_id]).to include("item_c")
       end
     end
 
     context "when all pairs have been compared" do
-      let(:compared_pairs) { [[item_a, item_b]] }
+      let(:compared_pairs) { [%w[item_a item_b]] }
 
       it "returns nil" do
         expect(pair_selector.select).to be_nil
       end
     end
+
+    context "when an item is excluded" do
+      let(:item_ids) { %w[item_a item_b item_c] }
+      let(:excluded_ids) { %w[item_b] }
+
+      it "never selects matchups containing the excluded item" do
+        matchup = pair_selector.select
+
+        expect([matchup.left_id, matchup.right_id]).to contain_exactly("item_a", "item_c")
+      end
+
+      it "returns nil when fewer than 2 non-excluded items remain" do
+        pair_selector.exclude("item_a")
+
+        expect(pair_selector.select).to be_nil
+      end
+
+      it "still allows historical compared pairs referencing the excluded item" do
+        selector = described_class.new(
+          item_ids:,
+          compared_pairs: [%w[item_a item_b]],
+          excluded_ids: %w[item_b]
+        )
+
+        matchup = selector.select
+        expect([matchup.left_id, matchup.right_id]).to contain_exactly("item_a", "item_c")
+      end
+    end
+  end
+
+  describe "#exclude" do
+    it "raises InvalidVoteError when the item ID is not in the pool" do
+      expect { pair_selector.exclude("unknown_item") }
+        .to raise_error(PairwiseVoting::InvalidVoteError)
+    end
   end
 
   describe "#mark_compared" do
     it "raises DuplicateVoteError when the same pair is marked twice in reverse order" do
-      pair_selector.mark_compared(item_a, item_b)
+      pair_selector.mark_compared("item_a", "item_b")
 
-      expect { pair_selector.mark_compared(item_b, item_a) }
+      expect { pair_selector.mark_compared("item_b", "item_a") }
         .to raise_error(PairwiseVoting::DuplicateVoteError)
     end
 
     it "raises InvalidVoteError when an item ID is not in the pool" do
-      expect { pair_selector.mark_compared(item_a, "unknown_item") }
+      expect { pair_selector.mark_compared("item_a", "unknown_item") }
         .to raise_error(PairwiseVoting::InvalidVoteError)
     end
 
     it "raises InvalidVoteError when both item IDs are identical" do
-      expect { pair_selector.mark_compared(item_a, item_a) }
+      expect { pair_selector.mark_compared("item_a", "item_a") }
         .to raise_error(PairwiseVoting::InvalidVoteError)
     end
   end
