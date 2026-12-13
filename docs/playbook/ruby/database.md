@@ -17,7 +17,8 @@ Rationale behind database tooling, schema design, migrations, and test isolation
 ## 3. YAGNI Schema & Query-Driven Indexing
 
 - **Start with the minimum columns actually needed** for current features; add future filter/metadata columns via small, focused migrations once those features are built.
-- **Avoid speculative secondary indexes upfront**: keep identity uniqueness (`unique: true`) and integrity constraints (`check`, foreign keys) in place, and **always audit and add targeted indexes** once concrete query patterns are implemented.
+- **Avoid speculative secondary indexes upfront**: keep identity uniqueness (`unique: true`) and integrity constraints (`check`, foreign keys) in place, and only add targeted indexes once concrete production query patterns exist (never add production ordering or indexes solely to satisfy a test or hypothetical future feature).
+- **Maintain a living index registry (`docs/database-indexes.md`)**: Document every table's indexes and the exact repository query each serves, updating it whenever queries or migrations change so unused or missing indexes are caught early.
 
 ## 4. Local Setup, Configuration & Lifecycle Tasks
 

@@ -17,7 +17,7 @@ RSpec.describe BoardgamesVoting::Votes::Repository do
   end
 
   describe "#record and #for_voter" do
-    it "persists votes and returns them in chronological order for that voter" do
+    it "persists votes and returns all recorded votes for that voter" do
       brass = games_repo.create(bgg_id: 224_517, name: "Brass: Birmingham")
       first_vote = build_vote(wingspan, azul, outcome: :left)
       second_vote = build_vote(azul, brass, outcome: :right)
@@ -25,7 +25,7 @@ RSpec.describe BoardgamesVoting::Votes::Repository do
       expect(repository.record(voter_id: alice.id, vote: first_vote)).to eq(first_vote)
       repository.record(voter_id: alice.id, vote: second_vote)
 
-      expect(repository.for_voter(alice.id)).to eq([first_vote, second_vote])
+      expect(repository.for_voter(alice.id)).to contain_exactly(first_vote, second_vote)
     end
 
     it "isolates each voter's comparisons from other users" do

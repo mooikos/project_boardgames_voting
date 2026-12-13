@@ -21,7 +21,7 @@ module BoardgamesVoting
       end
 
       def for_voter(voter_id)
-        votes.where(voter_id:).order(:recorded_at, :id).map { |row| build_vote(row) }
+        votes.where(voter_id:).map { |row| build_vote(row) }
       end
 
       private

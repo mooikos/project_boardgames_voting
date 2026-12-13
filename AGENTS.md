@@ -6,7 +6,7 @@
 2. **Micro-step cadence with diff review**: Work in small, easy-to-follow steps (1–3 files at a time). After each step, run relevant tests, show the exact `git diff` (or new file summary) with a clear explanation, and make a focused git commit so the full history is easy to follow.
 3. **Comment config/setup files clearly**: Add concise, generic comments above entries or categories in configuration/setup files explaining what each group is for.
 4. **Drive iteratively with questions**: Keep proposing focused design questions (via multiple-choice where helpful) whenever a design choice arises.
-5. **Always record technical decisions in `AGENTS.md` and docs**: Every time we agree on a technical detail, naming rule, testing convention, or architecture choice, update `AGENTS.md` and `docs/project-decisions.md` (plus `docs/setup-history.md` when setup/commands change) so work can always be resumed cleanly.
+5. **Always record technical decisions in `AGENTS.md` and docs**: Every time we agree on a technical detail, naming rule, testing convention, or architecture choice, update `AGENTS.md` and `docs/project-decisions.md` (plus `docs/setup-history.md` when setup/commands change, and `docs/database-indexes.md` whenever adding/changing database queries or indexes) so work can always be resumed cleanly.
 6. **Maintain the extractable playbook (`docs/playbook/`)**: Whenever we adopt a new reusable methodology habit, Ruby/tooling choice, or testing pattern, update the relevant topic file under `docs/playbook/methodology/` (strictly language-agnostic) or `docs/playbook/ruby/` (Ruby-specific). Keep everything inside `docs/playbook/` strictly **project-agnostic** and **rationale-focused** (explain *why* choices are made rather than hardcoding stale versions/magic values) so the folder can be copied or extracted into other projects as-is.
 7. **Keep Ruby code explicit, modern, and readable**:
    - Use modern Ruby shorthand keyword/hash syntax (`matchup:`, `outcome:`, `compared_pairs:`) instead of `matchup: matchup`.
@@ -16,7 +16,7 @@
 8. **Testing conventions**:
    - Prefer **sociable unit tests** inside the domain (use real fast in-memory collaborators like `PairSelector` and real `Data.define` value objects; mock only external boundaries like HTTP APIs or clocks using verified `instance_double`s).
    - For external boundary mocks, prefer single-step `expect(...).to receive(...).and_return(...)` (`RSpec/MessageSpies: EnforcedStyle: receive`, `RSpec/StubbedMock: Enabled: false`) rather than duplicating setup across `allow` + `have_received`.
-   - Keep **browser UI tests** black-box (assert visible browser behavior via Page Objects, never internal Ruby domain objects), maintaining at least **1 Selenium UI spec per page and 1 per main user flow** — always add or update Selenium UI specs whenever adding a new page or user flow.
+   - Keep **browser UI tests** black-box (assert visible browser behavior via Page Objects, never internal Ruby domain objects), maintaining at least **1 Selenium UI spec per page and 1 per main user flow** — always add or update Selenium UI specs whenever adding a new page or user flow. Give every Page Object a `PATH` and `HEADING` constant so specs assert page transitions via `BasePage#loaded?` (`expect(next_page).to be_loaded`).
    - Match `subject` 1-to-1 with class names (`subject(:pair_selector)`), decouple endpoint/page tests by preparing initial state directly, split endpoint specs 1-to-1 by route group (`spec/boardgames_voting/web/*_spec.rb`), and avoid chaining navigation with queries (`page.visit` then `page.entries`).
    - Clean test DB tables uniformly in `spec/support/database_helper.rb` (no `:db` / `:ui` tags).
    - Block all external network calls globally via `WebMock.disable_net_connect!(allow_localhost: true)` in `spec/spec_helper.rb`, and inject a lightweight `sleeper:` callable for retry specs (Timecop only affects `Time.now`, not `Kernel#sleep`).
@@ -33,8 +33,8 @@
     - `Engine` — single entry-point facade (`initialize(item_ids:, votes:)`, `#next_matchup`, `#vote(matchup:, outcome:)`, `#rankings`), raising `UnknownOutcomeError` on unrecognized outcomes.
   - Keep `spec/pairwise_voting/` anonymized (generic `item_a`, `item_b`, `voter_1` IDs).
 - **Web Stack**: Project/app name is **Boardgames Voting**. Ruby `3.4.13` (via `asdf` / `.tool-versions`), modular Sinatra (`BoardgamesVoting::Web < Sinatra::Base`), Sequel + `pg` against local Docker PostgreSQL 19 (port `5432`, `BIGSERIAL` PKs), ERB + bespoke CSS + minimal vanilla JS (no Node/build pipeline).
-  - **Modular route organization**: Split route groups into Sinatra `register` extension modules under `app/routes/*.rb` (`bgg`, `catalog`, `rankings`, `voting`), registered alphabetically in `app/web.rb`, with route helper names matching `<path>_<verb>` (`catalog_get`, `catalog_new_get`, `catalog_post`, `bgg_search_get`, `vote_get`, `vote_post`, `rankings_get`).
-  - **Database-agnostic schemas & bounded queries**: Keep migrations and repository operations database-agnostic (standard Sequel types like `DateTime`, plain `#insert` over vendor-specific `ON CONFLICT` / `"timestamptz"`). Always bound list queries with sensible pagination defaults (`Boardgames::Repository#all(limit: DEFAULT_LIMIT, offset: 0)`). Avoid speculative secondary indexes upfront, and always verify concrete query use cases are backed by appropriate indexes once implemented.
+  - **Modular route organization**: Split route groups into Sinatra `register` extension modules under `app/routes/*.rb` (`auth`, `bgg`, `catalog`, `rankings`, `voting`), registered alphabetically in `app/web.rb` (with `GET /` and `GET /up` in `app/web.rb`), with route helper names matching `<path>_<verb>` (`signup_get`, `login_post`, `catalog_get`, `catalog_new_get`, `catalog_post`, `bgg_search_get`, `vote_get`, `vote_post`, `rankings_get`). Protect routes via Sinatra `app.before(...)` filters placed directly above each path block calling `require_login!` (HTML redirect to `/login`) or `require_login!(json: true)` (`401` JSON for `/bgg/search`). Public routes: `/up`, `/`, `/signup`, `/login`, `GET /catalog`.
+  - **Database-agnostic schemas & bounded queries**: Keep migrations and repository operations database-agnostic (standard Sequel types like `DateTime`, plain `#insert` over vendor-specific `ON CONFLICT` / `"timestamptz"`). Always bound list queries with sensible pagination defaults (`Boardgames::Repository#all(limit: DEFAULT_LIMIT, offset: 0)`). Share one thread-safe memoized Sequel pool per process (`Database.connection` guarded by `Mutex`, bounded `DB_POOL_SIZE`). Follow YAGNI on indexes (never add speculative or test-driven indexes) and keep `docs/database-indexes.md` in sync with every query/index change.
 - **Domain Rules**:
   - Votes/comparisons are strictly per-user (`voter_id` = `users.id`).
   - **One pairwise comparison per pair** per user (`allow_repeat: false` default).
@@ -70,14 +70,13 @@
   - Pure Selenium WebDriver + lightweight Page Objects UI suite (`rake spec:ui`).
   - Static analysis & debugging (`rubocop` + performance/rake/rspec/sequel, `bundler-audit`, `debug`, Puma `8.1.4`, `rake quality:all`).
   - Extractable, project-agnostic playbook in `docs/playbook/`.
-- **Phase 2** (In Progress):
-  - **Done**:
-    - Docker PostgreSQL 19, `config/database.rb`, `db:*` Rake tasks, and 3 database-agnostic migrations (`users`, `boardgames`, `votes`).
-    - `Boardgames::Repository` (bounded `#all`, `#find_by_bgg_id`, `#filter_existing_bgg_ids`, `#create`).
-    - Modular `app/routes/*.rb`, Catalog views + `/bgg/search` JSON proxy + `public/javascripts/catalog_new.js`.
-    - `WebMock`, `Bgg::Client` (`Net::HTTP`, Bearer auth, 202 retry), `Bgg::Parser` (`REXML`), `502` BGG error handling, and `Bgg.game_url(bgg_id)` links across all views.
-  - **Next Up**:
-    - `bcrypt` auth (`/signup`, `/login`, `/logout`), persistent per-user `Votes::Repository`, `dotenv/load` in `config.ru`, and index audit.
-  - **Phase 3**: Full web app — Skip, Haven't Played, Quick Undo, Personal Rankings, Comparison History, Catalog & BGG lookup, CSS/JS.
+- **Phase 2** (Done):
+  - Docker PostgreSQL 19, thread-safe memoized `Database.connection` (`Mutex` + `DB_POOL_SIZE`), `db:*` Rake tasks, `dotenv/load` in `config.ru`, and 4 database-agnostic migrations (`users`, `boardgames`, `votes`, query indexes documented in `docs/database-indexes.md`).
+  - `Boardgames::Repository` (bounded `#all`, `#find_by_bgg_id`, `#filter_existing_bgg_ids`, `#create`), `Users::Repository`, and per-user `Votes::Repository`.
+  - Modular `app/routes/*.rb` (`auth`, `bgg`, `catalog`, `rankings`, `voting`), `bcrypt` auth (`/signup`, `/login`, `/logout`, signed `HttpOnly` cookie with ephemeral `SecureRandom` dev/test secret), `before` + `require_login!(json:)` route protection.
+  - Catalog + `/bgg/search` JSON proxy + `public/javascripts/catalog_new.js`, `WebMock`, `Bgg::Client` + `Bgg::Parser`, `502` BGG error handling, canonical `Bgg.game_url(bgg_id)` links across all views, and official "Powered by BGG" SVG footer logo.
+  - Black-box Selenium Chrome UI specs + `BasePage#loaded?` covering `/vote`, `/rankings`, `/catalog`, `/catalog/new` (live JS search-and-add), and `/signup` + `/login` + `/logout`.
+- **Next Up**:
+  - **Phase 3**: Full web app — Skip, Haven't Played, Quick Undo, Personal Rankings, Comparison History (`/history` with Flip/Remove), CSS/JS polish.
   - **Phase 4B**: Game ownership + Group game-night sessions with fair rotation recommender.
   - **Phase 4C**: Fly.io deployment (`Dockerfile`, `fly.toml`, production hardening).

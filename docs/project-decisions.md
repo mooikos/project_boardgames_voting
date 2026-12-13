@@ -22,7 +22,7 @@ Last updated: 2026-12-09
 - **Web Framework**: Modular Sinatra (`sinatra` 4 + `puma`, server-rendered ERB, bespoke CSS & vanilla JS, zero Node build pipeline). Route groups live in Sinatra `register` extension modules under `app/routes/*.rb` (registered alphabetically in `app/web.rb`) with `<path>_<verb>` route helper names (`catalog_get`, `bgg_search_get`, `vote_get`, etc.).
 - **Database**: Local PostgreSQL 19 via Docker Compose (`postgres:19`, port `5432`), accessed via **Sequel** (`sequel` + `pg`).
 - **Primary Keys**: Standard PostgreSQL `BIGSERIAL` (`bigint`) primary keys with foreign keys.
-- **Database Schema & Indexing**: Keep migrations and repository operations **database-agnostic** (standard Sequel types like `DateTime` rather than vendor-specific `"timestamptz"`, simple `#create` inserts rather than vendor-specific `ON CONFLICT` upserts). Always bound repository list queries with sensible `limit:` / `offset:` defaults instead of unbounded `.all` calls. Keep initial tables minimal/YAGNI (`boardgames`: `id`, `bgg_id`, `name`, `thumbnail_url`, `image_url`, timestamps; `votes`: `voter_id`, `left_id`, `right_id`, `outcome`, `recorded_at`). Avoid speculative secondary indexes upfront, and **always review and add proper indexes** once concrete query use cases are implemented.
+- **Database Schema & Indexing**: Keep migrations and repository operations **database-agnostic** (standard Sequel types like `DateTime` rather than vendor-specific `"timestamptz"`, simple `#create` inserts rather than vendor-specific `ON CONFLICT` upserts, standard portable indexes without PostgreSQL-only `CONCURRENTLY`). Always bound repository list queries with sensible `limit:` / `offset:` defaults instead of unbounded `.all` calls. Keep initial tables minimal/YAGNI (`boardgames`: `id`, `bgg_id`, `name`, `thumbnail_url`, `image_url`, timestamps; `votes`: `voter_id`, `left_id`, `right_id`, `outcome`, `recorded_at`). Follow YAGNI on indexes (never add speculative or test-driven indexes) and maintain `docs/database-indexes.md` whenever queries or indexes change.
 - **Deployment Target**: Fly.io (planned in Phase 4C, using `ENV["DATABASE_URL"]` and `GET /up` health check).
 - **Testing**:
   - RSpec split into `spec:fast` (`rack-test` + unit specs), `spec:ui` (pure Selenium WebDriver + Chrome + lightweight Page Objects), and `spec:all`.
@@ -64,7 +64,9 @@ Last updated: 2026-12-09
 - Shared catalog first; game ownership will be introduced cleanly in Phase 4B alongside group game-night sessions.
 
 ### Auth & UI/UX
-- **Email + Password auth** (`bcrypt`, normalized unique emails, `HttpOnly` signed session cookie).
+- **Email + Password auth** (`bcrypt`, normalized unique emails, signed `HttpOnly` `SameSite=Lax` cookie session with ephemeral `SecureRandom.hex(64)` dev/test secret and mandatory `SESSION_SECRET` in production).
+  - Public routes: `/up`, `/`, `/signup`, `/login`, `GET /catalog`.
+  - Protected routes (`app.before(...)` + `require_login!` / `require_login!(json: true)`): `GET/POST /vote`, `GET /rankings`, `GET /catalog/new`, `POST /catalog`, and `GET /bgg/search` (`401` JSON).
 - **Comparison UX**: Side-by-side cards with click buttons + keyboard shortcuts (`←` / `→` to prefer, `↓` / `s` to skip, `z` to undo last preference), plus `"Haven't played"` per card.
 - **Undo & History UX**: Quick Undo bar on `/vote` undoes preference comparisons only (recalculating rankings and immediately re-showing that exact pair). Dedicated `/history` page in the top nav lists comparisons newest-first with a game filter, **Flip** (`A ↔ B`), and **Remove** actions that recalculate rankings automatically.
 - **Copy & Rankings**: Use preference/comparison language ("Which would you rather play?", "Preferred A over B", "N comparison(s)") and display the numeric score on `/rankings`, while avoiding "wins/losses" and "win rate". Rankings page shows ranked preferences, uncompared games, and an Excluded / Haven't Played section with one-click Restore.
@@ -73,7 +75,7 @@ Last updated: 2026-12-09
 
 - [x] **Phase 0**: Clean git reset (archived prior files to gitignored `backup/`), fresh blueprint (`AGENTS.md`, `docs/project-decisions.md`).
 - [x] **Phase 1**: Bootable **Boardgames Voting** Sinatra app, `lib/pairwise_voting/` (`Matchup`, `Vote`, `Rating`, `PairSelector`, `Engine`), pure Selenium WebDriver + Page Objects UI suite, RuboCop + `bundler-audit` + `debug`, and extractable `docs/playbook/`.
-- [ ] **Phase 2**: Docker PostgreSQL 19, Sequel migrations, persistence repository, `bcrypt` auth, BGG entity parser/client/importer + sample XML seed.
+- [x] **Phase 2**: Docker PostgreSQL 19, thread-safe memoized Sequel pooling, 4 database-agnostic migrations + `docs/database-indexes.md`, `Boardgames`/`Users`/`Votes` repositories, `bcrypt` auth & route protection, live BGG XML API2 client/parser + Catalog JS flow + official "Powered by BGG" logo, and per-page/per-flow Selenium Chrome UI specs.
 - [ ] **Phase 3**: Sinatra web app — Compare, Quick Undo, Personal Rankings, Comparison History, Catalog & BGG lookup (Steps 3.1–3.7).
 - [ ] **Phase 4B**: Game ownership (users mark which catalog games they own) + Group game-night sessions with a group play log and fair rotation recommender (ranked shortlist + reasons like "Loved by group" / "Not played in a while").
 - [ ] **Phase 4C**: Fly.io deployment (`Dockerfile`, `fly.toml`, production env/session hardening, release migration command).

@@ -54,3 +54,9 @@ RSpec/MessageSpies:
 # Allow pairing receive expectations with .and_return(...) in the same statement
 RSpec/StubbedMock:
   Enabled: false
+
+# --- Sequel ---
+
+# Keep migrations database-agnostic instead of requiring PostgreSQL-only CONCURRENTLY index syntax
+Sequel/ConcurrentIndex:
+  Enabled: false
