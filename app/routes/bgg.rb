@@ -18,18 +18,68 @@ module BoardgamesVoting
           query = params[:query].to_s.strip
           return JSON.generate(results: []) if query.empty?
 
-          hits = settings.bgg_client.search(query:)
-          JSON.generate(results: serialize_bgg_hits(hits))
+          JSON.generate(results: serialize_bgg_hits(search_bgg_hits(query)))
+        rescue ArgumentError => e
+          render_bgg_search_error(400, e.message)
         rescue BoardgamesVoting::Bgg::Error => e
           render_bgg_search_unavailable(e)
         end
 
         private
 
+        def search_bgg_hits(query)
+          year_range = parse_year_range
+          hits = settings.bgg_client.search(query:, exclude_expansions: exclude_expansions_param?)
+          filter_hits_by_year(hits, year_range)
+        end
+
+        def exclude_expansions_param?
+          params[:exclude_expansions] != "false"
+        end
+
+        def parse_year_range
+          min_year = parse_optional_year(params[:min_year], "minimum")
+          max_year = parse_optional_year(params[:max_year], "maximum")
+          if min_year && max_year && min_year > max_year
+            raise ArgumentError, "Minimum release year cannot be greater than maximum release year."
+          end
+
+          { min_year:, max_year: }
+        end
+
+        def parse_optional_year(raw_value, label)
+          trimmed = raw_value.to_s.strip
+          return nil if trimmed.empty?
+
+          Integer(trimmed, 10)
+        rescue ArgumentError
+          raise ArgumentError, "Invalid #{label} release year."
+        end
+
+        def filter_hits_by_year(hits, year_range)
+          min_year = year_range[:min_year]
+          max_year = year_range[:max_year]
+          return hits unless min_year || max_year
+
+          hits.select { |hit| year_in_range?(hit.year_published, min_year:, max_year:) }
+        end
+
+        def year_in_range?(year_published, min_year:, max_year:)
+          return false unless year_published
+          return false if min_year && year_published < min_year
+          return false if max_year && year_published > max_year
+
+          true
+        end
+
+        def render_bgg_search_error(status_code, message)
+          status status_code
+          JSON.generate(error: message)
+        end
+
         def render_bgg_search_unavailable(error)
           warn("[BoardgamesVoting] #{error.class}: #{error.message}") unless settings.test?
-          status 502
-          JSON.generate(error: "BoardGameGeek is temporarily unavailable.")
+          render_bgg_search_error(502, "BoardGameGeek is temporarily unavailable.")
         end
 
         def serialize_bgg_hits(hits)

@@ -53,7 +53,9 @@ RSpec.describe BoardgamesVoting::Web do
       end
 
       it "returns matching BGG results as JSON with in_catalog status" do
-        expect(bgg_client).to receive(:search).with(query: search_query).and_return([terra_hit, wingspan_hit])
+        expect(bgg_client).to receive(:search)
+          .with(query: search_query, exclude_expansions: true)
+          .and_return([terra_hit, wingspan_hit])
 
         get "/bgg/search", query: search_query
 
@@ -61,11 +63,71 @@ RSpec.describe BoardgamesVoting::Web do
         expect(last_response.content_type).to include("application/json")
         expect(JSON.parse(last_response.body)).to eq("results" => expected_results)
       end
+
+      it "forwards exclude_expansions=false to the BGG client" do
+        expect(bgg_client).to receive(:search)
+          .with(query: search_query, exclude_expansions: false)
+          .and_return([terra_hit])
+
+        get "/bgg/search", query: search_query, exclude_expansions: "false"
+
+        expect(last_response.status).to eq(200)
+        expect(JSON.parse(last_response.body)["results"].map { |row| row["bgg_id"] }).to eq([terra_hit.bgg_id])
+      end
+    end
+
+    context "when release year filters are provided" do
+      let(:classic_hit) { BoardgamesVoting::Bgg::SearchHit.new(bgg_id: 13, name: "Catan", year_published: 1995) }
+      let(:modern_hit) { BoardgamesVoting::Bgg::SearchHit.new(bgg_id: 120_677, name: "Terra Mystica", year_published: 2012) }
+      let(:recent_hit) { BoardgamesVoting::Bgg::SearchHit.new(bgg_id: 366_013, name: "Heat", year_published: 2022) }
+      let(:undated_hit) { BoardgamesVoting::Bgg::SearchHit.new(bgg_id: 999_999, name: "Prototype", year_published: nil) }
+
+      it "filters hits by min_year and max_year and excludes undated hits" do
+        expect(bgg_client).to receive(:search)
+          .with(query: "Game", exclude_expansions: true)
+          .and_return([classic_hit, modern_hit, recent_hit, undated_hit])
+
+        get "/bgg/search", query: "Game", min_year: "2000", max_year: "2020"
+
+        expect(last_response.status).to eq(200)
+        expect(JSON.parse(last_response.body)["results"].map { |row| row["bgg_id"] }).to eq([modern_hit.bgg_id])
+      end
+
+      it "returns all hits including undated ones when both year bounds are blank" do
+        expect(bgg_client).to receive(:search)
+          .with(query: "Game", exclude_expansions: true)
+          .and_return([classic_hit, undated_hit])
+
+        get "/bgg/search", query: "Game", min_year: "", max_year: ""
+
+        expect(last_response.status).to eq(200)
+        expect(JSON.parse(last_response.body)["results"].map { |row| row["bgg_id"] })
+          .to eq([classic_hit.bgg_id, undated_hit.bgg_id])
+      end
+
+      it "returns 400 JSON without calling BGG when a year filter is not numeric" do
+        expect(bgg_client).not_to receive(:search)
+
+        get "/bgg/search", query: "Game", min_year: "two-thousand"
+
+        expect(last_response.status).to eq(400)
+        expect(JSON.parse(last_response.body)).to eq("error" => "Invalid minimum release year.")
+      end
+
+      it "returns 400 JSON without calling BGG when min_year is greater than max_year" do
+        expect(bgg_client).not_to receive(:search)
+
+        get "/bgg/search", query: "Game", min_year: "2024", max_year: "2000"
+
+        expect(last_response.status).to eq(400)
+        expect(JSON.parse(last_response.body))
+          .to eq("error" => "Minimum release year cannot be greater than maximum release year.")
+      end
     end
 
     context "when BoardGameGeek is unavailable" do
       it "returns 502 with a JSON error payload" do
-        expect(bgg_client).to receive(:search).with(query: "Terra")
+        expect(bgg_client).to receive(:search).with(query: "Terra", exclude_expansions: true)
           .and_raise(BoardgamesVoting::Bgg::RateLimitError, "HTTP 429")
 
         get "/bgg/search", query: "Terra"

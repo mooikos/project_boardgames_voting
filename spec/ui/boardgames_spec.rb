@@ -47,7 +47,9 @@ RSpec.describe "Boardgames UI" do
     end
 
     it "renders live BGG search results and saves the chosen game" do
-      expect(bgg_client).to receive(:search).with(query: "Terra").and_return([terra_hit, wingspan_hit])
+      expect(bgg_client).to receive(:search)
+        .with(query: "Terra", exclude_expansions: true)
+        .and_return([terra_hit, wingspan_hit])
       expect(bgg_client).to receive(:fetch_game).with(bgg_id: terra_hit.bgg_id).and_return(terra_details)
 
       with_browser(app) do |driver, base_url, wait|
