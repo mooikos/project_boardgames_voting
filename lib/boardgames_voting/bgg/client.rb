@@ -30,9 +30,12 @@ module BoardgamesVoting
         @sleeper = sleeper
       end
 
-      def search(query:)
-        uri = build_uri("/search", query:, type: "boardgame")
-        @parser.parse_search(fetch_xml(uri))
+      def search(query:, exclude_expansions: true)
+        hits = search_by_type(query:, type: "boardgame")
+        return hits if !exclude_expansions || hits.empty?
+
+        expansion_ids = search_by_type(query:, type: "boardgameexpansion").to_set(&:bgg_id)
+        hits.reject { |hit| expansion_ids.include?(hit.bgg_id) }
       end
 
       def fetch_game(bgg_id:)
@@ -41,6 +44,11 @@ module BoardgamesVoting
       end
 
       private
+
+      def search_by_type(query:, type:)
+        uri = build_uri("/search", query:, type:)
+        @parser.parse_search(fetch_xml(uri))
+      end
 
       def fetch_xml(uri)
         validate_token!

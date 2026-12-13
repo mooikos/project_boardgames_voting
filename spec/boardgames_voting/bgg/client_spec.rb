@@ -22,6 +22,10 @@ RSpec.describe BoardgamesVoting::Bgg::Client do
     BoardgamesVoting::Bgg::SearchHit.new(bgg_id: 120_677, name: "Terra Mystica", year_published: 2012)
   end
 
+  def sample_expansion_hit
+    BoardgamesVoting::Bgg::SearchHit.new(bgg_id: 161_533, name: "Terra Mystica: Fire & Ice", year_published: 2014)
+  end
+
   def sample_details
     BoardgamesVoting::Bgg::GameDetails.new(
       bgg_id: 120_677,
@@ -33,14 +37,36 @@ RSpec.describe BoardgamesVoting::Bgg::Client do
 
   describe "#search" do
     let(:search_url) { "https://boardgamegeek.com/xmlapi2/search?query=Terra+Mystica&type=boardgame" }
-    let(:xml_body) { "<items><item id=\"120677\"/></items>" }
+    let(:xml_body) { "<items><item id=\"120677\"/><item id=\"161533\"/></items>" }
 
-    it "requests the BGG search endpoint with Bearer auth and delegates parsing" do
-      hit = sample_hit
+    it "excludes boardgame expansions by default" do
+      base_hit = sample_hit
+      expansion_hit = sample_expansion_hit
+      expansions_url = "https://boardgamegeek.com/xmlapi2/search?query=Terra+Mystica&type=boardgameexpansion"
+      expansions_xml = "<items><item id=\"161533\"/></items>"
+
       stub_request(:get, search_url).with(headers: expected_headers).to_return(status: 200, body: xml_body)
-      expect(parser).to receive(:parse_search).with(xml_body).and_return([hit])
+      stub_request(:get, expansions_url).with(headers: expected_headers).to_return(status: 200, body: expansions_xml)
+      expect(parser).to receive(:parse_search).with(xml_body).and_return([base_hit, expansion_hit])
+      expect(parser).to receive(:parse_search).with(expansions_xml).and_return([expansion_hit])
 
-      expect(client.search(query: "Terra Mystica")).to eq([hit])
+      expect(client.search(query: "Terra Mystica")).to eq([base_hit])
+    end
+
+    it "skips the expansion lookup when exclude_expansions is false" do
+      base_hit = sample_hit
+      expansion_hit = sample_expansion_hit
+      stub_request(:get, search_url).with(headers: expected_headers).to_return(status: 200, body: xml_body)
+      expect(parser).to receive(:parse_search).with(xml_body).and_return([base_hit, expansion_hit])
+
+      expect(client.search(query: "Terra Mystica", exclude_expansions: false)).to eq([base_hit, expansion_hit])
+    end
+
+    it "skips the expansion lookup when the base search returns no hits" do
+      stub_request(:get, search_url).with(headers: expected_headers).to_return(status: 200, body: "<items/>")
+      expect(parser).to receive(:parse_search).with("<items/>").and_return([])
+
+      expect(client.search(query: "Terra Mystica")).to eq([])
     end
 
     context "when api_token is missing or blank" do
