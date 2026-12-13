@@ -6,9 +6,10 @@ RSpec.describe BoardgamesVoting::Web do
   include_context "with sample voting app"
 
   describe "GET /rankings" do
-    let(:votes) { [build_vote(wingspan, azul, outcome: :left)] }
-
-    before { sign_in }
+    before do
+      sign_in
+      record_vote(wingspan, azul, outcome: :left)
+    end
 
     it "orders the preferred game ahead of the other" do
       get "/rankings"

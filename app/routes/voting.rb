@@ -24,16 +24,18 @@ module BoardgamesVoting
         end
 
         def vote_post
-          matchup = build_matchup
-          outcome = parse_outcome(params[:direction])
-
-          voting_engine(settings.boardgames_repo.all_ids).vote(matchup:, outcome:)
+          record_user_vote(matchup: build_matchup, outcome: parse_outcome(params[:direction]))
           redirect "/vote"
         rescue ArgumentError, PairwiseVoting::Error
           redirect "/vote"
         end
 
         private
+
+        def record_user_vote(matchup:, outcome:)
+          vote = voting_engine(settings.boardgames_repo.all_ids).vote(matchup:, outcome:)
+          settings.votes_repo.record(voter_id: current_user.id, vote:)
+        end
 
         def build_matchup
           left_id = Integer(params[:left_id], 10)

@@ -10,7 +10,7 @@ RSpec.describe "Rankings UI" do
 
   include_context "with sample voting app"
 
-  let(:votes) { [build_vote(wingspan, azul, outcome: :left)] }
+  before { record_vote(wingspan, azul, outcome: :left) }
 
   it "displays ranked games with score and comparison count" do
     with_browser(app) do |driver, base_url, wait|

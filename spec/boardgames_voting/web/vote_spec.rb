@@ -30,9 +30,11 @@ RSpec.describe BoardgamesVoting::Web do
 
     context "when a pair has already been compared" do
       let(:brass) { boardgames_repo.create(bgg_id: 224_517, name: "Brass: Birmingham") }
-      let(:votes) { [build_vote(azul, wingspan, outcome: :left)] }
 
-      before { brass }
+      before do
+        brass
+        record_vote(azul, wingspan, outcome: :left)
+      end
 
       it "displays an uncompared pair instead of repeating the compared pair" do
         get "/vote"
@@ -43,13 +45,32 @@ RSpec.describe BoardgamesVoting::Web do
     end
 
     context "when all pairs have been compared" do
-      let(:votes) { [build_vote(wingspan, azul, outcome: :left)] }
+      before { record_vote(wingspan, azul, outcome: :left) }
 
       it "displays a completion message" do
         get "/vote"
 
         expect(last_response.status).to eq(200)
         expect(last_response.body).to include("All pairs compared!")
+      end
+    end
+
+    context "when another user has compared all pairs" do
+      before do
+        other_user = app.authenticator.register(
+          email: "other@example.test",
+          password: default_user_password,
+          display_name: "Other"
+        )
+        record_vote(wingspan, azul, outcome: :left, voter: other_user)
+      end
+
+      it "still shows the uncompared pair for the signed-in user" do
+        get "/vote"
+
+        expect(last_response.status).to eq(200)
+        expect(last_response.body).to include(wingspan.name)
+        expect(last_response.body).to include(azul.name)
       end
     end
 
@@ -68,10 +89,10 @@ RSpec.describe BoardgamesVoting::Web do
   describe "POST /vote" do
     before { sign_in }
 
-    it "records the preferred game" do
+    it "persists the preferred game for the signed-in user" do
       post "/vote", left_id: wingspan.id, right_id: azul.id, direction: "left"
 
-      expect(votes).to eq([build_vote(wingspan, azul, outcome: :left)])
+      expect(votes_repo.for_voter(default_user.id)).to eq([build_vote(wingspan, azul, outcome: :left)])
     end
 
     it "redirects back to /vote" do
@@ -89,7 +110,7 @@ RSpec.describe BoardgamesVoting::Web do
 
         expect(last_response).to be_redirect
         expect(last_response.location).to end_with("/login")
-        expect(votes).to be_empty
+        expect(votes_repo.for_voter(default_user.id)).to be_empty
       end
     end
   end
