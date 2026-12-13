@@ -23,9 +23,9 @@ Living documentation of every index in **Boardgames Voting** and the concrete qu
 
 | Index / Constraint | Columns | Source Migration | Query / Purpose |
 | --- | --- | --- | --- |
-| Primary key | `id` | `003_create_votes.rb` | Row identity (and future single-row updates/deletes in history/undo) |
-| Secondary index | `voter_id` | `004_add_query_indexes.rb` | Backs `Votes::Repository#for_voter(voter_id)` (`WHERE voter_id = ?`) on every `/vote` and `/rankings` request without scanning other users' votes |
+| Primary key | `id` | `003_create_votes.rb` | Row identity (and future single-row updates/deletes in `/votes` comparison history) |
+| Secondary index | `voter_id` | `004_add_query_indexes.rb` | Backs `Votes::Repository#for_voter(voter_id)` (`WHERE voter_id = ?`) on every `/votes/new` and `/rankings` request without scanning other users' votes |
 
 ## Intentionally Deferred Indexes (YAGNI)
 
-- **`votes (voter_id, recorded_at)`**: Deferred until Phase 3 adds **Quick Undo** and newest-first **Comparison History** (`/history`), at which point we will revisit whether a timestamped index is warranted for the actual queries implemented.
+- **`votes (voter_id, recorded_at)`**: Deferred until Phase 3 adds newest-first **Comparison History** (`GET /votes`), at which point we will revisit whether a timestamped index is warranted for the actual queries implemented.
