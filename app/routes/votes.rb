@@ -2,32 +2,34 @@
 
 module BoardgamesVoting
   module Routes
-    module Voting
+    module Votes
       def self.registered(app)
         app.helpers Helpers
 
-        app.before("/vote") { require_login! }
-        app.get("/vote") { vote_get }
-        app.post("/vote") { vote_post }
+        app.before("/votes") { require_login! }
+        app.post("/votes") { votes_post }
+
+        app.before("/votes/new") { require_login! }
+        app.get("/votes/new") { votes_new_get }
       end
 
       module Helpers
-        def vote_get
+        def votes_new_get
           games = settings.boardgames_repo.all
           matchup = voting_engine(games.map(&:id)).next_matchup
           assign_matchup_games(games, matchup) if matchup
 
-          erb :vote
+          erb :"votes/new"
         rescue PairwiseVoting::InsufficientItemsError
           @insufficient_games = true
-          erb :vote
+          erb :"votes/new"
         end
 
-        def vote_post
+        def votes_post
           record_user_vote(matchup: build_matchup, outcome: parse_outcome(params[:direction]))
-          redirect "/vote"
+          redirect "/votes/new"
         rescue ArgumentError, PairwiseVoting::Error
-          redirect "/vote"
+          redirect "/votes/new"
         end
 
         private

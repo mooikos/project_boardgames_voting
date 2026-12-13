@@ -4,7 +4,7 @@ require_relative "../support/selenium_server"
 require_relative "pages/boardgames_new_page"
 require_relative "pages/boardgames_page"
 require_relative "pages/login_page"
-require_relative "pages/vote_page"
+require_relative "pages/votes_new_page"
 
 RSpec.describe "Boardgames UI" do
   include SeleniumServer
@@ -15,7 +15,7 @@ RSpec.describe "Boardgames UI" do
     login_page = UiPages::LoginPage.new(driver:, base_url:, wait:)
     login_page.visit
     login_page.log_in(email: default_user.email, password: default_user_password)
-    expect(UiPages::VotePage.new(driver:, base_url:, wait:)).to be_loaded
+    expect(UiPages::VotesNewPage.new(driver:, base_url:, wait:)).to be_loaded
   end
 
   it "displays saved boardgames with their BoardGameGeek links" do

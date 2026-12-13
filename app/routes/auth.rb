@@ -40,7 +40,7 @@ module BoardgamesVoting
         def signup_post
           user = settings.authenticator.register(**signup_params)
           session[:user_id] = user.id
-          redirect "/vote"
+          redirect "/votes/new"
         rescue BoardgamesVoting::Auth::ValidationError, BoardgamesVoting::Auth::DuplicateEmailError => e
           render_signup_error(e.message)
         end
@@ -55,7 +55,7 @@ module BoardgamesVoting
             password: params[:password].to_s
           )
           session[:user_id] = user.id
-          redirect "/vote"
+          redirect "/votes/new"
         rescue BoardgamesVoting::Auth::InvalidCredentialsError => e
           render_login_error(e.message)
         end

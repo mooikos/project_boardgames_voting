@@ -3,7 +3,7 @@
 require_relative "../support/selenium_server"
 require_relative "pages/login_page"
 require_relative "pages/signup_page"
-require_relative "pages/vote_page"
+require_relative "pages/votes_new_page"
 
 RSpec.describe "Auth UI" do
   include SeleniumServer
@@ -19,23 +19,23 @@ RSpec.describe "Auth UI" do
       signup_page.visit
       signup_page.sign_up(display_name: "Alex", email:, password:)
 
-      vote_page = UiPages::VotePage.new(driver:, base_url:, wait:)
-      expect(vote_page).to be_loaded
-      expect(vote_page.nav_text).to include("Signed in as Alex")
+      votes_page = UiPages::VotesNewPage.new(driver:, base_url:, wait:)
+      expect(votes_page).to be_loaded
+      expect(votes_page.nav_text).to include("Signed in as Alex")
 
-      vote_page.click_log_out
+      votes_page.click_log_out
       login_page = UiPages::LoginPage.new(driver:, base_url:, wait:)
       expect(login_page).to be_loaded
 
       login_page.log_in(email:, password:)
-      expect(vote_page).to be_loaded
+      expect(votes_page).to be_loaded
     end
   end
 
-  it "redirects signed-out visitors from /vote to /login" do
+  it "redirects signed-out visitors from /votes/new to /login" do
     with_browser(app) do |driver, base_url, wait|
-      vote_page = UiPages::VotePage.new(driver:, base_url:, wait:)
-      vote_page.visit
+      votes_page = UiPages::VotesNewPage.new(driver:, base_url:, wait:)
+      votes_page.visit
       login_page = UiPages::LoginPage.new(driver:, base_url:, wait:)
 
       expect(login_page).to be_loaded

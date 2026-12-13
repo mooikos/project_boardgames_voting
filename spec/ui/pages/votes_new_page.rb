@@ -4,8 +4,8 @@ require_relative "base_page"
 require_relative "rankings_page"
 
 module UiPages
-  class VotePage < BasePage
-    PATH = "/vote"
+  class VotesNewPage < BasePage
+    PATH = "/votes/new"
     HEADING = "Which would you rather play?"
 
     def choose(game_name)

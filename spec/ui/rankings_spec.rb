@@ -3,7 +3,7 @@
 require_relative "../support/selenium_server"
 require_relative "pages/login_page"
 require_relative "pages/rankings_page"
-require_relative "pages/vote_page"
+require_relative "pages/votes_new_page"
 
 RSpec.describe "Rankings UI" do
   include SeleniumServer
@@ -17,7 +17,7 @@ RSpec.describe "Rankings UI" do
       login_page = UiPages::LoginPage.new(driver:, base_url:, wait:)
       login_page.visit
       login_page.log_in(email: default_user.email, password: default_user_password)
-      UiPages::VotePage.new(driver:, base_url:, wait:).loaded?
+      UiPages::VotesNewPage.new(driver:, base_url:, wait:).loaded?
 
       rankings_page = UiPages::RankingsPage.new(driver:, base_url:, wait:)
       rankings_page.visit

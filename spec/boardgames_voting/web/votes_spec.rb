@@ -5,11 +5,11 @@ RSpec.describe BoardgamesVoting::Web do
 
   include_context "with sample voting app"
 
-  describe "GET /vote" do
+  describe "GET /votes/new" do
     before { sign_in }
 
     it "displays two boardgames to compare" do
-      get "/vote"
+      get "/votes/new"
 
       expect(last_response.status).to eq(200)
       expect(last_response.body).to include("Which would you rather play?")
@@ -21,7 +21,7 @@ RSpec.describe BoardgamesVoting::Web do
       before { sign_out }
 
       it "redirects to /login" do
-        get "/vote"
+        get "/votes/new"
 
         expect(last_response).to be_redirect
         expect(last_response.location).to end_with("/login")
@@ -37,7 +37,7 @@ RSpec.describe BoardgamesVoting::Web do
       end
 
       it "displays an uncompared pair instead of repeating the compared pair" do
-        get "/vote"
+        get "/votes/new"
 
         expect(last_response.status).to eq(200)
         expect(last_response.body).to include(brass.name)
@@ -48,7 +48,7 @@ RSpec.describe BoardgamesVoting::Web do
       before { record_vote(wingspan, azul, outcome: :left) }
 
       it "displays a completion message" do
-        get "/vote"
+        get "/votes/new"
 
         expect(last_response.status).to eq(200)
         expect(last_response.body).to include("All pairs compared!")
@@ -66,7 +66,7 @@ RSpec.describe BoardgamesVoting::Web do
       end
 
       it "still shows the uncompared pair for the signed-in user" do
-        get "/vote"
+        get "/votes/new"
 
         expect(last_response.status).to eq(200)
         expect(last_response.body).to include(wingspan.name)
@@ -78,7 +78,7 @@ RSpec.describe BoardgamesVoting::Web do
       before { TEST_DB[:boardgames].delete }
 
       it "displays an insufficient games message" do
-        get "/vote"
+        get "/votes/new"
 
         expect(last_response.status).to eq(200)
         expect(last_response.body).to include("Need at least 2 games to compare.")
@@ -86,27 +86,27 @@ RSpec.describe BoardgamesVoting::Web do
     end
   end
 
-  describe "POST /vote" do
+  describe "POST /votes" do
     before { sign_in }
 
     it "persists the preferred game for the signed-in user" do
-      post "/vote", left_id: wingspan.id, right_id: azul.id, direction: "left"
+      post "/votes", left_id: wingspan.id, right_id: azul.id, direction: "left"
 
       expect(votes_repo.for_voter(default_user.id)).to eq([build_vote(wingspan, azul, outcome: :left)])
     end
 
-    it "redirects back to /vote" do
-      post "/vote", left_id: wingspan.id, right_id: azul.id, direction: "left"
+    it "redirects back to /votes/new" do
+      post "/votes", left_id: wingspan.id, right_id: azul.id, direction: "left"
 
       expect(last_response).to be_redirect
-      expect(last_response.location).to end_with("/vote")
+      expect(last_response.location).to end_with("/votes/new")
     end
 
     context "when signed out" do
       before { sign_out }
 
       it "redirects to /login without recording a vote" do
-        post "/vote", left_id: wingspan.id, right_id: azul.id, direction: "left"
+        post "/votes", left_id: wingspan.id, right_id: azul.id, direction: "left"
 
         expect(last_response).to be_redirect
         expect(last_response.location).to end_with("/login")

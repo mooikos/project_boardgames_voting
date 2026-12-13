@@ -32,7 +32,7 @@ RSpec.describe BoardgamesVoting::Web do
   describe "POST /signup" do
     let(:password) { "secret1234" }
 
-    it "registers the user, stores user_id in the session, and redirects to /vote" do
+    it "registers the user, stores user_id in the session, and redirects to /votes/new" do
       expect(authenticator).to receive(:register)
         .with(email: user.email, password:, display_name: user.display_name)
         .and_return(user)
@@ -40,7 +40,7 @@ RSpec.describe BoardgamesVoting::Web do
       post "/signup", email: user.email, password:, display_name: user.display_name
 
       expect(last_response).to be_redirect
-      expect(last_response.location).to end_with("/vote")
+      expect(last_response.location).to end_with("/votes/new")
       expect(last_request.env["rack.session"][:user_id]).to eq(user.id)
     end
 
@@ -80,7 +80,7 @@ RSpec.describe BoardgamesVoting::Web do
   describe "POST /login" do
     let(:password) { "secret1234" }
 
-    it "authenticates the user, stores user_id in the session, and redirects to /vote" do
+    it "authenticates the user, stores user_id in the session, and redirects to /votes/new" do
       expect(authenticator).to receive(:authenticate)
         .with(email: user.email, password:)
         .and_return(user)
@@ -88,7 +88,7 @@ RSpec.describe BoardgamesVoting::Web do
       post("/login", email: user.email, password:)
 
       expect(last_response).to be_redirect
-      expect(last_response.location).to end_with("/vote")
+      expect(last_response.location).to end_with("/votes/new")
       expect(last_request.env["rack.session"][:user_id]).to eq(user.id)
     end
 

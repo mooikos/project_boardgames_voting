@@ -3,7 +3,7 @@
 <% if @insufficient_games %>
   <p>Need at least 2 games to compare.</p>
 <% elsif @left_game && @right_game %>
-  <form action="/vote" method="post">
+  <form action="/votes" method="post">
     <input type="hidden" name="left_id" value="<%= @left_game.id %>">
     <input type="hidden" name="right_id" value="<%= @right_game.id %>">
     <input type="hidden" name="direction" value="left">
@@ -11,7 +11,7 @@
   </form>
   <p><a href="<%= h(@left_game.bgg_url) %>" target="_blank" rel="noopener noreferrer">View on BGG</a></p>
 
-  <form action="/vote" method="post">
+  <form action="/votes" method="post">
     <input type="hidden" name="left_id" value="<%= @left_game.id %>">
     <input type="hidden" name="right_id" value="<%= @right_game.id %>">
     <input type="hidden" name="direction" value="right">

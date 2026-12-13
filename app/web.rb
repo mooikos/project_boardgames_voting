@@ -14,7 +14,7 @@ require_relative "routes/auth"
 require_relative "routes/bgg"
 require_relative "routes/boardgames"
 require_relative "routes/rankings"
-require_relative "routes/voting"
+require_relative "routes/votes"
 
 module BoardgamesVoting
   class Web < Sinatra::Base
@@ -66,7 +66,7 @@ module BoardgamesVoting
     register Routes::Bgg
     register Routes::Boardgames
     register Routes::Rankings
-    register Routes::Voting
+    register Routes::Votes
 
     helpers do
       def h(text)
