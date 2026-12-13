@@ -11,7 +11,7 @@
   function buildAddForm(bggId) {
     const addForm = document.createElement("form");
     addForm.method = "post";
-    addForm.action = "/catalog";
+    addForm.action = "/boardgames";
 
     const hiddenInput = document.createElement("input");
     hiddenInput.type = "hidden";
@@ -53,7 +53,7 @@
 
     if (game.in_catalog) {
       const badge = document.createElement("span");
-      badge.textContent = "Already in catalog";
+      badge.textContent = "Already added";
       item.appendChild(badge);
     } else {
       item.appendChild(buildAddForm(game.bgg_id));

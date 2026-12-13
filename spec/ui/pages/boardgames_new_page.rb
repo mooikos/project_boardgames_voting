@@ -3,8 +3,8 @@
 require_relative "base_page"
 
 module UiPages
-  class CatalogNewPage < BasePage
-    PATH = "/catalog/new"
+  class BoardgamesNewPage < BasePage
+    PATH = "/boardgames/new"
     HEADING = "Add a boardgame"
 
     def search(query)

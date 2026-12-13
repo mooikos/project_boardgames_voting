@@ -1,8 +1,8 @@
-<h1>Catalog</h1>
-<p><a href="/catalog/new">Search BoardGameGeek to add a boardgame</a></p>
+<h1>Boardgames</h1>
+<p><a href="/boardgames/new">Search BoardGameGeek to add a boardgame</a></p>
 
 <% if @games.empty? %>
-  <p>No boardgames in the catalog yet.</p>
+  <p>No boardgames added yet.</p>
 <% else %>
   <ul>
     <% @games.each do |game| %>

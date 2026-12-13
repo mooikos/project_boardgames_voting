@@ -15,11 +15,11 @@ RSpec.describe BoardgamesVoting::Web do
   end
 
   describe "GET /" do
-    it "redirects to /vote" do
+    it "redirects to /boardgames" do
       get "/"
 
       expect(last_response).to be_redirect
-      expect(last_response.location).to end_with("/vote")
+      expect(last_response.location).to end_with("/boardgames")
     end
   end
 
@@ -35,7 +35,7 @@ RSpec.describe BoardgamesVoting::Web do
       app.set :raise_errors, false
       expect(app.boardgames_repo).to receive(:all).and_raise(RuntimeError, "secret_internal_detail")
 
-      get "/catalog"
+      get "/boardgames"
 
       expect(last_response.status).to eq(500)
       expect(last_response.body).to include("Something went wrong")

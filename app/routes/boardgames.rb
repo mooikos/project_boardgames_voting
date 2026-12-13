@@ -2,31 +2,31 @@
 
 module BoardgamesVoting
   module Routes
-    module Catalog
+    module Boardgames
       def self.registered(app)
         app.helpers Helpers
 
-        app.before("/catalog") { require_login! if request.post? }
-        app.get("/catalog") { catalog_get }
-        app.post("/catalog") { catalog_post }
+        app.before("/boardgames") { require_login! if request.post? }
+        app.get("/boardgames") { boardgames_get }
+        app.post("/boardgames") { boardgames_post }
 
-        app.before("/catalog/new") { require_login! }
-        app.get("/catalog/new") { catalog_new_get }
+        app.before("/boardgames/new") { require_login! }
+        app.get("/boardgames/new") { boardgames_new_get }
       end
 
       module Helpers
-        def catalog_get
+        def boardgames_get
           @games = settings.boardgames_repo.all
-          erb :"catalog/index"
+          erb :"boardgames/index"
         end
 
-        def catalog_new_get
-          erb :"catalog/new"
+        def boardgames_new_get
+          erb :"boardgames/new"
         end
 
-        def catalog_post
+        def boardgames_post
           bgg_id = Integer(params[:bgg_id].to_s, 10)
-          redirect "/catalog" if settings.boardgames_repo.find_by_bgg_id(bgg_id)
+          redirect "/boardgames" if settings.boardgames_repo.find_by_bgg_id(bgg_id)
 
           import_from_bgg(bgg_id)
         rescue ArgumentError
@@ -52,7 +52,7 @@ module BoardgamesVoting
           end
 
           save_boardgame(details)
-          redirect "/catalog"
+          redirect "/boardgames"
         end
 
         def save_boardgame(details)

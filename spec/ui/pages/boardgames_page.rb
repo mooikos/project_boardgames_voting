@@ -3,9 +3,9 @@
 require_relative "base_page"
 
 module UiPages
-  class CatalogPage < BasePage
-    PATH = "/catalog"
-    HEADING = "Catalog"
+  class BoardgamesPage < BasePage
+    PATH = "/boardgames"
+    HEADING = "Boardgames"
 
     def entries
       wait.until { non_empty_elements("main ul li") }.map(&:text)

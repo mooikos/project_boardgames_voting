@@ -12,7 +12,7 @@ require_relative "../lib/boardgames_voting/votes/repository"
 require_relative "../lib/pairwise_voting"
 require_relative "routes/auth"
 require_relative "routes/bgg"
-require_relative "routes/catalog"
+require_relative "routes/boardgames"
 require_relative "routes/rankings"
 require_relative "routes/voting"
 
@@ -64,7 +64,7 @@ module BoardgamesVoting
 
     register Routes::Auth
     register Routes::Bgg
-    register Routes::Catalog
+    register Routes::Boardgames
     register Routes::Rankings
     register Routes::Voting
 
@@ -98,7 +98,7 @@ module BoardgamesVoting
     end
 
     get "/" do
-      redirect "/vote"
+      redirect "/boardgames"
     end
 
     not_found do
