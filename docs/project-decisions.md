@@ -1,6 +1,6 @@
 # Project Decisions & Living Specification
 
-Last updated: 2026-12-09
+Last updated: 2026-12-13
 
 ## 1. Vision & Product Goals
 
@@ -15,11 +15,11 @@ Last updated: 2026-12-09
 - **Explain design rationale & confirm before editing**: State the design idea and class responsibilities, list planned files, and wait for explicit approval before modifying files.
 - **Diff & commit cadence**: Show the exact diff and explain each change after every micro-step, verify tests, and make a small, focused git commit.
 - **Commented configuration**: Keep config/setup files cleanly commented with concise, generic category headers.
-- Maintain living documentation (`AGENTS.md`, `docs/project-decisions.md`, `docs/setup-history.md`, and project-agnostic `docs/playbook/`) so work can always be resumed cleanly.
+- Maintain living documentation (`AGENTS.md`, `docs/project-decisions.md`, `docs/setup-history.md`, `docs/database-indexes.md`, `docs/domain-entities.md`, and project-agnostic `docs/playbook/`) so work can always be resumed cleanly.
 
 ### Stack & Infrastructure
 - **Ruby**: `3.4.13` via `asdf` (`.tool-versions`).
-- **Web Framework**: Modular Sinatra (`sinatra` 4 + `puma`, server-rendered ERB, bespoke CSS & vanilla JS, zero Node build pipeline). Route groups live in Sinatra `register` extension modules under `app/routes/*.rb` (registered alphabetically in `app/web.rb`) with `<path>_<verb>` route helper names (`catalog_get`, `bgg_search_get`, `vote_get`, etc.).
+- **Web Framework**: Modular Sinatra (`sinatra` 4 + `puma`, server-rendered ERB, minimal bespoke CSS & vanilla JS, zero Node build pipeline). Route groups live in Sinatra `register` extension modules under `app/routes/*.rb` (`bgg`, `boardgames`, `rankings`, `sessions`, `users`, `votes`), registered alphabetically in `app/web.rb` (with `enable :method_override` for `DELETE` / `PATCH` forms), with `<path>_<verb>` route helper names (`boardgames_get`, `boardgames_new_get`, `bgg_search_get`, `votes_new_get`, `sessions_delete`, etc.). See `docs/domain-entities.md` for the complete resource and projection map.
 - **Database**: Local PostgreSQL 19 via Docker Compose (`postgres:19`, port `5432`), accessed via **Sequel** (`sequel` + `pg`).
 - **Primary Keys**: Standard PostgreSQL `BIGSERIAL` (`bigint`) primary keys with foreign keys.
 - **Database Schema & Indexing**: Keep migrations and repository operations **database-agnostic** (standard Sequel types like `DateTime` rather than vendor-specific `"timestamptz"`, simple `#create` inserts rather than vendor-specific `ON CONFLICT` upserts, standard portable indexes without PostgreSQL-only `CONCURRENTLY`). Always bound repository list queries with sensible `limit:` / `offset:` defaults instead of unbounded `.all` calls. Keep initial tables minimal/YAGNI (`boardgames`: `id`, `bgg_id`, `name`, `thumbnail_url`, `image_url`, timestamps; `votes`: `voter_id`, `left_id`, `right_id`, `outcome`, `recorded_at`). Follow YAGNI on indexes (never add speculative or test-driven indexes) and maintain `docs/database-indexes.md` whenever queries or indexes change.
@@ -42,20 +42,24 @@ Last updated: 2026-12-09
 - **Planned Expansions (Phases 2–3)**:
   - Per-voter persistence scoped by `voter_id`.
   - Flexible outcomes (skip, unknown/unplayed one or either game) while keeping 1 vote per pair.
-  - History inspection & edits (undo last vote, flip, remove + recalculate rankings).
-  - Smarter matchup selection prioritizing items the voter has **not yet voted on / compared** (least-compared items first) so every game gets ranked quickly.
+  - History inspection & edits (`GET /votes`, `GET /votes/:id/edit`, `PATCH /votes/:id`, `DELETE /votes/:id` — flip, change outcome, mark `"Now played"` to restore all pairs for that user & game, or remove + recalculate rankings).
+  - Smarter matchup selection built from simple, well-organized logical clauses prioritizing items the voter has **not yet voted on / compared** (least-compared items first) so every game gets ranked quickly.
   - Pluggable scoring (e.g., Elo) if/when we want weighted ratings beyond simple `+1 / -1`.
 
 ### Boardgames Domain & BGG Integration
 - **BGG is used strictly for game identity & entity data** (`bgg_id`, name, year published, player counts, playing time, image/thumbnail URLs, description).
 - **Do NOT expect users to have a BoardGameGeek profile or collection.**
 - Live BGG XML API2 (`/xmlapi2/search`, `/xmlapi2/thing`) supports `BGG_API_TOKEN` Bearer auth + HTTP 202 retry, paired with local XML fixture import (`db/seeds/bgg_sample_catalog.xml`) so dev and tests work offline.
-- **Catalog & BGG Search Flow**:
-  - `GET /catalog`: lists saved local boardgames.
-  - `GET /catalog/new`: renders an empty BGG-powered search page (never calls BGG on load, no URL query persistence).
+- **Boardgames Catalog & BGG Search Flow**:
+  - `GET /` redirects to `/boardgames`.
+  - `GET /boardgames`: lists saved local boardgames.
+  - `GET /boardgames/new`: renders an empty BGG-powered search page (never calls BGG on load, no URL query persistence).
   - `GET /bgg/search?query=...`: server-side JSON proxy called by vanilla JS; keeps `BGG_API_TOKEN` secret, tags each hit with `in_catalog`, and returns `502` on BGG errors.
-  - `POST /catalog`: fetches full details from BGG, fails explicitly (`404` when missing, `400` when non-numeric, `502` on BGG failure), and guards against stale-tab duplicates.
-  - Canonical BGG links (`https://boardgamegeek.com/boardgame/<bgg_id>`, derived from `bgg_id` with no redundant DB column) are shown on every game display (search results, catalog, compare, rankings).
+  - Planned Phase 3 search filters (search-only, not on local `/boardgames`):
+    - **Exclude expansions** (enabled by default): BGG `/xmlapi2/search` has no exclusion parameter and `type=boardgame` still includes expansions, so the server performs two lightweight searches (`type=boardgame` minus `type=boardgameexpansion` IDs).
+    - **Released from (year)**: defaults to `2000` with a clear UI hint (clearable for older games), filtering on BGG's `year_published`.
+  - `POST /boardgames`: fetches full details from BGG, fails explicitly (`404` when missing, `400` when non-numeric, `502` on BGG failure), and guards against stale-tab duplicates.
+  - Canonical BGG links (`https://boardgamegeek.com/boardgame/<bgg_id>`, derived from `bgg_id` with no redundant DB column) are shown on every game display (search results, boardgames, votes, rankings).
 - **BGG XML API Compliance**:
   - Display the official "Powered by BGG" SVG logo (`public/images/powered-by-bgg-rgb.svg`, with `powered-by-bgg-reversed-rgb.svg` saved for dark backgrounds) linked to `https://boardgamegeek.com` in the global footer alongside canonical per-game links.
   - Keep requests polite and cached locally in PostgreSQL (and gate/rate-limit BGG proxy endpoints before public launch).
@@ -65,17 +69,21 @@ Last updated: 2026-12-09
 
 ### Auth & UI/UX
 - **Email + Password auth** (`bcrypt`, normalized unique emails, signed `HttpOnly` `SameSite=Lax` cookie session with ephemeral `SecureRandom.hex(64)` dev/test secret and mandatory `SESSION_SECRET` in production).
-  - Public routes: `/up`, `/`, `/signup`, `/login`, `GET /catalog`.
-  - Protected routes (`app.before(...)` + `require_login!` / `require_login!(json: true)`): `GET/POST /vote`, `GET /rankings`, `GET /catalog/new`, `POST /catalog`, and `GET /bgg/search` (`401` JSON).
-- **Comparison UX**: Side-by-side cards with click buttons + keyboard shortcuts (`←` / `→` to prefer, `↓` / `s` to skip, `z` to undo last preference), plus `"Haven't played"` per card.
-- **Undo & History UX**: Quick Undo bar on `/vote` undoes preference comparisons only (recalculating rankings and immediately re-showing that exact pair). Dedicated `/history` page in the top nav lists comparisons newest-first with a game filter, **Flip** (`A ↔ B`), and **Remove** actions that recalculate rankings automatically.
-- **Copy & Rankings**: Use preference/comparison language ("Which would you rather play?", "Preferred A over B", "N comparison(s)") and display the numeric score on `/rankings`, while avoiding "wins/losses" and "win rate". Rankings page shows ranked preferences, uncompared games, and an Excluded / Haven't Played section with one-click Restore.
+  - Public routes: `/up`, `/`, `GET /boardgames`, `/users/new`, `POST /users`, `/sessions/new`, `POST /sessions`, `DELETE /sessions`.
+  - Protected routes (`app.before(...)` + `require_login!` / `require_login!(json: true)`): `GET /votes/new`, `POST /votes`, `GET /rankings`, `GET /boardgames/new`, `POST /boardgames`, and `GET /bgg/search` (`401` JSON).
+- **Styling & JS**: Keep CSS and vanilla JavaScript strictly minimal. Experiment with 5 distinct minimal themes in an offline preview before committing `public/stylesheets/app.css`.
+- **Comparison UX**: Side-by-side cards with click buttons + minimal keyboard shortcuts (`←` / `→` to prefer, `↓` / `s` to skip), plus `"Haven't played"` per card.
+- **Vote History & Edits (No Quick Undo)**: Keep `/votes/new` focused without a Quick Undo bar. Users inspect and change past votes via RESTful `/votes` (`GET /votes`, `GET /votes/:id/edit`, `PATCH /votes/:id`, `DELETE /votes/:id`) — supporting flipping a preference, changing to Skip / `"Haven't played"`, marking a game `"Now played"` (restoring all pairs for that user & game), or removing a vote, recalculating `/rankings` automatically.
+- **Copy & Rankings**: Use preference/comparison language ("Which would you rather play?", "Preferred A over B", "N comparison(s)") and display the numeric score on `/rankings` (a read-only derived projection), while avoiding "wins/losses" and "win rate".
 
 ## 3. Micro-Step Rebuild Roadmap
 
 - [x] **Phase 0**: Clean git reset (archived prior files to gitignored `backup/`), fresh blueprint (`AGENTS.md`, `docs/project-decisions.md`).
 - [x] **Phase 1**: Bootable **Boardgames Voting** Sinatra app, `lib/pairwise_voting/` (`Matchup`, `Vote`, `Rating`, `PairSelector`, `Engine`), pure Selenium WebDriver + Page Objects UI suite, RuboCop + `bundler-audit` + `debug`, and extractable `docs/playbook/`.
-- [x] **Phase 2**: Docker PostgreSQL 19, thread-safe memoized Sequel pooling, 4 database-agnostic migrations + `docs/database-indexes.md`, `Boardgames`/`Users`/`Votes` repositories, `bcrypt` auth & route protection, live BGG XML API2 client/parser + Catalog JS flow + official "Powered by BGG" logo, and per-page/per-flow Selenium Chrome UI specs.
-- [ ] **Phase 3**: Sinatra web app — Compare, Quick Undo, Personal Rankings, Comparison History, Catalog & BGG lookup (Steps 3.1–3.7).
+- [x] **Phase 2**: Docker PostgreSQL 19, thread-safe memoized Sequel pooling, 4 database-agnostic migrations + `docs/database-indexes.md`, `Boardgames`/`Users`/`Votes` repositories, `bcrypt` auth & route protection, RESTful `/boardgames`, `/votes`, `/users`, `/sessions` routes + `docs/domain-entities.md`, live BGG XML API2 client/parser + JS search flow + official "Powered by BGG" logo, and per-page/per-flow Selenium Chrome UI specs.
+- [ ] **Phase 3**:
+  - 5-theme minimal CSS experiment & styling polish (keeping CSS/JS minimal).
+  - BGG search filters on `/boardgames/new` & `/bgg/search` (exclude expansions by default + search-only release year filter defaulting to `2000`).
+  - Comparison history & vote editing (`GET /votes`, `GET /votes/:id/edit`, `PATCH`/`DELETE /votes/:id`), Skip & `"Haven't played"` (with `"Now played"` restoring pairs), and simple composable pair selection.
 - [ ] **Phase 4B**: Game ownership (users mark which catalog games they own) + Group game-night sessions with a group play log and fair rotation recommender (ranked shortlist + reasons like "Loved by group" / "Not played in a while").
 - [ ] **Phase 4C**: Fly.io deployment (`Dockerfile`, `fly.toml`, production env/session hardening, release migration command).
