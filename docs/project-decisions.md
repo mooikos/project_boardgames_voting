@@ -84,11 +84,11 @@ Last updated: 2026-12-14
 - [x] **Phase 0**: Clean git reset (archived prior files to gitignored `backup/`), fresh blueprint (`AGENTS.md`, `docs/project-decisions.md`).
 - [x] **Phase 1**: Bootable **Boardgames Voting** Sinatra app, `lib/pairwise_voting/` (`Matchup`, `Vote`, `Rating`, `PairSelector`, `Engine`), pure Selenium WebDriver + Page Objects UI suite, RuboCop + `bundler-audit` + `debug`, and extractable `docs/playbook/`.
 - [x] **Phase 2**: Docker PostgreSQL 19, thread-safe memoized Sequel pooling, 4 database-agnostic migrations + `docs/database-indexes.md`, `Boardgames`/`Users`/`Votes` repositories, `bcrypt` auth & route protection, RESTful `/boardgames`, `/votes`, `/users`, `/sessions` routes + `docs/domain-entities.md`, live BGG XML API2 client/parser + JS search flow + official "Powered by BGG" logo, and per-page/per-flow Selenium Chrome UI specs.
-- [ ] **Phase 3 (In Progress)**:
+- [x] **Phase 3**:
   - [x] Minimal **Tabletop Warm** CSS styling across all pages.
   - [x] BGG search filters on `/boardgames/new` & `/bgg/search` (`exclude_expansions` default on + `min_year`/`max_year` range with frontend default `min_year=2000`).
   - [x] Per-user `:skip` & `users_unplayed` (`/users/me/unplayed`, always-confirm deleting prior votes for that user & game, separate `"Haven't played"` / `"Now played"` section on `/rankings`).
-  - [ ] Per-user comparison history & vote editing (`GET /votes` paginated + boardgame filter, `GET /votes/:id/edit`, `PATCH`/`DELETE /votes/:id`).
-  - [ ] Simple, composable pair selection in `PairwiseVoting::PairSelector`.
+  - [x] Per-user comparison history & vote editing (`GET /votes` paginated + boardgame filter, `GET /votes/:id/edit`, `PATCH`/`DELETE /votes/:id`, composite index `votes (voter_id, recorded_at, id)`).
+  - [x] Simple, composable O(N) least-compared pair selection in `PairwiseVoting::PairSelector`.
 - [ ] **Phase 4B**: Group rankings projection + Game ownership (users mark which catalog games they own) + Group game-night sessions with a group play log and fair rotation recommender (ranked shortlist + reasons like "Loved by group" / "Not played in a while").
 - [ ] **Phase 4C**: Fly.io deployment (`Dockerfile`, `fly.toml`, production env/session hardening, release migration command).
