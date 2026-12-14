@@ -37,4 +37,33 @@ RSpec.describe "Votes UI" do
       expect(rankings_page).to be_loaded
     end
   end
+
+  it "skips a pair and shows completion when skipping the last pair" do
+    with_browser(app) do |driver, base_url, wait|
+      log_in_default_user(driver:, base_url:, wait:)
+      votes_page = UiPages::VotesNewPage.new(driver:, base_url:, wait:)
+      expect(votes_page).to be_loaded
+      votes_page.skip_pair
+
+      expect(votes_page).to be_completed
+    end
+  end
+
+  it "prompts before marking a game as not played and hides it once confirmed" do
+    boardgames_repo.create(bgg_id: 224_517, name: "Brass: Birmingham")
+
+    with_browser(app) do |driver, base_url, wait|
+      log_in_default_user(driver:, base_url:, wait:)
+      votes_page = UiPages::VotesNewPage.new(driver:, base_url:, wait:)
+      expect(votes_page).to be_loaded
+      target_game = votes_page.displayed_game_names.first
+
+      votes_page.mark_unplayed(target_game, accept: false)
+      expect(votes_page.displayed_game_names).to include(target_game)
+
+      votes_page.mark_unplayed(target_game, accept: true)
+      wait.until { !votes_page.displayed_game_names.include?(target_game) }
+      expect(votes_page.displayed_game_names).not_to include(target_game)
+    end
+  end
 end

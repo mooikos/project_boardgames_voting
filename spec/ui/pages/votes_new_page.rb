@@ -10,9 +10,27 @@ module UiPages
 
     def choose(game_name)
       button = wait.until do
-        driver.find_elements(css: "button[type='submit']").find { |el| el.text.strip == game_name }
+        driver.find_elements(css: 'form[action="/votes"] button[type="submit"]')
+          .find { |el| el.text.strip == game_name }
       end
       button.click
+      self
+    end
+
+    def skip_pair
+      button = wait.until { driver.find_element(css: '.matchup-footer button[type="submit"]') }
+      button.click
+      self
+    end
+
+    def displayed_game_names
+      wait.until { vote_buttons }.map { |button| button.text.strip }
+    end
+
+    def mark_unplayed(game_name, accept: true)
+      card = wait.until { find_card(game_name) }
+      card.find_element(css: 'form[action="/users/me/unplayed"] button[type="submit"]').click
+      handle_confirm_alert(accept:)
       self
     end
 
@@ -24,6 +42,36 @@ module UiPages
       click_nav("My Rankings")
       wait.until { driver.current_url.end_with?(RankingsPage::PATH) }
       RankingsPage.new(driver: driver, base_url: base_url, wait: wait)
+    end
+
+    private
+
+    def vote_buttons
+      buttons = driver.find_elements(css: '.vote-card form[action="/votes"] button[type="submit"]')
+      return nil if buttons.empty?
+
+      buttons
+    end
+
+    def find_card(game_name)
+      driver.find_elements(css: ".vote-card").find do |card|
+        card.find_element(css: 'form[action="/votes"] button[type="submit"]').text.strip == game_name
+      end
+    end
+
+    def handle_confirm_alert(accept:)
+      alert = wait.until { active_alert }
+      if accept
+        alert.accept
+      else
+        alert.dismiss
+      end
+    end
+
+    def active_alert
+      driver.switch_to.alert
+    rescue Selenium::WebDriver::Error::NoSuchAlertError
+      nil
     end
   end
 end
