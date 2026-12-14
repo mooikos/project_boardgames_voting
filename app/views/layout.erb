@@ -12,7 +12,8 @@
     <nav class="app-nav" aria-label="Primary">
       <div class="nav-links">
         <a class="brand" href="/boardgames">Boardgames Voting</a>
-        <a href="/votes/new"<%= ' aria-current="page"' if request.path_info.start_with?("/votes") %>>Compare</a>
+        <a href="/votes/new"<%= ' aria-current="page"' if request.path_info == "/votes/new" %>>Compare</a>
+        <a href="/votes"<%= ' aria-current="page"' if request.path_info == "/votes" || request.path_info.end_with?("/edit") %>>My Comparisons</a>
         <a href="/rankings"<%= ' aria-current="page"' if request.path_info == "/rankings" %>>My Rankings</a>
         <a href="/boardgames"<%= ' aria-current="page"' if request.path_info.start_with?("/boardgames") %>>Boardgames</a>
       </div>
