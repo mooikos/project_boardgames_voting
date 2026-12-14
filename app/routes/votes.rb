@@ -14,6 +14,8 @@ module BoardgamesVoting
       end
 
       module Helpers
+        OUTCOMES = { "left" => :left, "right" => :right, "skip" => :skip }.freeze
+
         def votes_new_get
           games = settings.boardgames_repo.all
           matchup = voting_engine(games.map(&:id)).next_matchup
@@ -26,7 +28,7 @@ module BoardgamesVoting
         end
 
         def votes_post
-          record_user_vote(matchup: build_matchup, outcome: parse_outcome(params[:direction]))
+          record_user_vote(matchup: build_matchup, outcome: parse_outcome(params[:outcome]))
           redirect "/votes/new"
         rescue ArgumentError, PairwiseVoting::Error
           redirect "/votes/new"
@@ -51,13 +53,8 @@ module BoardgamesVoting
           @right_game = by_id[matchup.right_id]
         end
 
-        def parse_outcome(raw_direction)
-          case raw_direction.to_s
-          when "left"
-            :left
-          when "right"
-            :right
-          end
+        def parse_outcome(raw_outcome)
+          OUTCOMES[raw_outcome.to_s]
         end
       end
     end

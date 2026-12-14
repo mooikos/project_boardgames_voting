@@ -8,7 +8,7 @@
   </div>
 <% elsif @left_game && @right_game %>
   <div class="matchup-grid">
-    <% [[:left, @left_game], [:right, @right_game]].each do |direction, game| %>
+    <% [[:left, @left_game], [:right, @right_game]].each do |outcome, game| %>
       <article class="card vote-card">
         <% cover_url = game.image_url || game.thumbnail_url %>
         <% if cover_url %>
@@ -17,14 +17,31 @@
         <form action="/votes" method="post">
           <input type="hidden" name="left_id" value="<%= @left_game.id %>">
           <input type="hidden" name="right_id" value="<%= @right_game.id %>">
-          <input type="hidden" name="direction" value="<%= direction %>">
+          <input type="hidden" name="outcome" value="<%= outcome %>">
           <button type="submit"><%= h(game.name) %></button>
+        </form>
+        <form
+          action="/users/me/unplayed"
+          method="post"
+          data-confirm="Mark <%= h(game.name) %> as not played? It will be hidden from future matchups and any existing comparisons with it will be removed. You can restore it anytime from My Rankings."
+        >
+          <input type="hidden" name="boardgame_id" value="<%= game.id %>">
+          <button class="btn-secondary btn-small" type="submit">Haven't played</button>
         </form>
         <p class="item-meta">
           <a href="<%= h(game.bgg_url) %>" target="_blank" rel="noopener noreferrer">View on BGG</a>
         </p>
       </article>
     <% end %>
+  </div>
+
+  <div class="matchup-footer">
+    <form class="inline-form" action="/votes" method="post">
+      <input type="hidden" name="left_id" value="<%= @left_game.id %>">
+      <input type="hidden" name="right_id" value="<%= @right_game.id %>">
+      <input type="hidden" name="outcome" value="skip">
+      <button class="btn-secondary btn-small" type="submit">Skip this pair</button>
+    </form>
   </div>
 <% else %>
   <div class="card">
