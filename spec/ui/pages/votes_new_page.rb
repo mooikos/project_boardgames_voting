@@ -24,7 +24,7 @@ module UiPages
     end
 
     def displayed_game_names
-      wait.until { vote_buttons }.map { |button| button.text.strip }
+      wait.until { current_game_names }
     end
 
     def mark_unplayed(game_name, accept: true)
@@ -46,11 +46,13 @@ module UiPages
 
     private
 
-    def vote_buttons
+    def current_game_names
       buttons = driver.find_elements(css: '.vote-card form[action="/votes"] button[type="submit"]')
       return nil if buttons.empty?
 
-      buttons
+      buttons.map { |button| button.text.strip }
+    rescue Selenium::WebDriver::Error::WebDriverError
+      nil
     end
 
     def find_card(game_name)
