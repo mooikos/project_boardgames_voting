@@ -1,5 +1,18 @@
-<h1>Your Rankings</h1>
-<p class="subtitle">Ordered by your personal preference score across completed comparisons.</p>
+<div class="page-header">
+  <div>
+    <h1>Your Rankings</h1>
+    <p class="subtitle">Ordered by your personal preference score across completed comparisons.</p>
+  </div>
+  <% if @unplayed_games.any? %>
+    <a class="btn btn-secondary btn-small" href="#unplayed-games">
+      Re-enable boardgames (<%= @unplayed_games.size %>)
+    </a>
+  <% end %>
+</div>
+
+<% if @unplayed_notice && @unplayed_games.empty? %>
+  <p class="notice" role="status"><%= h(@unplayed_notice) %></p>
+<% end %>
 
 <% if @insufficient_games %>
   <div class="card">
@@ -7,7 +20,8 @@
   </div>
 <% elsif @ranked_games.empty? %>
   <div class="card">
-    <p>No played games to rank yet.</p>
+    <p>Compare some games to start building your rankings.</p>
+    <p><a class="btn btn-secondary" href="/votes/new">Compare games</a></p>
   </div>
 <% else %>
   <ol class="item-list">
@@ -33,9 +47,12 @@
 <% end %>
 
 <% if @unplayed_games.any? %>
-  <section class="section-spacer">
+  <section id="unplayed-games" class="section-spacer">
     <h2>Haven't played</h2>
     <p class="subtitle">Hidden from your matchups and rankings until you mark them as played.</p>
+    <% if @unplayed_notice %>
+      <p class="notice" role="status"><%= h(@unplayed_notice) %></p>
+    <% end %>
     <ul class="item-list">
       <% @unplayed_games.each do |game| %>
         <li class="item-row">
@@ -50,7 +67,12 @@
               </div>
             </div>
           </div>
-          <form class="inline-form" action="/users/me/unplayed/<%= game.id %>" method="post">
+          <form
+            class="inline-form"
+            action="/users/me/unplayed/<%= game.id %>"
+            method="post"
+            data-preserve-scroll
+          >
             <input type="hidden" name="_method" value="delete">
             <button class="btn-secondary btn-small" type="submit">Now played</button>
           </form>

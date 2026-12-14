@@ -27,7 +27,9 @@ module BoardgamesVoting
           boardgame_id = parse_boardgame_id(params[:boardgame_id])
           return render_invalid_boardgame_id unless boardgame_id
 
+          game = settings.boardgames_repo.find(boardgame_id)
           settings.users_unplayed_repo.unmark(user_id: current_user.id, boardgame_id:)
+          session[:unplayed_notice] = "#{game.name} is available for comparisons again." if game
           redirect "/rankings"
         end
 

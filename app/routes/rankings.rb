@@ -12,6 +12,7 @@ module BoardgamesVoting
 
       module Helpers
         def rankings_get
+          @unplayed_notice = session.delete(:unplayed_notice)
           assign_rankings(settings.boardgames_repo.all)
           erb :rankings
         rescue PairwiseVoting::InsufficientItemsError
@@ -31,9 +32,9 @@ module BoardgamesVoting
         end
 
         def build_ranked_entries(ratings, by_id)
-          ratings.map do |rating|
-            { game: by_id[rating.item_id], score: rating.score, comparisons: rating.comparisons }
-          end
+          ratings
+            .select { |rating| rating.comparisons.positive? }
+            .map { |rating| { game: by_id[rating.item_id], score: rating.score, comparisons: rating.comparisons } }
         end
       end
     end
