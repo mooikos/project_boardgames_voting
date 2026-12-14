@@ -6,7 +6,7 @@ module PairwiseVoting
       sorted_ids = item_ids.uniq.sort
       raise InsufficientItemsError, "At least 2 distinct items are required" if sorted_ids.size < 2
 
-      @items = sorted_ids.to_h { |id| [id, { compared_ids: Set.new }] }
+      @compared_partners = sorted_ids.to_h { |id| [id, Set.new] }
       @excluded_ids = Set.new
       excluded_ids.each { |item_id| exclude(item_id) }
       compared_pairs.each { |first_id, second_id| mark_compared(first_id, second_id) }
@@ -14,12 +14,10 @@ module PairwiseVoting
 
     def mark_compared(first_id, second_id)
       validate_pair_items!(first_id, second_id)
+      raise DuplicateVoteError, "Pair has already been compared" if @compared_partners[first_id].include?(second_id)
 
-      pair = [first_id, second_id].sort
-      compared_ids = @items[pair.first][:compared_ids]
-      raise DuplicateVoteError, "Pair has already been compared" if compared_ids.include?(pair.last)
-
-      compared_ids.add(pair.last)
+      @compared_partners[first_id].add(second_id)
+      @compared_partners[second_id].add(first_id)
     end
 
     def exclude(item_id)
@@ -28,18 +26,20 @@ module PairwiseVoting
     end
 
     def select
-      active_ids = @items.keys.reject { |id| @excluded_ids.include?(id) }
-      remaining_counts = remaining_counts_for(active_ids)
-      remaining_total = remaining_counts.sum
-      return nil if remaining_total.zero?
+      active_ids = active_item_ids
+      comparison_counts = active_comparison_counts(active_ids)
+      eligible_ids = eligible_first_items(active_ids, comparison_counts)
+      return nil if eligible_ids.empty?
 
-      pick_matchup(active_ids, remaining_counts, rand(remaining_total))
+      first_id = pick_least_compared(eligible_ids, comparison_counts)
+      second_id = pick_least_compared(uncompared_partners_for(first_id, active_ids), comparison_counts)
+      build_matchup(first_id, second_id)
     end
 
     private
 
     def validate_item!(item_id)
-      return if @items.key?(item_id)
+      return if @compared_partners.key?(item_id)
 
       raise InvalidVoteError, "Unknown item ID"
     end
@@ -50,30 +50,35 @@ module PairwiseVoting
       raise InvalidVoteError, "Pair items must be distinct" if first_id == second_id
     end
 
-    def remaining_counts_for(active_ids)
+    def active_item_ids
+      @compared_partners.keys.reject { |id| @excluded_ids.include?(id) }
+    end
+
+    def active_comparison_counts(active_ids)
       active_set = active_ids.to_set
-      active_ids.each_with_index.map do |item_id, index|
-        compared_active_count = @items[item_id][:compared_ids].count { |partner_id| active_set.include?(partner_id) }
-        (active_ids.size - 1 - index) - compared_active_count
+      active_ids.to_h do |item_id|
+        [item_id, @compared_partners[item_id].count { |partner_id| active_set.include?(partner_id) }]
       end
     end
 
-    def pick_matchup(active_ids, remaining_counts, position)
-      active_ids.each_with_index do |first_element_id, first_element_index|
-        remaining_for_item = remaining_counts[first_element_index]
-        if position < remaining_for_item
-          return build_matchup(active_ids, first_element_id, first_element_index, position)
-        end
-
-        position -= remaining_for_item
-      end
+    def eligible_first_items(active_ids, comparison_counts)
+      max_partners = active_ids.size - 1
+      active_ids.select { |id| comparison_counts[id] < max_partners }
     end
 
-    def build_matchup(active_ids, first_element_id, first_element_index, position)
-      compared_ids = @items[first_element_id][:compared_ids]
-      following_ids = active_ids[(first_element_index + 1)..]
-      second_element_id = following_ids.reject { |id| compared_ids.include?(id) }[position]
-      Matchup.new(left_id: first_element_id, right_id: second_element_id)
+    def uncompared_partners_for(first_id, active_ids)
+      compared = @compared_partners[first_id]
+      active_ids.reject { |id| id == first_id || compared.include?(id) }
+    end
+
+    def pick_least_compared(candidates, comparison_counts)
+      minimum = candidates.map { |id| comparison_counts[id] }.min
+      candidates.select { |id| comparison_counts[id] == minimum }.sample
+    end
+
+    def build_matchup(first_id, second_id)
+      ordered = [first_id, second_id].shuffle
+      Matchup.new(left_id: ordered.first, right_id: ordered.last)
     end
   end
 end

@@ -43,6 +43,27 @@ RSpec.describe PairwiseVoting::PairSelector do
       end
     end
 
+    context "when some items have fewer comparisons than others" do
+      let(:item_ids) { %w[item_a item_b item_c item_d] }
+      let(:compared_pairs) { [%w[item_a item_b]] }
+
+      it "prioritizes pairing the least-compared items first" do
+        matchup = pair_selector.select
+
+        expect([matchup.left_id, matchup.right_id]).to contain_exactly("item_c", "item_d")
+      end
+
+      it "immediately surfaces a newly added uncompared item" do
+        selector = described_class.new(
+          item_ids: %w[item_a item_b item_c item_d],
+          compared_pairs: [%w[item_a item_b], %w[item_b item_c], %w[item_a item_c]]
+        )
+
+        matchup = selector.select
+        expect([matchup.left_id, matchup.right_id]).to include("item_d")
+      end
+    end
+
     context "when an item is excluded" do
       let(:item_ids) { %w[item_a item_b item_c] }
       let(:excluded_ids) { %w[item_b] }
