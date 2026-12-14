@@ -8,6 +8,7 @@ require_relative "../lib/boardgames_voting/auth/authenticator"
 require_relative "../lib/boardgames_voting/bgg/client"
 require_relative "../lib/boardgames_voting/boardgames/repository"
 require_relative "../lib/boardgames_voting/users/repository"
+require_relative "../lib/boardgames_voting/users_unplayed/repository"
 require_relative "../lib/boardgames_voting/votes/repository"
 require_relative "../lib/pairwise_voting"
 require_relative "routes/bgg"
@@ -15,6 +16,7 @@ require_relative "routes/boardgames"
 require_relative "routes/rankings"
 require_relative "routes/sessions"
 require_relative "routes/users"
+require_relative "routes/users_unplayed"
 require_relative "routes/votes"
 
 module BoardgamesVoting
@@ -56,6 +58,10 @@ module BoardgamesVoting
       @users_repo ||= BoardgamesVoting::Users::Repository.new(db)
     end
 
+    def self.users_unplayed_repo
+      @users_unplayed_repo ||= BoardgamesVoting::UsersUnplayed::Repository.new(db)
+    end
+
     def self.votes_repo
       @votes_repo ||= BoardgamesVoting::Votes::Repository.new(db)
     end
@@ -69,6 +75,7 @@ module BoardgamesVoting
     register Routes::Rankings
     register Routes::Sessions
     register Routes::Users
+    register Routes::UsersUnplayed
     register Routes::Votes
 
     helpers do
@@ -82,7 +89,8 @@ module BoardgamesVoting
 
       def voting_engine(item_ids)
         user_votes = settings.votes_repo.for_voter(current_user.id)
-        PairwiseVoting::Engine.new(item_ids:, votes: user_votes)
+        excluded_item_ids = settings.users_unplayed_repo.boardgame_ids_for_user(current_user.id)
+        PairwiseVoting::Engine.new(item_ids:, votes: user_votes, excluded_item_ids:)
       end
 
       def render_error(status_code:, title:, message:)
