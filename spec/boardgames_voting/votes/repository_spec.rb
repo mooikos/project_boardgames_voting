@@ -44,4 +44,24 @@ RSpec.describe BoardgamesVoting::Votes::Repository do
       expect(repository.for_voter(alice.id)).to eq([])
     end
   end
+
+  describe "#delete_for_voter_and_boardgame" do
+    it "deletes only that voter's votes involving the given boardgame on either side" do
+      bob = users_repo.create(email: "bob@example.test", password_digest: "hash", display_name: "Bob")
+      brass = games_repo.create(bgg_id: 224_517, name: "Brass: Birmingham")
+
+      alice_left = build_vote(wingspan, azul, outcome: :left)
+      alice_right = build_vote(brass, wingspan, outcome: :right)
+      alice_unrelated = build_vote(azul, brass, outcome: :left)
+      bob_vote = build_vote(wingspan, azul, outcome: :left)
+
+      [alice_left, alice_right, alice_unrelated].each { |vote| repository.record(voter_id: alice.id, vote:) }
+      repository.record(voter_id: bob.id, vote: bob_vote)
+
+      repository.delete_for_voter_and_boardgame(voter_id: alice.id, boardgame_id: wingspan.id)
+
+      expect(repository.for_voter(alice.id)).to eq([alice_unrelated])
+      expect(repository.for_voter(bob.id)).to eq([bob_vote])
+    end
+  end
 end

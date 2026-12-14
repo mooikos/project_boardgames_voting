@@ -24,6 +24,13 @@ module BoardgamesVoting
         votes.where(voter_id:).map { |row| build_vote(row) }
       end
 
+      def delete_for_voter_and_boardgame(voter_id:, boardgame_id:)
+        votes
+          .where(voter_id:)
+          .where(Sequel.|({ left_id: boardgame_id }, { right_id: boardgame_id }))
+          .delete
+      end
+
       private
 
       def votes
