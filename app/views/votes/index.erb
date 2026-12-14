@@ -1,0 +1,63 @@
+<div class="page-header">
+  <div>
+    <h1>My Comparisons</h1>
+    <p class="subtitle">Review or update your recorded pairwise comparisons.</p>
+  </div>
+  <a class="btn btn-secondary btn-small" href="/votes/new">Compare games</a>
+</div>
+
+<section class="card">
+  <form class="search-bar" action="/votes" method="get">
+    <div class="field">
+      <label for="boardgame-filter">Filter by boardgame</label>
+      <select id="boardgame-filter" name="boardgame_id">
+        <option value="">All boardgames</option>
+        <% @boardgames.each do |game| %>
+          <option value="<%= game.id %>"<%= " selected" if game.id == @selected_boardgame_id %>>
+            <%= h(game.name) %>
+          </option>
+        <% end %>
+      </select>
+    </div>
+    <button type="submit">Filter</button>
+    <% if @selected_boardgame_id %>
+      <a class="btn btn-secondary" href="/votes">Clear</a>
+    <% end %>
+  </form>
+</section>
+
+<div class="section-spacer">
+  <% if @vote_entries.empty? %>
+    <div class="card">
+      <% if @selected_boardgame_id %>
+        <p>No comparisons recorded for this boardgame yet.</p>
+      <% else %>
+        <p>No comparisons recorded yet.</p>
+      <% end %>
+    </div>
+  <% else %>
+    <ul class="item-list">
+      <% @vote_entries.each do |entry| %>
+        <li class="item-row">
+          <div>
+            <div class="item-name"><%= h(entry[:summary]) %></div>
+            <div class="item-meta"><%= h(entry[:recorded_date]) %></div>
+          </div>
+          <a class="btn btn-secondary btn-small" href="/votes/<%= entry[:vote].id %>/edit">Edit</a>
+        </li>
+      <% end %>
+    </ul>
+
+    <% if @total_pages > 1 %>
+      <nav class="pagination" aria-label="Pagination">
+        <% if @page > 1 %>
+          <a class="btn btn-secondary btn-small" href="<%= h(votes_page_path(@page - 1)) %>">Previous</a>
+        <% end %>
+        <span class="item-meta">Page <%= @page %> of <%= @total_pages %></span>
+        <% if @page < @total_pages %>
+          <a class="btn btn-secondary btn-small" href="<%= h(votes_page_path(@page + 1)) %>">Next</a>
+        <% end %>
+      </nav>
+    <% end %>
+  <% end %>
+</div>
