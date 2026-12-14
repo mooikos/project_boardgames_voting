@@ -1,0 +1,45 @@
+<div class="page-header">
+  <div>
+    <h1>Edit Comparison</h1>
+    <p class="subtitle"><%= h(@summary) %></p>
+  </div>
+  <a class="btn btn-secondary btn-small" href="/votes">Back to My Comparisons</a>
+</div>
+
+<section class="card form-stack">
+  <form class="form-stack" action="/votes/<%= @vote.id %>" method="post">
+    <input type="hidden" name="_method" value="patch">
+
+    <fieldset class="choice-group">
+      <legend>Update outcome</legend>
+
+      <label class="checkbox-row">
+        <input type="radio" name="outcome" value="left"<%= " checked" if @vote.outcome == :left %>>
+        <span>Prefer <%= h(@left_game.name) %></span>
+      </label>
+
+      <label class="checkbox-row">
+        <input type="radio" name="outcome" value="right"<%= " checked" if @vote.outcome == :right %>>
+        <span>Prefer <%= h(@right_game.name) %></span>
+      </label>
+
+      <label class="checkbox-row">
+        <input type="radio" name="outcome" value="skip"<%= " checked" if @vote.outcome == :skip %>>
+        <span>Skip this pair</span>
+      </label>
+    </fieldset>
+
+    <div>
+      <button type="submit">Save change</button>
+    </div>
+  </form>
+
+  <form
+    action="/votes/<%= @vote.id %>"
+    method="post"
+    data-confirm="Delete this comparison? The pair will return to your matchups."
+  >
+    <input type="hidden" name="_method" value="delete">
+    <button class="btn-secondary btn-small" type="submit">Delete comparison</button>
+  </form>
+</section>

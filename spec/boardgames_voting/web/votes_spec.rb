@@ -206,4 +206,128 @@ RSpec.describe BoardgamesVoting::Web do
       end
     end
   end
+
+  describe "GET /votes/:id/edit" do
+    before { sign_in }
+
+    it "renders the edit form for the signed-in user's vote" do
+      record_vote(wingspan, azul, outcome: :left)
+      recorded = votes_repo.list_for_voter(voter_id: default_user.id).first
+
+      get "/votes/#{recorded.id}/edit"
+
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).to include("Edit Comparison", wingspan.name, azul.name, "Save change")
+    end
+
+    it "returns 404 when the vote belongs to another user" do
+      other = register_other_user
+      record_vote(wingspan, azul, outcome: :left, voter: other)
+      recorded = votes_repo.list_for_voter(voter_id: other.id).first
+
+      get "/votes/#{recorded.id}/edit"
+
+      expect(last_response.status).to eq(404)
+    end
+
+    it "returns 400 when the vote ID is not a positive integer" do
+      get "/votes/not-an-id/edit"
+
+      expect(last_response.status).to eq(400)
+    end
+
+    context "when signed out" do
+      before { sign_out }
+
+      it "redirects to /sessions/new" do
+        get "/votes/1/edit"
+
+        expect(last_response).to be_redirect
+        expect(last_response.location).to end_with("/sessions/new")
+      end
+    end
+  end
+
+  describe "PATCH /votes/:id" do
+    before { sign_in }
+
+    it "updates the outcome for the signed-in user and redirects to /votes" do
+      record_vote(wingspan, azul, outcome: :left)
+      recorded = votes_repo.list_for_voter(voter_id: default_user.id).first
+
+      patch "/votes/#{recorded.id}", outcome: "right"
+
+      expect(last_response).to be_redirect
+      expect(last_response.location).to end_with("/votes")
+      expect(votes_repo.find_for_voter(id: recorded.id, voter_id: default_user.id).outcome).to eq(:right)
+    end
+
+    it "returns 400 when the outcome is invalid" do
+      record_vote(wingspan, azul, outcome: :left)
+      recorded = votes_repo.list_for_voter(voter_id: default_user.id).first
+
+      patch "/votes/#{recorded.id}", outcome: "invalid"
+
+      expect(last_response.status).to eq(400)
+    end
+
+    it "returns 404 without modifying another user's vote" do
+      other = register_other_user
+      record_vote(wingspan, azul, outcome: :left, voter: other)
+      recorded = votes_repo.list_for_voter(voter_id: other.id).first
+
+      patch "/votes/#{recorded.id}", outcome: "skip"
+
+      expect(last_response.status).to eq(404)
+      expect(votes_repo.find_for_voter(id: recorded.id, voter_id: other.id).outcome).to eq(:left)
+    end
+
+    context "when signed out" do
+      before { sign_out }
+
+      it "redirects to /sessions/new" do
+        patch "/votes/1", outcome: "skip"
+
+        expect(last_response).to be_redirect
+        expect(last_response.location).to end_with("/sessions/new")
+      end
+    end
+  end
+
+  describe "DELETE /votes/:id" do
+    before { sign_in }
+
+    it "deletes the signed-in user's vote and redirects to /votes" do
+      record_vote(wingspan, azul, outcome: :left)
+      recorded = votes_repo.list_for_voter(voter_id: default_user.id).first
+
+      delete "/votes/#{recorded.id}"
+
+      expect(last_response).to be_redirect
+      expect(last_response.location).to end_with("/votes")
+      expect(votes_repo.for_voter(default_user.id)).to be_empty
+    end
+
+    it "returns 404 without deleting another user's vote" do
+      other = register_other_user
+      record_vote(wingspan, azul, outcome: :left, voter: other)
+      recorded = votes_repo.list_for_voter(voter_id: other.id).first
+
+      delete "/votes/#{recorded.id}"
+
+      expect(last_response.status).to eq(404)
+      expect(votes_repo.for_voter(other.id).size).to eq(1)
+    end
+
+    context "when signed out" do
+      before { sign_out }
+
+      it "redirects to /sessions/new" do
+        delete "/votes/1"
+
+        expect(last_response).to be_redirect
+        expect(last_response.location).to end_with("/sessions/new")
+      end
+    end
+  end
 end

@@ -6,8 +6,12 @@ module BoardgamesVoting
   module Routes
     module Votes
       def self.registered(app)
-        app.helpers Helpers
+        app.helpers Actions, HistoryHelpers
+        register_collection_routes(app)
+        register_member_routes(app)
+      end
 
+      def self.register_collection_routes(app)
         app.before("/votes") { require_login! }
         app.get("/votes") { votes_get }
         app.post("/votes") { votes_post }
@@ -16,9 +20,17 @@ module BoardgamesVoting
         app.get("/votes/new") { votes_new_get }
       end
 
-      module Helpers
+      def self.register_member_routes(app)
+        app.before("/votes/:id/edit") { require_login! }
+        app.get("/votes/:id/edit") { votes_edit_get }
+
+        app.before("/votes/:id") { require_login! }
+        app.patch("/votes/:id") { votes_patch }
+        app.delete("/votes/:id") { votes_delete }
+      end
+
+      module Actions
         OUTCOMES = { "left" => :left, "right" => :right, "skip" => :skip }.freeze
-        PAGE_SIZE = BoardgamesVoting::Votes::Repository::DEFAULT_LIMIT
 
         def votes_get
           @boardgames = settings.boardgames_repo.all
@@ -44,6 +56,79 @@ module BoardgamesVoting
         rescue ArgumentError, PairwiseVoting::Error
           redirect "/votes/new"
         end
+
+        def votes_edit_get
+          vote_id = parse_optional_positive_int(params[:id])
+          return render_invalid_vote_request unless vote_id
+
+          @vote = settings.votes_repo.find_for_voter(id: vote_id, voter_id: current_user.id)
+          return render_missing_vote unless @vote
+
+          assign_edit_games(@vote)
+          erb :"votes/edit"
+        end
+
+        def votes_patch
+          vote_id = parse_optional_positive_int(params[:id])
+          outcome = parse_outcome(params[:outcome])
+          return render_invalid_vote_request unless vote_id && outcome
+
+          updated = settings.votes_repo.update_outcome(id: vote_id, voter_id: current_user.id, outcome:)
+          return render_missing_vote unless updated
+
+          redirect "/votes"
+        end
+
+        def votes_delete
+          vote_id = parse_optional_positive_int(params[:id])
+          return render_invalid_vote_request unless vote_id
+
+          deleted = settings.votes_repo.delete_for_voter(id: vote_id, voter_id: current_user.id)
+          return render_missing_vote if deleted.zero?
+
+          redirect "/votes"
+        end
+
+        private
+
+        def assign_edit_games(vote)
+          @left_game = settings.boardgames_repo.find(vote.left_id)
+          @right_game = settings.boardgames_repo.find(vote.right_id)
+          @summary = format_vote_summary(vote.outcome, @left_game, @right_game)
+        end
+
+        def record_user_vote(matchup:, outcome:)
+          vote = voting_engine(settings.boardgames_repo.all_ids).vote(matchup:, outcome:)
+          settings.votes_repo.record(voter_id: current_user.id, vote:)
+        end
+
+        def build_matchup
+          left_id = Integer(params[:left_id], 10)
+          right_id = Integer(params[:right_id], 10)
+          PairwiseVoting::Matchup.new(left_id:, right_id:)
+        end
+
+        def assign_matchup_games(games, matchup)
+          by_id = games_by_id(games)
+          @left_game = by_id[matchup.left_id]
+          @right_game = by_id[matchup.right_id]
+        end
+
+        def parse_outcome(raw_outcome)
+          OUTCOMES[raw_outcome.to_s]
+        end
+
+        def render_invalid_vote_request
+          render_error(status_code: 400, title: "Invalid comparison", message: "The comparison request is not valid.")
+        end
+
+        def render_missing_vote
+          render_error(status_code: 404, title: "Comparison not found", message: "That comparison could not be found.")
+        end
+      end
+
+      module HistoryHelpers
+        PAGE_SIZE = BoardgamesVoting::Votes::Repository::DEFAULT_LIMIT
 
         def votes_page_path(page_number)
           query = { page: page_number }
@@ -107,27 +192,6 @@ module BoardgamesVoting
           return total_pages if requested_page > total_pages
 
           requested_page
-        end
-
-        def record_user_vote(matchup:, outcome:)
-          vote = voting_engine(settings.boardgames_repo.all_ids).vote(matchup:, outcome:)
-          settings.votes_repo.record(voter_id: current_user.id, vote:)
-        end
-
-        def build_matchup
-          left_id = Integer(params[:left_id], 10)
-          right_id = Integer(params[:right_id], 10)
-          PairwiseVoting::Matchup.new(left_id:, right_id:)
-        end
-
-        def assign_matchup_games(games, matchup)
-          by_id = games_by_id(games)
-          @left_game = by_id[matchup.left_id]
-          @right_game = by_id[matchup.right_id]
-        end
-
-        def parse_outcome(raw_outcome)
-          OUTCOMES[raw_outcome.to_s]
         end
       end
     end
