@@ -16,6 +16,9 @@
   --alert-bg: #fceae6;
   --alert-border: #e0a79b;
   --alert-text: #7a2614;
+  --notice-bg: #e7f2ea;
+  --notice-border: #b3d4bc;
+  --notice-text: #1f4d32;
   --radius: 10px;
   --shadow: 0 2px 6px rgba(42, 33, 24, 0.06);
   --container-max: 54rem;
@@ -204,14 +207,24 @@ button[type="submit"]:hover {
   font-variant-numeric: tabular-nums;
 }
 
-.alert {
+.alert,
+.notice {
   padding: 0.75rem 1rem;
   margin: 0 0 1.25rem;
   border-radius: var(--radius);
+  font-size: 0.92rem;
+}
+
+.alert {
   border: 1px solid var(--alert-border);
   background: var(--alert-bg);
   color: var(--alert-text);
-  font-size: 0.92rem;
+}
+
+.notice {
+  border: 1px solid var(--notice-border);
+  background: var(--notice-bg);
+  color: var(--notice-text);
 }
 
 /* ==========================================================================
