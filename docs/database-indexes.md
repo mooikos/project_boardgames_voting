@@ -23,8 +23,8 @@ Living documentation of every index in **Boardgames Voting** and the concrete qu
 
 | Index / Constraint | Columns | Source Migration | Query / Purpose |
 | --- | --- | --- | --- |
-| Primary key | `id` | `003_create_votes.rb` | Row identity (and future single-row updates/deletes in `/votes` comparison history) |
-| Secondary index | `voter_id` | `004_add_query_indexes.rb` | Backs `Votes::Repository#for_voter(voter_id)` (`WHERE voter_id = ?`) on every `/votes/new` and `/rankings` request without scanning other users' votes |
+| Primary key | `id` | `003_create_votes.rb` | Row identity and single-row edits/deletes (`GET /votes/:id/edit`, `PATCH /votes/:id`, `DELETE /votes/:id`) |
+| Composite index | `(voter_id, recorded_at, id)` | `006_replace_votes_voter_index.rb` | Replaces single-column `voter_id`; backs newest-first paginated `/votes` (`WHERE voter_id = ? ORDER BY recorded_at DESC, id DESC LIMIT ? OFFSET ?`) via reverse B-tree scan, and leftmost `voter_id` still serves `Votes::Repository#for_voter(voter_id)` and `#delete_for_voter_and_boardgame` |
 
 ## `users_unplayed`
 
@@ -32,7 +32,3 @@ Living documentation of every index in **Boardgames Voting** and the concrete qu
 | --- | --- | --- | --- |
 | Primary key | `id` | `005_create_users_unplayed.rb` | Row identity |
 | Unique constraint | `(user_id, boardgame_id)` | `005_create_users_unplayed.rb` | Prevents duplicate unplayed markers per user & game; leftmost prefix (`user_id`) also backs per-user unplayed lookups (`WHERE user_id = ?`) and single-pair deletes (`WHERE user_id = ? AND boardgame_id = ?`) |
-
-## Intentionally Deferred Indexes (YAGNI)
-
-- **`votes (voter_id, recorded_at)`**: Deferred until Phase 3 adds newest-first **Comparison History** (`GET /votes`), at which point we will revisit whether a timestamped index is warranted for the actual queries implemented.
