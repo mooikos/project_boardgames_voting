@@ -10,5 +10,21 @@ module UiPages
     def entries
       wait.until { driver.find_elements(css: "ol li") }.map(&:text)
     end
+
+    def unplayed_entries
+      driver.find_elements(css: "main ul li").map(&:text)
+    end
+
+    def mark_now_played(game_name)
+      item = wait.until { find_unplayed_item(game_name) }
+      item.find_element(css: 'button[type="submit"]').click
+      self
+    end
+
+    private
+
+    def find_unplayed_item(game_name)
+      driver.find_elements(css: "main ul li").find { |item| item.text.include?(game_name) }
+    end
   end
 end
