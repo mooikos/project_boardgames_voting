@@ -45,6 +45,52 @@ RSpec.describe BoardgamesVoting::Votes::Repository do
     end
   end
 
+  describe "#list_for_voter and #count_for_voter" do
+    it "returns votes newest-first with pagination and optional boardgame filtering" do
+      brass = games_repo.create(bgg_id: 224_517, name: "Brass: Birmingham")
+      older = Time.utc(2026, 1, 1, 10, 0, 0)
+      newer = Time.utc(2026, 1, 2, 10, 0, 0)
+      newest = Time.utc(2026, 1, 3, 10, 0, 0)
+
+      repository.record(voter_id: alice.id, vote: build_vote(wingspan, azul, outcome: :left), recorded_at: older)
+      repository.record(voter_id: alice.id, vote: build_vote(azul, brass, outcome: :right), recorded_at: newer)
+      repository.record(voter_id: alice.id, vote: build_vote(brass, wingspan, outcome: :skip), recorded_at: newest)
+
+      page = repository.list_for_voter(voter_id: alice.id, limit: 2, offset: 0)
+      filtered = repository.list_for_voter(voter_id: alice.id, boardgame_id: wingspan.id)
+
+      expect(page.map(&:outcome)).to eq(%i[skip right])
+      expect(filtered.map { |vote| [vote.left_id, vote.right_id] })
+        .to eq([[brass.id, wingspan.id], [wingspan.id, azul.id]])
+      expect(repository.count_for_voter(voter_id: alice.id)).to eq(3)
+      expect(repository.count_for_voter(voter_id: alice.id, boardgame_id: wingspan.id)).to eq(2)
+    end
+  end
+
+  describe "#find_for_voter, #update_outcome, and #delete_for_voter" do
+    it "finds and updates only the owning voter's vote" do
+      bob = users_repo.create(email: "bob@example.test", password_digest: "hash", display_name: "Bob")
+      repository.record(voter_id: alice.id, vote: build_vote(wingspan, azul, outcome: :left))
+      recorded = repository.list_for_voter(voter_id: alice.id).first
+
+      expect(repository.find_for_voter(id: recorded.id, voter_id: bob.id)).to be_nil
+      expect(repository.update_outcome(id: recorded.id, voter_id: bob.id, outcome: :right)).to be_nil
+
+      updated = repository.update_outcome(id: recorded.id, voter_id: alice.id, outcome: :skip)
+      expect(updated.outcome).to eq(:skip)
+    end
+
+    it "deletes only the owning voter's vote" do
+      bob = users_repo.create(email: "bob@example.test", password_digest: "hash", display_name: "Bob")
+      repository.record(voter_id: alice.id, vote: build_vote(wingspan, azul, outcome: :left))
+      recorded = repository.list_for_voter(voter_id: alice.id).first
+
+      expect(repository.delete_for_voter(id: recorded.id, voter_id: bob.id)).to eq(0)
+      expect(repository.delete_for_voter(id: recorded.id, voter_id: alice.id)).to eq(1)
+      expect(repository.find_for_voter(id: recorded.id, voter_id: alice.id)).to be_nil
+    end
+  end
+
   describe "#delete_for_voter_and_boardgame" do
     it "deletes only that voter's votes involving the given boardgame on either side" do
       bob = users_repo.create(email: "bob@example.test", password_digest: "hash", display_name: "Bob")
