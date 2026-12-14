@@ -263,6 +263,16 @@ button[type="submit"]:hover {
   width: 100%;
 }
 
+.matchup-footer {
+  margin-top: 1.25rem;
+  display: flex;
+  justify-content: center;
+}
+
+.section-spacer {
+  margin-top: 2rem;
+}
+
 .game-cover {
   width: 100%;
   max-height: 220px;
