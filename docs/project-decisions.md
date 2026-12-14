@@ -1,6 +1,6 @@
 # Project Decisions & Living Specification
 
-Last updated: 2026-12-13
+Last updated: 2026-12-14
 
 ## 1. Vision & Product Goals
 
@@ -55,9 +55,9 @@ Last updated: 2026-12-13
   - `GET /boardgames`: lists saved local boardgames.
   - `GET /boardgames/new`: renders an empty BGG-powered search page (never calls BGG on load, no URL query persistence).
   - `GET /bgg/search?query=...`: server-side JSON proxy called by vanilla JS; keeps `BGG_API_TOKEN` secret, tags each hit with `in_catalog`, and returns `502` on BGG errors.
-  - Planned Phase 3 search filters (search-only, not on local `/boardgames`):
-    - **Exclude expansions** (enabled by default): BGG `/xmlapi2/search` has no exclusion parameter and `type=boardgame` still includes expansions, so the server performs two lightweight searches (`type=boardgame` minus `type=boardgameexpansion` IDs).
-    - **Released from (year)**: defaults to `2000` with a clear UI hint (clearable for older games), filtering on BGG's `year_published`.
+  - Search-only filters (on `/boardgames/new` & `/bgg/search`, not on local `/boardgames`):
+    - **Exclude expansions** (enabled by default; disabled only when `exclude_expansions=false`): BGG `/xmlapi2/search` has no exclusion parameter and `type=boardgame` still includes expansions, so `Bgg::Client#search` performs two lightweight calls (`type=boardgame` minus `type=boardgameexpansion` IDs).
+    - **Release year range (`min_year` & `max_year`)**: optional backend integer bounds (no backend default; `400` JSON if invalid or `min_year > max_year`), excluding undated hits while a year bound is active. The `/boardgames/new` form defaults `min_year` to `2000` (clearable for classics) and leaves `max_year` blank.
   - `POST /boardgames`: fetches full details from BGG, fails explicitly (`404` when missing, `400` when non-numeric, `502` on BGG failure), and guards against stale-tab duplicates.
   - Canonical BGG links (`https://boardgamegeek.com/boardgame/<bgg_id>`, derived from `bgg_id` with no redundant DB column) are shown on every game display (search results, boardgames, votes, rankings).
 - **BGG XML API Compliance**:
@@ -71,19 +71,24 @@ Last updated: 2026-12-13
 - **Email + Password auth** (`bcrypt`, normalized unique emails, signed `HttpOnly` `SameSite=Lax` cookie session with ephemeral `SecureRandom.hex(64)` dev/test secret and mandatory `SESSION_SECRET` in production).
   - Public routes: `/up`, `/`, `GET /boardgames`, `/users/new`, `POST /users`, `/sessions/new`, `POST /sessions`, `DELETE /sessions`.
   - Protected routes (`app.before(...)` + `require_login!` / `require_login!(json: true)`): `GET /votes/new`, `POST /votes`, `GET /rankings`, `GET /boardgames/new`, `POST /boardgames`, and `GET /bgg/search` (`401` JSON).
-- **Styling & JS**: Keep CSS and vanilla JavaScript strictly minimal. Experiment with 5 distinct minimal themes in an offline preview before committing `public/stylesheets/app.css`.
-- **Comparison UX**: Side-by-side cards with click buttons + minimal keyboard shortcuts (`←` / `→` to prefer, `↓` / `s` to skip), plus `"Haven't played"` per card.
-- **Vote History & Edits (No Quick Undo)**: Keep `/votes/new` focused without a Quick Undo bar. Users inspect and change past votes via RESTful `/votes` (`GET /votes`, `GET /votes/:id/edit`, `PATCH /votes/:id`, `DELETE /votes/:id`) — supporting flipping a preference, changing to Skip / `"Haven't played"`, marking a game `"Now played"` (restoring all pairs for that user & game), or removing a vote, recalculating `/rankings` automatically.
-- **Copy & Rankings**: Use preference/comparison language ("Which would you rather play?", "Preferred A over B", "N comparison(s)") and display the numeric score on `/rankings` (a read-only derived projection), while avoiding "wins/losses" and "win rate".
+- **Styling & JS**: Minimal **Tabletop Warm** bespoke CSS (`public/stylesheets/app.css`, warm linen canvas, serif headings, terracotta accents) and tiny vanilla JS files (`boardgames_new.js`, `confirm_forms.js`).
+- **Comparison UX & Per-User Unplayed Games**:
+  - Side-by-side cards on `/votes/new` with prefer (`outcome=left|right`), **Skip this pair** (`outcome=skip`, persisted per-user with `score +0, comparisons +0`), and **Haven't played** (`POST /users/me/unplayed`, backed by per-user `users_unplayed` table).
+  - Clicking **Haven't played** always shows a confirmation prompt explaining consequences and atomically marks the game unplayed while deleting that user's prior votes involving that game.
+  - `GET /rankings` lists played games in ranked order and renders a separate **"Haven't played"** section below with a **"Now played"** button (`DELETE /users/me/unplayed/:boardgame_id`) that restores all pairs for that user & game.
+- **Vote History & Edits (No Quick Undo)**: Keep `/votes/new` focused without a Quick Undo bar. Users inspect and change their own past votes via RESTful `/votes` (`GET /votes` with top-X pagination & boardgame filter, `GET /votes/:id/edit`, `PATCH /votes/:id`, `DELETE /votes/:id`), recalculating `/rankings` automatically.
+- **Copy & Rankings**: Use preference/comparison language ("Which would you rather play?", "Preferred A over B", "N comparison(s)") and display the numeric score on `/rankings` (individual read-only projection today; **group rankings** projection planned for Phase 4B), while avoiding "wins/losses" and "win rate".
 
 ## 3. Micro-Step Rebuild Roadmap
 
 - [x] **Phase 0**: Clean git reset (archived prior files to gitignored `backup/`), fresh blueprint (`AGENTS.md`, `docs/project-decisions.md`).
 - [x] **Phase 1**: Bootable **Boardgames Voting** Sinatra app, `lib/pairwise_voting/` (`Matchup`, `Vote`, `Rating`, `PairSelector`, `Engine`), pure Selenium WebDriver + Page Objects UI suite, RuboCop + `bundler-audit` + `debug`, and extractable `docs/playbook/`.
 - [x] **Phase 2**: Docker PostgreSQL 19, thread-safe memoized Sequel pooling, 4 database-agnostic migrations + `docs/database-indexes.md`, `Boardgames`/`Users`/`Votes` repositories, `bcrypt` auth & route protection, RESTful `/boardgames`, `/votes`, `/users`, `/sessions` routes + `docs/domain-entities.md`, live BGG XML API2 client/parser + JS search flow + official "Powered by BGG" logo, and per-page/per-flow Selenium Chrome UI specs.
-- [ ] **Phase 3**:
-  - 5-theme minimal CSS experiment & styling polish (keeping CSS/JS minimal).
-  - BGG search filters on `/boardgames/new` & `/bgg/search` (exclude expansions by default + search-only release year filter defaulting to `2000`).
-  - Comparison history & vote editing (`GET /votes`, `GET /votes/:id/edit`, `PATCH`/`DELETE /votes/:id`), Skip & `"Haven't played"` (with `"Now played"` restoring pairs), and simple composable pair selection.
-- [ ] **Phase 4B**: Game ownership (users mark which catalog games they own) + Group game-night sessions with a group play log and fair rotation recommender (ranked shortlist + reasons like "Loved by group" / "Not played in a while").
+- [ ] **Phase 3 (In Progress)**:
+  - [x] Minimal **Tabletop Warm** CSS styling across all pages.
+  - [x] BGG search filters on `/boardgames/new` & `/bgg/search` (`exclude_expansions` default on + `min_year`/`max_year` range with frontend default `min_year=2000`).
+  - [x] Per-user `:skip` & `users_unplayed` (`/users/me/unplayed`, always-confirm deleting prior votes for that user & game, separate `"Haven't played"` / `"Now played"` section on `/rankings`).
+  - [ ] Per-user comparison history & vote editing (`GET /votes` paginated + boardgame filter, `GET /votes/:id/edit`, `PATCH`/`DELETE /votes/:id`).
+  - [ ] Simple, composable pair selection in `PairwiseVoting::PairSelector`.
+- [ ] **Phase 4B**: Group rankings projection + Game ownership (users mark which catalog games they own) + Group game-night sessions with a group play log and fair rotation recommender (ranked shortlist + reasons like "Loved by group" / "Not played in a while").
 - [ ] **Phase 4C**: Fly.io deployment (`Dockerfile`, `fly.toml`, production env/session hardening, release migration command).
