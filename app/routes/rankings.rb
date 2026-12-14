@@ -12,16 +12,28 @@ module BoardgamesVoting
 
       module Helpers
         def rankings_get
-          games = settings.boardgames_repo.all
-          by_id = games_by_id(games)
-          @ranked_games = voting_engine(games.map(&:id)).rankings.map do |rating|
-            { game: by_id[rating.item_id], score: rating.score, comparisons: rating.comparisons }
-          end
-
+          assign_rankings(settings.boardgames_repo.all)
           erb :rankings
         rescue PairwiseVoting::InsufficientItemsError
+          @insufficient_games = true
           @ranked_games = []
+          @unplayed_games = []
           erb :rankings
+        end
+
+        private
+
+        def assign_rankings(games)
+          engine = voting_engine(games.map(&:id))
+          by_id = games_by_id(games)
+          @ranked_games = build_ranked_entries(engine.rankings, by_id)
+          @unplayed_games = games.select { |game| engine.excluded_item_ids.include?(game.id) }
+        end
+
+        def build_ranked_entries(ratings, by_id)
+          ratings.map do |rating|
+            { game: by_id[rating.item_id], score: rating.score, comparisons: rating.comparisons }
+          end
         end
       end
     end

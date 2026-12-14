@@ -31,6 +31,23 @@ RSpec.describe BoardgamesVoting::Web do
       end
     end
 
+    context "when the user has marked a game as unplayed" do
+      let(:brass) { boardgames_repo.create(bgg_id: 224_517, name: "Brass: Birmingham") }
+
+      before do
+        brass
+        app.users_unplayed_repo.mark(user_id: default_user.id, boardgame_id: brass.id)
+      end
+
+      it "lists unplayed games separately with a Now played restore form" do
+        get "/rankings"
+
+        expect(last_response.status).to eq(200)
+        expect(last_response.body).to include("Haven't played", brass.name, "Now played")
+        expect(last_response.body).to include("action=\"/users/me/unplayed/#{brass.id}\"")
+      end
+    end
+
     context "when fewer than 2 games exist in the database" do
       before { TEST_DB[:boardgames].delete }
 
