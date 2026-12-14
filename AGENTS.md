@@ -20,7 +20,6 @@
    - Match `subject` 1-to-1 with class names (`subject(:pair_selector)`), decouple endpoint/page tests by preparing initial state directly, split endpoint specs 1-to-1 by route group (`spec/boardgames_voting/web/*_spec.rb`), and avoid chaining navigation with queries (`page.visit` then `page.entries`).
    - Clean test DB tables uniformly in `spec/support/database_helper.rb` (no `:db` / `:ui` tags).
    - Block all external network calls globally via `WebMock.disable_net_connect!(allow_localhost: true)` in `spec/spec_helper.rb`, and inject a lightweight `sleeper:` callable for retry specs (Timecop only affects `Time.now`, not `Kernel#sleep`).
-9. **[TEMPORARY — remove this rule once `backup/` is empty and deleted] Prune `backup/` incrementally**: After each micro-step, delete any files in `backup/` whose replacement has now been cleanly re-implemented and committed.
 
 ## Architecture & Hard Boundaries
 
@@ -51,10 +50,9 @@
 ## Environment & Commands
 
 - Ruby is managed via `asdf` (`~/.asdf/shims/bundle`, Ruby `3.4.13`).
-- Local archive of prior prototype lives in gitignored `backup/` (never committed).
 - Commands:
-  - Start Postgres: `docker compose up -d --wait` (once wired in Phase 2)
-  - Prepare & seed DBs: `bundle exec rake db:prepare db:seed` (once wired in Phase 2)
+  - Start Postgres: `docker compose up -d --wait`
+  - Prepare & migrate DBs: `bundle exec rake db:prepare`
   - Run fast test suite: `bundle exec rake`
   - Run Selenium Chrome UI suite: `bundle exec rake spec:ui` (`HEADLESS=0` to watch live)
   - Run full test suite: `bundle exec rake spec:all`

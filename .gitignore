@@ -1,6 +1,3 @@
-# Backups
-/backup/
-
 # Bundler
 /.bundle/
 /vendor/bundle/
