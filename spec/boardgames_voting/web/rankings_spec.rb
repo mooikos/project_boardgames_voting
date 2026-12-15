@@ -11,12 +11,14 @@ RSpec.describe BoardgamesVoting::Web do
       record_vote(wingspan, azul, outcome: :left)
     end
 
-    it "orders the preferred game ahead of the other" do
+    it "orders the preferred game ahead of the other and hides uncompared games" do
+      uncompared = boardgames_repo.create(bgg_id: 13, name: "Catan")
+
       get "/rankings"
 
       expect(last_response.status).to eq(200)
-      expect(last_response.body).to include("score: 1")
-      expect(last_response.body).to include("1 comparison(s)")
+      expect(last_response.body).to include("score: 1", "1 comparison(s)")
+      expect(last_response.body).not_to include(uncompared.name)
       expect(last_response.body.index(wingspan.name)).to be < last_response.body.index(azul.name)
     end
 
@@ -39,12 +41,23 @@ RSpec.describe BoardgamesVoting::Web do
         app.users_unplayed_repo.mark(user_id: default_user.id, boardgame_id: brass.id)
       end
 
-      it "lists unplayed games separately with a Now played restore form" do
+      it "lists unplayed games separately with a jump button and Now played restore form" do
         get "/rankings"
 
         expect(last_response.status).to eq(200)
+        expect(last_response.body).to include("Re-enable boardgames (1)", "#unplayed-games")
         expect(last_response.body).to include("Haven't played", brass.name, "Now played")
         expect(last_response.body).to include("action=\"/users/me/unplayed/#{brass.id}\"")
+      end
+
+      it "shows a one-time notice after restoring an unplayed game" do
+        delete "/users/me/unplayed/#{brass.id}"
+        follow_redirect!
+
+        expect(last_response.body).to include("#{brass.name} is available for comparisons again.")
+
+        get "/rankings"
+        expect(last_response.body).not_to include("#{brass.name} is available for comparisons again.")
       end
     end
 

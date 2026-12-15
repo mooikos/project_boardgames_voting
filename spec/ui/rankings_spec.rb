@@ -34,7 +34,7 @@ RSpec.describe "Rankings UI" do
     end
   end
 
-  it "lists unplayed games separately and restores them via Now played" do
+  it "lists unplayed games separately and shows confirmation feedback when restored via Now played" do
     brass = boardgames_repo.create(bgg_id: 224_517, name: "Brass: Birmingham")
     app.users_unplayed_repo.mark(user_id: default_user.id, boardgame_id: brass.id)
 
@@ -45,9 +45,8 @@ RSpec.describe "Rankings UI" do
       expect(rankings_page.unplayed_entries.join(" ")).to include(brass.name, "Now played")
 
       rankings_page.mark_now_played(brass.name)
-      wait.until { rankings_page.entries.join(" ").include?(brass.name) }
 
-      expect(rankings_page.entries.join(" ")).to include(brass.name)
+      expect(rankings_page.notice_text).to eq("#{brass.name} is available for comparisons again.")
       expect(rankings_page.unplayed_entries).to be_empty
     end
   end

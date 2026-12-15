@@ -15,6 +15,10 @@ module UiPages
       driver.find_elements(css: "main ul li").map(&:text)
     end
 
+    def notice_text
+      wait.until { driver.find_element(css: 'main [role="status"]') }.text.strip
+    end
+
     def mark_now_played(game_name)
       item = wait.until { find_unplayed_item(game_name) }
       item.find_element(css: 'button[type="submit"]').click
