@@ -17,7 +17,9 @@ require_relative "../lib/boardgames_voting/votes/repository"
 require_relative "../lib/pairwise_voting"
 require_relative "routes/bgg"
 require_relative "routes/boardgames"
+require_relative "routes/group_invitations"
 require_relative "routes/group_memberships"
+require_relative "routes/groups"
 require_relative "routes/rankings"
 require_relative "routes/sessions"
 require_relative "routes/users"
@@ -98,7 +100,9 @@ module BoardgamesVoting
 
     register Routes::Bgg
     register Routes::Boardgames
+    register Routes::GroupInvitations
     register Routes::GroupMemberships
+    register Routes::Groups
     register Routes::Rankings
     register Routes::Sessions
     register Routes::Users
