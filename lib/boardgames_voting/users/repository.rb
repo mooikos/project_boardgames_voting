@@ -7,6 +7,8 @@ module BoardgamesVoting
     Credentials = Data.define(:user, :password_digest)
 
     class Repository
+      DEFAULT_SEARCH_LIMIT = 20
+
       def initialize(db)
         @db = db
       end
@@ -37,10 +39,25 @@ module BoardgamesVoting
         Credentials.new(user: build_user(row), password_digest: row[:password_digest])
       end
 
+      def search_by_display_name(query:, exclude_user_ids: [], limit: DEFAULT_SEARCH_LIMIT)
+        cleaned = query.to_s.strip
+        return [] if cleaned.empty?
+
+        dataset = display_name_matches(cleaned)
+        excluded = Array(exclude_user_ids)
+        dataset = dataset.exclude(id: excluded) unless excluded.empty?
+        dataset.order(:display_name, :id).limit(limit).map { |row| build_user(row) }
+      end
+
       private
 
       def users
         @db[:users]
+      end
+
+      def display_name_matches(cleaned_query)
+        pattern = "%#{users.escape_like(cleaned_query.downcase)}%"
+        users.where(Sequel.like(Sequel.function(:lower, :display_name), pattern))
       end
 
       def build_user(row)

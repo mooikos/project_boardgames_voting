@@ -43,4 +43,26 @@ RSpec.describe BoardgamesVoting::Users::Repository do
       expect(repository.find_credentials_by_email("missing@example.test")).to be_nil
     end
   end
+
+  describe "#search_by_display_name" do
+    it "matches display names case-insensitively, excludes given IDs, and respects limit" do
+      alice = repository.create(email: "alice@example.test", password_digest:, display_name: "Alice")
+      alex = repository.create(email: "alex@example.test", password_digest:, display_name: "Alex")
+      repository.create(email: "bob@example.test", password_digest:, display_name: "Bob")
+
+      expect(repository.search_by_display_name(query: "  al ")).to eq([alex, alice])
+      expect(repository.search_by_display_name(query: "al", exclude_user_ids: [alice.id])).to eq([alex])
+      expect(repository.search_by_display_name(query: "al", limit: 1)).to eq([alex])
+      expect(repository.search_by_display_name(query: "   ")).to eq([])
+    end
+
+    it "treats SQL LIKE wildcards in the query as literal characters" do
+      alex = repository.create(email: "alex@example.test", password_digest:, display_name: "Alex_100%")
+      bob = repository.create(email: "bob@example.test", password_digest:, display_name: "Bob")
+
+      expect(repository.search_by_display_name(query: "100%")).to eq([alex])
+      expect(repository.search_by_display_name(query: "_")).to eq([alex])
+      expect(repository.search_by_display_name(query: "bob")).to eq([bob])
+    end
+  end
 end

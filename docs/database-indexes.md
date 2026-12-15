@@ -11,6 +11,8 @@ Living documentation of every index in **Boardgames Voting** and the concrete qu
 | Primary key | `id` | `001_create_users.rb` | `Users::Repository#find(id)` (`WHERE id = ?`) on every authenticated request via `current_user` |
 | Unique constraint | `email` | `001_create_users.rb` | Enforces unique normalized emails on signup and backs `Users::Repository#find_credentials_by_email(email)` (`WHERE email = ?`) on login |
 
+> Note: `Users::Repository#search_by_display_name` uses a bounded case-insensitive substring `LIKE` (`LIMIT 20`). Intentionally unindexed per YAGNI while the user table is small.
+
 ## `boardgames`
 
 | Index / Constraint | Columns | Source Migration | Query / Purpose |
