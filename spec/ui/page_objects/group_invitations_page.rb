@@ -24,6 +24,7 @@ module UiPages
       input.clear
       input.send_keys(query)
       driver.find_element(css: 'main form.search-bar button[type="submit"]').click
+      wait_for_reload(input)
     end
 
     def candidate_names
@@ -33,6 +34,7 @@ module UiPages
     def invite(display_name)
       row = find_row("main section.card ul.item-list li", display_name)
       row.find_element(css: 'button[type="submit"]').click
+      wait_for_reload(row)
     end
 
     def pending_entries
@@ -42,6 +44,7 @@ module UiPages
     def cancel_invitation(display_name)
       row = find_row("main section.section-spacer ul.item-list li", display_name)
       row.find_element(css: 'button[type="submit"]').click
+      wait_for_reload(row)
     end
 
     private
@@ -50,6 +53,19 @@ module UiPages
       wait.until do
         driver.find_elements(css: selector).find { |item| item.text.include?(display_name) }
       end
+    end
+
+    def wait_for_reload(previous_element)
+      wait.until { element_stale?(previous_element) }
+      loaded?
+      self
+    end
+
+    def element_stale?(element)
+      element.displayed?
+      false
+    rescue Selenium::WebDriver::Error::StaleElementReferenceError
+      true
     end
   end
 end

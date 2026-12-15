@@ -20,7 +20,10 @@ module UiPages
     end
 
     def decline(group_name)
-      click_action(group_name:, label: "Decline")
+      row = click_action(group_name:, label: "Decline")
+      wait.until { element_stale?(row) }
+      loaded?
+      self
     end
 
     private
@@ -31,6 +34,14 @@ module UiPages
       end
       button = row.find_elements(css: 'button[type="submit"]').find { |el| el.text.strip == label }
       button.click
+      row
+    end
+
+    def element_stale?(element)
+      element.displayed?
+      false
+    rescue Selenium::WebDriver::Error::StaleElementReferenceError
+      true
     end
   end
 end
