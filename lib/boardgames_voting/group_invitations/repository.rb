@@ -1,31 +1,39 @@
 # frozen_string_literal: true
 
+require_relative "events_repository"
 require_relative "invitation"
 
 module BoardgamesVoting
   module GroupInvitations
+    INVITATION_COLUMNS = [
+      Sequel[:group_invitations][:id],
+      Sequel[:group_invitations][:group_id],
+      Sequel[:groups][:name].as(:group_name),
+      Sequel[:group_invitations][:inviter_id],
+      Sequel[:inviters][:display_name].as(:inviter_name),
+      Sequel[:group_invitations][:invitee_id],
+      Sequel[:invitees][:display_name].as(:invitee_name),
+      Sequel[:group_invitations][:created_at]
+    ].freeze
+
     class Repository
       DEFAULT_LIMIT = 50
-      INVITATION_COLUMNS = [
-        Sequel[:group_invitations][:id],
-        Sequel[:group_invitations][:group_id],
-        Sequel[:groups][:name].as(:group_name),
-        Sequel[:group_invitations][:inviter_id],
-        Sequel[:inviters][:display_name].as(:inviter_name),
-        Sequel[:group_invitations][:invitee_id],
-        Sequel[:invitees][:display_name].as(:invitee_name),
-        Sequel[:group_invitations][:created_at]
-      ].freeze
 
-      def initialize(db)
+      def initialize(db, events_repo: EventsRepository.new(db))
         @db = db
+        @events_repo = events_repo
       end
 
       def invite(group_id:, inviter_id:, invitee_id:)
-        existing_id = find_id(group_id:, invitee_id:)
-        return existing_id if existing_id
+        @db.transaction do
+          existing_id = find_id(group_id:, invitee_id:)
+          return existing_id if existing_id
 
-        invitations.insert(group_id:, inviter_id:, invitee_id:, created_at: Time.now.utc)
+          now = Time.now.utc
+          id = invitations.insert(group_id:, inviter_id:, invitee_id:, created_at: now)
+          @events_repo.record(group_id:, actor_id: inviter_id, invitee_id:, action: "invited", occurred_at: now)
+          id
+        end
       rescue Sequel::UniqueConstraintViolation
         find_id(group_id:, invitee_id:)
       end
@@ -52,19 +60,37 @@ module BoardgamesVoting
           return false if deleted.zero?
 
           insert_membership(group_id:, user_id: invitee_id)
+          @events_repo.record(group_id:, actor_id: invitee_id, invitee_id:, action: "accepted")
           true
         end
       end
 
-      def delete_for_group(id:, group_id:)
-        invitations.where(id:, group_id:).delete
+      def delete_for_group(id:, group_id:, actor_id:)
+        delete_and_log(filter: { id:, group_id: }, actor_id:, action: "canceled")
       end
 
       def delete_for_invitee(id:, invitee_id:)
-        invitations.where(id:, invitee_id:).delete
+        delete_and_log(filter: { id:, invitee_id: }, actor_id: invitee_id, action: "declined")
+      end
+
+      def events_for_group(group_id, limit: EventsRepository::DEFAULT_LIMIT, offset: 0)
+        @events_repo.for_group(group_id, limit:, offset:)
       end
 
       private
+
+      def delete_and_log(filter:, actor_id:, action:)
+        @db.transaction do
+          row = invitations.where(filter).first
+          return 0 unless row
+
+          deleted = invitations.where(id: row[:id]).delete
+          if deleted.positive?
+            @events_repo.record(group_id: row[:group_id], actor_id:, invitee_id: row[:invitee_id], action:)
+          end
+          deleted
+        end
+      end
 
       def invitations
         @db[:group_invitations]

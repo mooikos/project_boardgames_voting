@@ -41,6 +41,7 @@ RSpec.describe BoardgamesVoting::GroupInvitations::Repository do
       expect(repository.accept(group_id: group.id, invitee_id: bob.id)).to be(true)
       expect(groups_repo.member?(group_id: group.id, user_id: bob.id)).to be(true)
       expect(repository.count_for_invitee(bob.id)).to eq(0)
+      expect(repository.events_for_group(group.id).map(&:action)).to eq(%w[accepted invited])
     end
 
     it "returns false without adding membership when no pending invitation exists" do
@@ -50,16 +51,17 @@ RSpec.describe BoardgamesVoting::GroupInvitations::Repository do
   end
 
   describe "#delete_for_group and #delete_for_invitee" do
-    it "scopes deletion to the matching group or invitee" do
+    it "scopes deletion to the matching group or invitee and logs canceled/declined events" do
       other_group = groups_repo.create(name: "Sunday Crew", creator_id: alice.id)
       invite_id = repository.invite(group_id: group.id, inviter_id: alice.id, invitee_id: bob.id)
 
-      expect(repository.delete_for_group(id: invite_id, group_id: other_group.id)).to eq(0)
+      expect(repository.delete_for_group(id: invite_id, group_id: other_group.id, actor_id: alice.id)).to eq(0)
       expect(repository.delete_for_invitee(id: invite_id, invitee_id: alice.id)).to eq(0)
-      expect(repository.delete_for_group(id: invite_id, group_id: group.id)).to eq(1)
+      expect(repository.delete_for_group(id: invite_id, group_id: group.id, actor_id: alice.id)).to eq(1)
 
       second_id = repository.invite(group_id: group.id, inviter_id: alice.id, invitee_id: bob.id)
       expect(repository.delete_for_invitee(id: second_id, invitee_id: bob.id)).to eq(1)
+      expect(repository.events_for_group(group.id).map(&:action)).to eq(%w[declined invited canceled invited])
     end
   end
 end

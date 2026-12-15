@@ -19,9 +19,7 @@ module BoardgamesVoting
           @group = load_member_group(params[:group_id])
           return unless @group
 
-          @query = params[:query].to_s.strip
-          @pending_invitations = settings.group_invitations_repo.for_group(@group.id)
-          @search_results = search_invite_candidates(group_id: @group.id, query: @query)
+          assign_invitations_page(@group.id)
           erb :"groups/invitations"
         end
 
@@ -44,13 +42,26 @@ module BoardgamesVoting
           invitation_id = parse_positive_int(params[:id])
           return render_invalid_group_invite_request unless invitation_id
 
-          deleted = settings.group_invitations_repo.delete_for_group(id: invitation_id, group_id: group.id)
-          return render_missing_group_invite if deleted.zero?
-
-          redirect "/groups/#{group.id}/invitations"
+          cancel_group_invitation(group_id: group.id, invitation_id:)
         end
 
         private
+
+        def assign_invitations_page(group_id)
+          @query = params[:query].to_s.strip
+          @pending_invitations = settings.group_invitations_repo.for_group(group_id)
+          @recent_events = settings.group_invitations_repo.events_for_group(group_id)
+          @search_results = search_invite_candidates(group_id:, query: @query)
+        end
+
+        def cancel_group_invitation(group_id:, invitation_id:)
+          deleted = settings.group_invitations_repo.delete_for_group(
+            id: invitation_id, group_id:, actor_id: current_user.id
+          )
+          return render_missing_group_invite if deleted.zero?
+
+          redirect "/groups/#{group_id}/invitations"
+        end
 
         def load_member_group(raw_group_id)
           group_id = parse_positive_int(raw_group_id)
