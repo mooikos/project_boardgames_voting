@@ -20,7 +20,7 @@
             <div class="item-meta">Invited by <%= h(invitation.inviter_name) %></div>
           </div>
         </div>
-        <div class="item-actions">
+        <div class="row-actions">
           <form class="inline-form" action="/groups/<%= invitation.group_id %>/memberships" method="post">
             <button class="btn-small" type="submit">Accept</button>
           </form>
