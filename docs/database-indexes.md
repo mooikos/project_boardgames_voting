@@ -32,3 +32,25 @@ Living documentation of every index in **Boardgames Voting** and the concrete qu
 | --- | --- | --- | --- |
 | Primary key | `id` | `005_create_users_unplayed.rb` | Row identity |
 | Unique constraint | `(user_id, boardgame_id)` | `005_create_users_unplayed.rb` | Prevents duplicate unplayed markers per user & game; leftmost prefix (`user_id`) also backs per-user unplayed lookups (`WHERE user_id = ?`) and single-pair deletes (`WHERE user_id = ? AND boardgame_id = ?`) |
+
+## `groups`
+
+| Index / Constraint | Columns | Source Migration | Query / Purpose |
+| --- | --- | --- | --- |
+| Primary key | `id` | `007_create_groups.rb` | Row identity and `GET /groups/:id` lookups (`WHERE id = ?`) |
+
+## `group_memberships`
+
+| Index / Constraint | Columns | Source Migration | Query / Purpose |
+| --- | --- | --- | --- |
+| Primary key | `id` | `007_create_groups.rb` | Row identity |
+| Unique constraint | `(group_id, user_id)` | `007_create_groups.rb` | Prevents duplicate memberships; leftmost `group_id` backs listing members of a group (`WHERE group_id = ?`) and membership checks (`WHERE group_id = ? AND user_id = ?`) |
+| Secondary index | `user_id` | `007_create_groups.rb` | Backs listing all groups the signed-in user belongs to (`WHERE user_id = ?`) on `GET /groups` |
+
+## `group_invitations`
+
+| Index / Constraint | Columns | Source Migration | Query / Purpose |
+| --- | --- | --- | --- |
+| Primary key | `id` | `007_create_groups.rb` | Row identity and single-invite cancel/decline deletes |
+| Unique constraint | `(group_id, invitee_id)` | `007_create_groups.rb` | Prevents duplicate pending invitations; leftmost `group_id` backs listing outgoing invitations on `GET /groups/:group_id/invitations` and accepting an invite on `POST /groups/:group_id/memberships` |
+| Secondary index | `invitee_id` | `007_create_groups.rb` | Backs the signed-in user's incoming invitations inbox (`WHERE invitee_id = ?`) on `GET /users/me/group_invitations` |
