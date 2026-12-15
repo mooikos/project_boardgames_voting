@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 require_relative "../support/selenium_server"
-require_relative "pages/sessions_new_page"
-require_relative "pages/users_new_page"
-require_relative "pages/votes_new_page"
+require_relative "page_objects/sessions_new_page"
+require_relative "page_objects/users_new_page"
+require_relative "page_objects/votes_new_page"
 
 RSpec.describe "Auth UI" do
   include SeleniumServer

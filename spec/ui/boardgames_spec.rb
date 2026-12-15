@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
 require_relative "../support/selenium_server"
-require_relative "pages/boardgames_new_page"
-require_relative "pages/boardgames_page"
-require_relative "pages/sessions_new_page"
-require_relative "pages/votes_new_page"
+require_relative "page_objects/boardgames_new_page"
+require_relative "page_objects/boardgames_page"
+require_relative "page_objects/sessions_new_page"
+require_relative "page_objects/votes_new_page"
 
 RSpec.describe "Boardgames UI" do
   include SeleniumServer
