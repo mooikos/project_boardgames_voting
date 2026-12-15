@@ -93,5 +93,10 @@ Last updated: 2026-12-15
   - [x] Game groups (`groups`, `group_memberships`, `group_invitations`) with flat member permissions, display-name user search invites, async `/users/me/group_invitations` page (with refresh hint), pure RESTful acceptance (`POST /groups/:group_id/memberships`), and member removal/leave (`DELETE /groups/:group_id/memberships/:user_id`).
   - [x] Flexible, composable weighted `Groups::Ranker` summing member scores across boardgames compared by at least 1 group member while keeping `"Haven't played"` games visible (with member comparison / haven't-played context), extensible with weighted conditions later.
   - [ ] Game ownership (users mark which catalog games they own) + Group game-night sessions with play log and fair rotation recommender.
-- [ ] **Phase 4C**: Fly.io deployment (`Dockerfile`, `fly.toml`, production env/session hardening, release migration command).
+- [ ] **Phase 4C — Security Hardening & Fly.io Deployment**:
+  - [ ] Append-only `group_invitation_events` history (`invited`, `accepted`, `declined`, `canceled`) logged atomically and shown on `/groups/:group_id/invitations`.
+  - [ ] Bounded, memory-capped per-IP rate-limiting Rack middleware (strict on `/sessions` & `/users`, moderate on writes & `/bgg/search`, global ceiling; trusts `Fly-Client-IP` in production, exempts `/up` & static assets).
+  - [ ] CSRF protection (`Rack::Protection::AuthenticityToken`), security headers (strict CSP, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`), `Secure` session cookies in production, 64KB request body cap, and input length limits (including 72-byte `bcrypt` password cap).
+  - [ ] Single-use registration invite codes (`signup_invite_codes` storing SHA-256 digests + `used_by_user_id`), optional `REQUIRE_SIGNUP_INVITE=true` gate on `/users/new` & `POST /users`, and `rake invites:generate[N]` CLI task.
+  - [ ] Fly.io production packaging (`Dockerfile`, `.dockerignore`, `config/puma.rb`, `fly.toml` with concurrency limits, `/up` healthcheck, `release_command` for migrations, and single pinned machine).
 - [ ] **Phase 5 (Post-Public Release)**: Rankings filters powered by cached BGG `/xmlapi2/thing?stats=1` metadata (game category, player count, playing duration, difficulty/complexity weight).
