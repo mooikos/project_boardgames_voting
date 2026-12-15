@@ -10,8 +10,11 @@ Living documentation of every domain entity, derived projection, and external in
 | --- | --- | --- | --- | --- | --- |
 | **Boardgame** | `boardgames` | `Boardgames::Repository` | `GET /boardgames`, `GET /boardgames/new`, `POST /boardgames` | `GET /boardgames` public; `GET /boardgames/new` & `POST /boardgames` require login | Shared local boardgame catalog seeded/imported from BoardGameGeek (`bgg_id`, `name`, image URLs). Canonical BGG URLs are derived from `bgg_id`. |
 | **Vote** | `votes` | `Votes::Repository` | `GET /votes`, `GET /votes/new`, `POST /votes`, `GET /votes/:id/edit`, `PATCH /votes/:id`, `DELETE /votes/:id` | Requires login | A single user's pairwise comparison outcome (`:left`, `:right`, or `:skip`) between two boardgames (`voter_id`, `left_id`, `right_id`, `outcome`, `recorded_at`). At most one comparison per pair per user; paginated and filterable by boardgame on `GET /votes`. |
-| **User** | `users` | `Users::Repository`, `Auth::Authenticator` | `GET /users/new`, `POST /users` | Public | Registered voter account (`display_name`, normalized unique `email`, bcrypt `password_digest`). |
+| **User** | `users` | `Users::Repository`, `Auth::Authenticator` | `GET /users/new`, `POST /users` | Public | Registered voter account (`display_name`, normalized unique `email`, bcrypt `password_digest`). Supports case-insensitive display-name search for group invitations. |
 | **User Unplayed Boardgame** | `users_unplayed` | `UsersUnplayed::Repository` | `POST /users/me/unplayed`, `DELETE /users/me/unplayed/:boardgame_id` | Requires login | Per-user marker for boardgames the user has not played (`user_id`, `boardgame_id`, `created_at`). Marking unplayed atomically removes that user's prior votes involving that game; deleting restores all pairs for that user & game. |
+| **Group** | `groups` | `Groups::Repository` | `GET /groups`, `GET /groups/new`, `POST /groups`, `GET /groups/:id` | Requires login (`GET /groups/:id` members only) | Named playgroup (`name`, timestamps) aggregating members' boardgame preferences. Automatically deleted when the last member leaves. |
+| **Group Membership** | `group_memberships` | `Groups::Repository`, `GroupInvitations::Repository#accept` | `POST /groups/:group_id/memberships`, `DELETE /groups/:group_id/memberships/:user_id` | Requires login (flat member permissions) | Links a `user` to a `group` (`group_id`, `user_id`, `joined_at`). `POST` atomically accepts a pending invitation; `DELETE` removes a member or lets a member leave. |
+| **Group Invitation** | `group_invitations` | `GroupInvitations::Repository` | `GET /groups/:group_id/invitations`, `POST /groups/:group_id/invitations`, `DELETE /groups/:group_id/invitations/:id`, `GET /users/me/group_invitations`, `DELETE /users/me/group_invitations/:id` | Requires login (group members for `/groups/:group_id/...`, invitee for `/users/me/...`) | Relationship entity connecting a group and a non-member invitee (`group_id`, `inviter_id`, `invitee_id`, `created_at`). Exposed under both perspectives with separate contextual `DELETE` routes for member cancel and invitee decline. |
 
 ## Session Resource (Cookie-Backed)
 
@@ -24,6 +27,7 @@ Living documentation of every domain entity, derived projection, and external in
 | Projection | Derived From | Computed By | Routes | Access | Responsibility |
 | --- | --- | --- | --- | --- | --- |
 | **Rankings** | `boardgames` + current user's `votes` + `users_unplayed` | `PairwiseVoting::Engine#rankings` | `GET /rankings` | Requires login | Aggregated personal preference order showing each played boardgame's numeric score and comparison count, plus a separate `"Haven't played"` section with `"Now played"` restore actions. Read-only projection — no dedicated database table. |
+| **Group Rankings** | `boardgames` + group members' `votes` + `users_unplayed` | `Groups::Ranker` (`PreferenceSumRule`, extensible weighted rules) | `GET /groups/:id` | Requires login (group members only) | Read-only combined preference ranking across all members of a group. Sums member scores for games compared by at least 1 member while keeping games marked `"Haven't played"` by some members visible with comparison & unplayed member counts. |
 
 ## External Integration Proxies
 
@@ -40,6 +44,5 @@ Living documentation of every domain entity, derived projection, and external in
 
 ## Planned Future Entities & Projections
 
-- **Group Rankings** *(Phase 4B)*: Derived read-only projection aggregating individual rankings across a selected group of users.
 - **Game Ownership** *(Phase 4B)*: Links `users` to the `boardgames` they physically own.
 - **Game Night** *(Phase 4B)*: Group session entity combining attendee lists, owned games, play history, and fair-rotation recommendations.

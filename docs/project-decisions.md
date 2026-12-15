@@ -64,7 +64,7 @@ Last updated: 2026-12-15
 ### Auth & UI/UX
 - **Email + Password auth** (`bcrypt`, normalized unique emails, signed `HttpOnly` `SameSite=Lax` cookie session with ephemeral `SecureRandom.hex(64)` dev/test secret and mandatory `SESSION_SECRET` in production).
   - Public routes: `/up`, `/`, `GET /boardgames`, `/users/new`, `POST /users`, `/sessions/new`, `POST /sessions`, `DELETE /sessions`.
-  - Protected routes (`app.before(...)` + `require_login!` / `require_login!(json: true)`): `GET /votes/new`, `POST /votes`, `GET /rankings`, `GET /boardgames/new`, `POST /boardgames`, and `GET /bgg/search` (`401` JSON).
+  - Protected routes (`app.before(...)` + `require_login!` / `require_login!(json: true)`): `GET /votes`, `GET /votes/new`, `POST /votes`, `GET /votes/:id/edit`, `PATCH /votes/:id`, `DELETE /votes/:id`, `GET /rankings`, `POST /users/me/unplayed`, `DELETE /users/me/unplayed/:boardgame_id`, `GET /groups`, `GET /groups/new`, `POST /groups`, `GET /groups/:id`, `POST /groups/:group_id/memberships`, `DELETE /groups/:group_id/memberships/:user_id`, `GET/POST/DELETE /groups/:group_id/invitations`, `GET/DELETE /users/me/group_invitations`, `GET /boardgames/new`, `POST /boardgames`, and `GET /bgg/search` (`401` JSON).
 - **Styling & JS**: Minimal **Tabletop Warm** bespoke CSS (`public/stylesheets/app.css`, warm linen canvas, serif headings, terracotta accents) and tiny vanilla JS files (`auto_submit.js`, `boardgames_new.js`, `confirm_forms.js`, `preserve_scroll.js`).
 - **Comparison UX & Per-User Unplayed Games**:
   - Side-by-side cards on `/votes/new` with prefer (`outcome=left|right`), **Skip this pair** (`outcome=skip`, persisted per-user with `score +0, comparisons +0`), and **Haven't played** (`POST /users/me/unplayed`, backed by per-user `users_unplayed` table).
@@ -72,7 +72,11 @@ Last updated: 2026-12-15
   - `GET /rankings` hides uncompared games, links comparison counts directly to filtered `/votes?boardgame_id=...`, offers a `"Re-enable boardgames"` jump button, and renders a separate `"Haven't played"` section with a scroll-preserving **"Now played"** button (`DELETE /users/me/unplayed/:boardgame_id`) and a one-time restore notice.
 - **Vote History & Edits (No Quick Undo)**: Keep `/votes/new` focused without a Quick Undo bar. Users inspect and change their own past votes via RESTful `/votes` (`GET /votes` with top-20 pagination, auto-submitting boardgame filter, scannable outcome pills, Edit & quick confirmed Delete; `GET /votes/:id/edit`, `PATCH /votes/:id`, `DELETE /votes/:id`), recalculating `/rankings` automatically.
 - **Per-User BGG Search Rate Limiting**: `GET /bgg/search` enforces a thread-safe per-user sliding-window limit (`Bgg::RateLimiter`, 15 searches / 60s), returning `429` JSON + `Retry-After` without calling BGG.
-- **Copy & Rankings**: Use preference/comparison language ("Which would you rather play?", "Preferred A over B", "N comparison(s)") and display the numeric score on `/rankings` (individual read-only projection today; **group rankings** projection in Phase 4B), while avoiding "wins/losses" and "win rate".
+- **Game Groups & Group Rankings**:
+  - Flat member permissions across `groups`, `group_memberships`, and `group_invitations` (migration `007_create_groups.rb`); private group routes return `404` to non-members and deleting the last member deletes the empty group.
+  - Display-name search invitations (`Users::Repository#search_by_display_name`, database-agnostic `LOWER(display_name) LIKE ?`) exposed under two contextual perspectives (`GET/POST/DELETE /groups/:group_id/invitations` for members and `GET/DELETE /users/me/group_invitations` for invitees with an explicit async refresh hint) with pure RESTful acceptance via `POST /groups/:group_id/memberships`.
+  - Flexible, composable weighted `Groups::Ranker` (default `PreferenceSumRule(weight: 1)`) summing member scores across boardgames compared by at least 1 member while keeping games marked `"Haven't played"` by some members visible with member context.
+- **Copy & Rankings**: Use preference/comparison language ("Which would you rather play?", "Preferred A over B", "N comparison(s)") and display the numeric score on `/rankings` and `/groups/:id`, while avoiding "wins/losses" and "win rate".
 
 ## 3. Micro-Step Rebuild Roadmap
 
@@ -86,8 +90,8 @@ Last updated: 2026-12-15
   - [x] Per-user comparison history & vote editing (`GET /votes` paginated + auto-submit boardgame filter + quick Delete, `GET /votes/:id/edit`, `PATCH`/`DELETE /votes/:id`, composite index `votes (voter_id, recorded_at, id)`).
   - [x] Simple, composable O(N) least-compared pair selection in `PairwiseVoting::PairSelector`, `+1 / 0` scoring, and `spec/ui/{page_objects,pages,flows}/`.
 - [ ] **Phase 4B — Game Groups, Flexible Group Rankings & Game Nights**:
-  - [ ] Game groups (`groups`, `group_memberships`, `group_invitations`) with flat member permissions, display-name user search invites, async `/users/me/group_invitations` page (with refresh hint), pure RESTful acceptance (`POST /groups/:group_id/memberships`), and member removal/leave.
-  - [ ] Flexible, composable weighted `Groups::Ranker` summing member scores across boardgames compared by at least 1 group member while keeping `"Haven't played"` games visible (with member comparison / haven't-played context), extensible with weighted conditions later.
+  - [x] Game groups (`groups`, `group_memberships`, `group_invitations`) with flat member permissions, display-name user search invites, async `/users/me/group_invitations` page (with refresh hint), pure RESTful acceptance (`POST /groups/:group_id/memberships`), and member removal/leave (`DELETE /groups/:group_id/memberships/:user_id`).
+  - [x] Flexible, composable weighted `Groups::Ranker` summing member scores across boardgames compared by at least 1 group member while keeping `"Haven't played"` games visible (with member comparison / haven't-played context), extensible with weighted conditions later.
   - [ ] Game ownership (users mark which catalog games they own) + Group game-night sessions with play log and fair rotation recommender.
 - [ ] **Phase 4C**: Fly.io deployment (`Dockerfile`, `fly.toml`, production env/session hardening, release migration command).
 - [ ] **Phase 5 (Post-Public Release)**: Rankings filters powered by cached BGG `/xmlapi2/thing?stats=1` metadata (game category, player count, playing duration, difficulty/complexity weight).
