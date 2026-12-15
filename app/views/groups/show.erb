@@ -1,0 +1,85 @@
+<div class="page-header">
+  <div>
+    <h1><%= h(@group.name) %></h1>
+    <p class="subtitle">Combined preference score summed across group members.</p>
+  </div>
+  <div class="row-actions">
+    <a class="btn btn-small" href="/groups/<%= @group.id %>/invitations">Invite players</a>
+    <a class="btn btn-secondary btn-small" href="/groups">Back to groups</a>
+  </div>
+</div>
+
+<section>
+  <h2>Group Rankings</h2>
+  <% if @insufficient_games %>
+    <div class="card">
+      <p>Need at least 2 games in the catalog to build group rankings.</p>
+    </div>
+  <% elsif @ranked_games.empty? %>
+    <div class="card">
+      <p>No group members have compared any games yet.</p>
+      <p><a class="btn btn-secondary" href="/votes/new">Compare games</a></p>
+    </div>
+  <% else %>
+    <ol class="item-list">
+      <% @ranked_games.each_with_index do |entry, index| %>
+        <li class="item-row">
+          <div class="item-main">
+            <span class="rank-num"><%= index + 1 %></span>
+            <% if entry.boardgame.thumbnail_url %>
+              <img
+                class="game-thumb"
+                src="<%= h(entry.boardgame.thumbnail_url) %>"
+                alt="<%= h(entry.boardgame.name) %>"
+              >
+            <% end %>
+            <div>
+              <div class="item-name"><%= h(entry.boardgame.name) %></div>
+              <div class="item-meta">
+                <%= entry.compared_member_count %> of <%= @members.size %> members compared<% if entry.unplayed_member_count.positive? %> · <% if entry.unplayed_member_count == 1 %>1 hasn't played<% else %><%= entry.unplayed_member_count %> haven't played<% end %><% end %> ·
+                <a href="<%= h(entry.boardgame.bgg_url) %>" target="_blank" rel="noopener noreferrer">View on BGG</a>
+              </div>
+            </div>
+          </div>
+          <span class="badge">score: <%= entry.score %></span>
+        </li>
+      <% end %>
+    </ol>
+  <% end %>
+</section>
+
+<section class="section-spacer">
+  <h2>Members (<%= @members.size %>)</h2>
+  <ul class="item-list">
+    <% @members.each do |member| %>
+      <li class="item-row">
+        <div class="item-main">
+          <div class="item-name">
+            <%= h(member.display_name) %><% if member.id == current_user.id %> <span class="item-meta">(you)</span><% end %>
+          </div>
+        </div>
+        <% if member.id == current_user.id %>
+          <form
+            class="inline-form"
+            action="/groups/<%= @group.id %>/memberships/<%= member.id %>"
+            method="post"
+            data-confirm="Leave <%= h(@group.name) %>? If you are the last member, the group will be deleted."
+          >
+            <input type="hidden" name="_method" value="delete">
+            <button class="btn-secondary btn-danger btn-small" type="submit">Leave group</button>
+          </form>
+        <% else %>
+          <form
+            class="inline-form"
+            action="/groups/<%= @group.id %>/memberships/<%= member.id %>"
+            method="post"
+            data-confirm="Remove <%= h(member.display_name) %> from <%= h(@group.name) %>?"
+          >
+            <input type="hidden" name="_method" value="delete">
+            <button class="btn-secondary btn-danger btn-small" type="submit">Remove</button>
+          </form>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</section>

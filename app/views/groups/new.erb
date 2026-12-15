@@ -1,0 +1,28 @@
+<div class="page-header">
+  <div>
+    <h1>Create a Group</h1>
+    <p class="subtitle">Start a group for your boardgame nights and invite other players.</p>
+  </div>
+  <a class="btn btn-secondary btn-small" href="/groups">Back to groups</a>
+</div>
+
+<div class="card auth-card">
+  <% if @error %>
+    <p class="alert" role="alert"><%= h(@error) %></p>
+  <% end %>
+
+  <form class="form-stack" action="/groups" method="post">
+    <div class="field">
+      <label for="group-name">Group name</label>
+      <input
+        id="group-name"
+        name="name"
+        type="text"
+        value="<%= h(@name) %>"
+        placeholder="e.g. Friday Night Boardgames"
+        required
+      >
+    </div>
+    <button type="submit">Create group</button>
+  </form>
+</div>
