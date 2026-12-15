@@ -1,0 +1,70 @@
+<div class="page-header">
+  <div>
+    <h1>Invite to <%= h(@group.name) %></h1>
+    <p class="subtitle">Search registered players by display name. Invited players will see the invite when they visit or refresh their Group Invitations page.</p>
+  </div>
+  <a class="btn btn-secondary btn-small" href="/groups/<%= @group.id %>">Back to group</a>
+</div>
+
+<section class="card">
+  <form class="search-form" action="/groups/<%= @group.id %>/invitations" method="get">
+    <div class="field">
+      <label for="invite-query">Display name</label>
+      <input
+        id="invite-query"
+        name="query"
+        type="search"
+        value="<%= h(@query) %>"
+        placeholder="Search by display name..."
+        required
+      >
+    </div>
+    <button type="submit">Search</button>
+  </form>
+
+  <% unless @query.empty? %>
+    <% if @search_results.empty? %>
+      <p class="subtitle section-spacer">No matching players found.</p>
+    <% else %>
+      <ul class="item-list section-spacer">
+        <% @search_results.each do |user| %>
+          <li class="item-row">
+            <div class="item-main">
+              <div class="item-name"><%= h(user.display_name) %></div>
+            </div>
+            <form class="inline-form" action="/groups/<%= @group.id %>/invitations" method="post">
+              <input type="hidden" name="invitee_id" value="<%= user.id %>">
+              <button class="btn-small" type="submit">Invite</button>
+            </form>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  <% end %>
+</section>
+
+<section class="section-spacer">
+  <h2>Pending invitations</h2>
+  <% if @pending_invitations.empty? %>
+    <div class="card">
+      <p>No pending invitations for this group.</p>
+    </div>
+  <% else %>
+    <ul class="item-list">
+      <% @pending_invitations.each do |invitation| %>
+        <li class="item-row">
+          <div class="item-main">
+            <div>
+              <div class="item-name"><%= h(invitation.invitee_name) %></div>
+              <div class="item-meta">Invited by <%= h(invitation.inviter_name) %></div>
+            </div>
+          </div>
+          <form class="inline-form" action="/groups/<%= @group.id %>/invitations/<%= invitation.id %>" method="post">
+            <input type="hidden" name="_method" value="delete">
+            <button class="btn-secondary btn-small" type="submit">Cancel</button>
+          </form>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</section>
