@@ -17,6 +17,7 @@
         <a href="/votes/new"<%= ' aria-current="page"' if request.path_info == "/votes/new" %>>Compare</a>
         <a href="/votes"<%= ' aria-current="page"' if request.path_info == "/votes" || request.path_info.end_with?("/edit") %>>My Comparisons</a>
         <a href="/rankings"<%= ' aria-current="page"' if request.path_info == "/rankings" %>>My Rankings</a>
+        <a href="/groups"<%= ' aria-current="page"' if request.path_info.start_with?("/groups") || request.path_info.start_with?("/users/me/group_invitations") %>>Groups</a>
         <a href="/boardgames"<%= ' aria-current="page"' if request.path_info.start_with?("/boardgames") %>>Boardgames</a>
       </div>
       <div class="nav-user">

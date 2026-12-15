@@ -1,0 +1,118 @@
+# frozen_string_literal: true
+
+RSpec.describe BoardgamesVoting::Web do
+  include Rack::Test::Methods
+
+  include_context "with sample voting app"
+
+  let(:bob) do
+    app.authenticator.register(email: "bob@example.test", password: default_user_password, display_name: "Bob")
+  end
+
+  describe "GET /groups" do
+    before { sign_in }
+
+    it "lists the signed-in user's groups and pending incoming invitation count" do
+      app.groups_repo.create(name: "Friday Night", creator_id: default_user.id)
+      other_group = app.groups_repo.create(name: "Sunday Crew", creator_id: bob.id)
+      app.group_invitations_repo.invite(
+        group_id: other_group.id,
+        inviter_id: bob.id,
+        invitee_id: default_user.id
+      )
+
+      get "/groups"
+
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).to include("Game Groups")
+      expect(last_response.body).to include("Friday Night")
+      expect(last_response.body).not_to include("Sunday Crew")
+      expect(last_response.body).to include("Pending invitations (1)")
+    end
+
+    context "when signed out" do
+      before { sign_out }
+
+      it "redirects to /sessions/new" do
+        get "/groups"
+
+        expect(last_response).to be_redirect
+        expect(last_response.location).to end_with("/sessions/new")
+      end
+    end
+  end
+
+  describe "GET /groups/new and POST /groups" do
+    before { sign_in }
+
+    it "renders the group creation form" do
+      get "/groups/new"
+
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).to include("Create a Group")
+    end
+
+    it "creates a group, adds the creator, and redirects to the group page" do
+      post "/groups", name: "  Friday Night  "
+
+      group = app.groups_repo.for_user(default_user.id).first
+      expect(last_response).to be_redirect
+      expect(last_response.location).to end_with("/groups/#{group.id}")
+      expect(group.name).to eq("Friday Night")
+    end
+
+    it "returns 422 when the group name is blank" do
+      post "/groups", name: "   "
+
+      expect(last_response.status).to eq(422)
+      expect(last_response.body).to include("Group name cannot be blank.")
+    end
+  end
+
+  describe "GET /groups/:id" do
+    before { sign_in }
+
+    it "renders summed group rankings while keeping games marked unplayed by a member visible" do
+      brass = boardgames_repo.create(bgg_id: 224_517, name: "Brass: Birmingham")
+      group = app.groups_repo.create(name: "Friday Night", creator_id: default_user.id)
+      app.groups_repo.add_member(group_id: group.id, user_id: bob.id)
+
+      record_vote(wingspan, azul, outcome: :left)
+      record_vote(wingspan, brass, outcome: :left)
+      record_vote(azul, brass, outcome: :left, voter: bob)
+      app.users_unplayed_repo.mark(user_id: bob.id, boardgame_id: wingspan.id)
+
+      get "/groups/#{group.id}"
+
+      expect(last_response.status).to eq(200)
+      expect(last_response.body.index("Wingspan")).to be < last_response.body.index("Azul")
+      expect(last_response.body).to include("Friday Night", "1 of 2 members compared", "1 hasn't played")
+      expect(last_response.body).to include("score: 2", "Bob")
+    end
+
+    it "returns 404 when the signed-in user is not a member of the group" do
+      group = app.groups_repo.create(name: "Secret Crew", creator_id: bob.id)
+
+      get "/groups/#{group.id}"
+
+      expect(last_response.status).to eq(404)
+    end
+
+    it "returns 400 when the group ID is not a positive integer" do
+      get "/groups/not-an-id"
+
+      expect(last_response.status).to eq(400)
+    end
+
+    context "when signed out" do
+      before { sign_out }
+
+      it "redirects to /sessions/new" do
+        get "/groups/1"
+
+        expect(last_response).to be_redirect
+        expect(last_response.location).to end_with("/sessions/new")
+      end
+    end
+  end
+end

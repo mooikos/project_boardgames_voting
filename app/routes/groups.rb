@@ -76,12 +76,13 @@ module BoardgamesVoting
 
         def build_member_profile(member:, item_ids:)
           votes = settings.votes_repo.for_voter(member.id)
-          unplayed_boardgame_ids = settings.users_unplayed_repo.boardgame_ids_for_user(member.id)
-          engine = PairwiseVoting::Engine.new(item_ids:, votes:, excluded_item_ids: unplayed_boardgame_ids)
+          unplayed_game_ids = settings.users_unplayed_repo.boardgame_ids_for_user(member.id)
+          engine = PairwiseVoting::Engine.new(item_ids:, votes:, excluded_item_ids: unplayed_game_ids)
+          ratings_by_game_id = engine.rankings.to_h { |rating| [rating.item_id, rating] }
           BoardgamesVoting::Groups::MemberProfile.new(
             user_id: member.id,
-            ratings: engine.rankings,
-            unplayed_boardgame_ids:
+            ratings_by_game_id:,
+            unplayed_game_ids:
           )
         end
 
