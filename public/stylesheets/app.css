@@ -163,10 +163,11 @@ button[type="submit"] {
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
+  min-height: 2.5rem;
   font-family: inherit;
   font-size: 0.92rem;
   font-weight: 600;
-  padding: 0.55rem 1rem;
+  padding: 0.5rem 1rem;
   border-radius: var(--radius);
   border: 1px solid transparent;
   background: var(--accent);
@@ -192,8 +193,18 @@ button[type="submit"]:hover {
 }
 
 .btn-small {
-  padding: 0.35rem 0.7rem;
+  min-height: 2rem;
+  padding: 0.3rem 0.7rem;
   font-size: 0.84rem;
+}
+
+.btn-danger {
+  color: var(--alert-text);
+  border-color: var(--alert-border);
+}
+
+.btn-danger:hover {
+  background: var(--alert-bg);
 }
 
 .badge {
@@ -205,6 +216,11 @@ button[type="submit"]:hover {
   font-size: 0.8rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.badge-preferred {
+  background: var(--notice-bg);
+  color: var(--notice-text);
 }
 
 .alert,
@@ -371,11 +387,52 @@ button[type="submit"]:hover {
   gap: 1rem;
 }
 
-.search-bar {
+.search-bar,
+.filter-bar {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
   align-items: flex-end;
+}
+
+.filter-bar .field {
+  max-width: 24rem;
+}
+
+.filter-actions,
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.vote-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.vote-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.vote-winner {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.vote-connector {
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.vote-other {
+  color: var(--text);
 }
 
 .field {
@@ -418,7 +475,8 @@ input[type="email"],
 input[type="password"],
 select {
   width: 100%;
-  padding: 0.55rem 0.75rem;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.75rem;
   border-radius: var(--radius);
   border: 1px solid var(--border);
   background: var(--surface);

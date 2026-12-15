@@ -111,4 +111,18 @@ RSpec.describe "Votes UI" do
       expect(history_page.entries).to be_empty
     end
   end
+
+  it "deletes a comparison directly from /votes after confirmation" do
+    record_vote(wingspan, azul, outcome: :left)
+
+    with_browser(app) do |driver, base_url, wait|
+      history_page = visit_history_page(driver:, base_url:, wait:)
+      history_page.click_delete("Preferred #{wingspan.name} over #{azul.name}", accept: false)
+      expect(history_page.entries.size).to eq(1)
+
+      history_page.click_delete("Preferred #{wingspan.name} over #{azul.name}", accept: true)
+      wait.until { history_page.entries.empty? }
+      expect(history_page.entries).to be_empty
+    end
+  end
 end

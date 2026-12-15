@@ -7,7 +7,7 @@
 </div>
 
 <section class="card">
-  <form class="search-bar" action="/votes" method="get">
+  <form class="filter-bar" action="/votes" method="get">
     <div class="field">
       <label for="boardgame-filter">Filter by boardgame</label>
       <select id="boardgame-filter" name="boardgame_id">
@@ -19,10 +19,12 @@
         <% end %>
       </select>
     </div>
-    <button type="submit">Filter</button>
-    <% if @selected_boardgame_id %>
-      <a class="btn btn-secondary" href="/votes">Clear</a>
-    <% end %>
+    <div class="filter-actions">
+      <button type="submit">Filter</button>
+      <% if @selected_boardgame_id %>
+        <a class="btn btn-secondary" href="/votes">Clear</a>
+      <% end %>
+    </div>
   </form>
 </section>
 
@@ -39,11 +41,34 @@
     <ul class="item-list">
       <% @vote_entries.each do |entry| %>
         <li class="item-row">
-          <div>
-            <div class="item-name"><%= h(entry[:summary]) %></div>
+          <div class="vote-entry">
+            <div class="vote-summary">
+              <% if entry[:vote].outcome == :skip %>
+                <span class="badge">Skipped</span>
+                <span class="vote-other"><%= h(entry[:primary_name]) %></span>
+                <span class="vote-connector">vs</span>
+                <span class="vote-other"><%= h(entry[:secondary_name]) %></span>
+              <% else %>
+                <span class="badge badge-preferred">Preferred</span>
+                <strong class="vote-winner"><%= h(entry[:primary_name]) %></strong>
+                <span class="vote-connector">over</span>
+                <span class="vote-other"><%= h(entry[:secondary_name]) %></span>
+              <% end %>
+            </div>
             <div class="item-meta"><%= h(entry[:recorded_date]) %></div>
           </div>
-          <a class="btn btn-secondary btn-small" href="/votes/<%= entry[:vote].id %>/edit">Edit</a>
+          <div class="row-actions">
+            <a class="btn btn-secondary btn-small" href="/votes/<%= entry[:vote].id %>/edit">Edit</a>
+            <form
+              class="inline-form"
+              action="/votes/<%= entry[:vote].id %>"
+              method="post"
+              data-confirm="Delete this comparison? The pair will return to your matchups."
+            >
+              <input type="hidden" name="_method" value="delete">
+              <button class="btn-secondary btn-small btn-danger" type="submit">Delete</button>
+            </form>
+          </div>
         </li>
       <% end %>
     </ul>

@@ -161,11 +161,21 @@ module BoardgamesVoting
         def build_vote_entry(vote, by_id)
           left_game = by_id[vote.left_id]
           right_game = by_id[vote.right_id]
+          names = vote_pair_names(vote.outcome, left_game, right_game)
           {
             vote:,
-            summary: format_vote_summary(vote.outcome, left_game, right_game),
+            primary_name: names[:primary_name],
+            secondary_name: names[:secondary_name],
             recorded_date: vote.recorded_at.utc.strftime("%Y-%m-%d")
           }
+        end
+
+        def vote_pair_names(outcome, left_game, right_game)
+          if outcome == :right
+            { primary_name: right_game.name, secondary_name: left_game.name }
+          else
+            { primary_name: left_game.name, secondary_name: right_game.name }
+          end
         end
 
         def format_vote_summary(outcome, left_game, right_game)

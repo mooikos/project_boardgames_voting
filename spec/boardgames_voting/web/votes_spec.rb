@@ -13,10 +13,14 @@ RSpec.describe BoardgamesVoting::Web do
     app.authenticator.register(email: "other@example.test", password: default_user_password, display_name: "Other")
   end
 
+  def response_text
+    last_response.body.gsub(/<[^>]+>/, " ").gsub(/\s+/, " ")
+  end
+
   describe "GET /votes" do
     before { sign_in }
 
-    it "lists only the signed-in user's comparisons newest-first with Edit links" do
+    it "lists only the signed-in user's comparisons newest-first with Edit and Delete controls" do
       brass = boardgames_repo.create(bgg_id: 224_517, name: "Brass: Birmingham")
       record_vote_at(wingspan, azul, outcome: :left, recorded_at: Time.utc(2026, 1, 1, 10, 0, 0))
       record_vote_at(azul, brass, outcome: :skip, recorded_at: Time.utc(2026, 1, 2, 10, 0, 0))
@@ -25,11 +29,10 @@ RSpec.describe BoardgamesVoting::Web do
       get "/votes"
 
       expect(last_response.status).to eq(200)
-      expect(last_response.body).to include("Preferred #{wingspan.name} over #{azul.name}", "/edit")
-      expect(last_response.body).to include("Skipped #{azul.name} vs #{brass.name}")
-      expect(last_response.body).not_to include("Preferred #{brass.name} over #{wingspan.name}")
-      expect(last_response.body.index("Skipped #{azul.name}"))
-        .to be < last_response.body.index("Preferred #{wingspan.name}")
+      expect(response_text).to include("Preferred #{wingspan.name} over #{azul.name}", "Edit", "Delete")
+      expect(response_text).to include("Skipped #{azul.name} vs #{brass.name}")
+      expect(response_text).not_to include("Preferred #{brass.name} over #{wingspan.name}")
+      expect(response_text.index("Skipped #{azul.name}")).to be < response_text.index("Preferred #{wingspan.name}")
     end
 
     it "filters comparisons by boardgame_id" do
@@ -40,8 +43,8 @@ RSpec.describe BoardgamesVoting::Web do
       get "/votes", boardgame_id: brass.id
 
       expect(last_response.status).to eq(200)
-      expect(last_response.body).to include("Preferred #{brass.name} over #{azul.name}")
-      expect(last_response.body).not_to include("Preferred #{wingspan.name} over #{azul.name}")
+      expect(response_text).to include("Preferred #{brass.name} over #{azul.name}")
+      expect(response_text).not_to include("Preferred #{wingspan.name} over #{azul.name}")
     end
 
     it "paginates comparisons across pages" do
@@ -58,8 +61,8 @@ RSpec.describe BoardgamesVoting::Web do
       get "/votes", page: 2
 
       expect(last_response.status).to eq(200)
-      expect(last_response.body).to include("Page 2 of 2")
-      expect(last_response.body).to include("Preferred #{wingspan.name} over #{azul.name}")
+      expect(response_text).to include("Page 2 of 2")
+      expect(response_text).to include("Preferred #{wingspan.name} over #{azul.name}")
     end
 
     context "when signed out" do

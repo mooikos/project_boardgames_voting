@@ -9,7 +9,7 @@ module UiPages
     HEADING = "My Comparisons"
 
     def entries
-      driver.find_elements(css: "main ul li").map(&:text)
+      driver.find_elements(css: "main ul li").map { |item| normalized_text(item) }
     end
 
     def filter_by_boardgame(game_name)
@@ -25,10 +25,36 @@ module UiPages
       VotesEditPage.new(driver:, base_url:, wait:)
     end
 
+    def click_delete(entry_text, accept: true)
+      item = wait.until { find_entry(entry_text) }
+      item.find_element(css: 'button[type="submit"]').click
+      handle_confirm_alert(accept:)
+      self
+    end
+
     private
 
     def find_entry(entry_text)
-      driver.find_elements(css: "main ul li").find { |item| item.text.include?(entry_text) }
+      driver.find_elements(css: "main ul li").find { |item| normalized_text(item).include?(entry_text) }
+    end
+
+    def normalized_text(element)
+      element.text.gsub(/\s+/, " ").strip
+    end
+
+    def handle_confirm_alert(accept:)
+      alert = wait.until { active_alert }
+      if accept
+        alert.accept
+      else
+        alert.dismiss
+      end
+    end
+
+    def active_alert
+      driver.switch_to.alert
+    rescue Selenium::WebDriver::Error::NoSuchAlertError
+      nil
     end
   end
 end
