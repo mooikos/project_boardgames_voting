@@ -10,7 +10,7 @@
   <form class="filter-bar" action="/votes" method="get">
     <div class="field">
       <label for="boardgame-filter">Filter by boardgame</label>
-      <select id="boardgame-filter" name="boardgame_id">
+      <select id="boardgame-filter" name="boardgame_id" data-auto-submit>
         <option value="">All boardgames</option>
         <% @boardgames.each do |game| %>
           <option value="<%= game.id %>"<%= " selected" if game.id == @selected_boardgame_id %>>
@@ -19,12 +19,11 @@
         <% end %>
       </select>
     </div>
-    <div class="filter-actions">
-      <button type="submit">Filter</button>
-      <% if @selected_boardgame_id %>
+    <% if @selected_boardgame_id %>
+      <div class="filter-actions">
         <a class="btn btn-secondary" href="/votes">Clear</a>
-      <% end %>
-    </div>
+      </div>
+    <% end %>
   </form>
 </section>
 

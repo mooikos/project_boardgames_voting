@@ -15,7 +15,6 @@ module UiPages
     def filter_by_boardgame(game_name)
       select_element = wait.until { driver.find_element(id: "boardgame-filter") }
       Selenium::WebDriver::Support::Select.new(select_element).select_by(:text, game_name)
-      driver.find_element(css: 'form[action="/votes"] button[type="submit"]').click
       self
     end
 
