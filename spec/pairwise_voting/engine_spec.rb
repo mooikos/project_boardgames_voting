@@ -103,8 +103,8 @@ RSpec.describe PairwiseVoting::Engine do
     it "orders items by descending score with comparison counts while ignoring skips" do
       expected_rankings = [
         PairwiseVoting::Rating.new(item_id: "item_a", score: 2, comparisons: 2),
-        PairwiseVoting::Rating.new(item_id: "item_b", score: -1, comparisons: 1),
-        PairwiseVoting::Rating.new(item_id: "item_c", score: -1, comparisons: 1)
+        PairwiseVoting::Rating.new(item_id: "item_b", score: 0, comparisons: 1),
+        PairwiseVoting::Rating.new(item_id: "item_c", score: 0, comparisons: 1)
       ]
 
       expect(engine.rankings).to eq(expected_rankings)
@@ -116,7 +116,7 @@ RSpec.describe PairwiseVoting::Engine do
       it "omits excluded items and ignores votes involving them" do
         expected_rankings = [
           PairwiseVoting::Rating.new(item_id: "item_a", score: 1, comparisons: 1),
-          PairwiseVoting::Rating.new(item_id: "item_c", score: -1, comparisons: 1)
+          PairwiseVoting::Rating.new(item_id: "item_c", score: 0, comparisons: 1)
         ]
 
         expect(engine.rankings).to eq(expected_rankings)

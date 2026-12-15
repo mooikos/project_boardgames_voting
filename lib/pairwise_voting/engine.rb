@@ -69,9 +69,9 @@ module PairwiseVoting
     def score_changes_for(vote)
       case vote.outcome
       when :left
-        { vote.matchup.left_id => 1, vote.matchup.right_id => -1 }
+        { vote.matchup.left_id => 1, vote.matchup.right_id => 0 }
       when :right
-        { vote.matchup.right_id => 1, vote.matchup.left_id => -1 }
+        { vote.matchup.right_id => 1, vote.matchup.left_id => 0 }
       when :skip
         {}
       else
