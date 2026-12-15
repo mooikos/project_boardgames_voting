@@ -1,6 +1,6 @@
 # Project Decisions & Living Specification
 
-Last updated: 2026-12-14
+Last updated: 2026-12-15
 
 ## 1. Vision & Product Goals
 
@@ -37,14 +37,8 @@ Last updated: 2026-12-14
 - **Core Responsibilities (Phase 1)**:
   - `Matchup(left_id:, right_id:)` — pair shown to the voter.
   - `Vote(matchup:, outcome:)` — outcome recorded on a matchup (`:left` or `:right` today; designed to stay flexible for future non-preference outcomes like unknown/unplayed games while still enforcing at most **1 vote per pair**).
-  - `PairSelector` — outcome-agnostic pair tracker & O(N) combinatory selector (`initialize(item_ids:, compared_pairs:)`, `#mark_compared(first_id, second_id)`, `#select`), returning `nil` when all pairs are handled and raising `InsufficientItemsError` / `InvalidVoteError` / `DuplicateVoteError`.
-  - `Engine` — single entry-point facade (`initialize(item_ids:, votes:)`, `#next_matchup`, `#vote(matchup:, outcome:)`, `#rankings`), raising `UnknownOutcomeError` on unrecognized outcomes.
-- **Planned Expansions (Phases 2–3)**:
-  - Per-voter persistence scoped by `voter_id`.
-  - Flexible outcomes (skip, unknown/unplayed one or either game) while keeping 1 vote per pair.
-  - History inspection & edits (`GET /votes`, `GET /votes/:id/edit`, `PATCH /votes/:id`, `DELETE /votes/:id` — flip, change outcome, mark `"Now played"` to restore all pairs for that user & game, or remove + recalculate rankings).
-  - Smarter matchup selection built from simple, well-organized logical clauses prioritizing items the voter has **not yet voted on / compared** (least-compared items first) so every game gets ranked quickly.
-  - Pluggable scoring (e.g., Elo) if/when we want weighted ratings beyond simple `+1 / -1`.
+  - `PairSelector` — outcome-agnostic pair tracker & O(N) least-compared selector with composable clauses (`initialize(item_ids:, compared_pairs:, excluded_ids:)`, `#mark_compared(first_id, second_id)`, `#exclude(item_id)`, `#select`), returning `nil` when all pairs are handled and raising `InsufficientItemsError` / `InvalidVoteError` / `DuplicateVoteError`.
+  - `Engine` — single entry-point facade (`initialize(item_ids:, votes:, excluded_item_ids:)`, `#excluded_item_ids`, `#next_matchup`, `#vote(matchup:, outcome:)`, `#rankings` scoring `:left`/`:right` as `+1 / 0` with `comparisons += 1` and `:skip` as `0 / 0`), raising `UnknownOutcomeError` on unrecognized outcomes.
 
 ### Boardgames Domain & BGG Integration
 - **BGG is used strictly for game identity & entity data** (`bgg_id`, name, year published, player counts, playing time, image/thumbnail URLs, description).
@@ -71,13 +65,14 @@ Last updated: 2026-12-14
 - **Email + Password auth** (`bcrypt`, normalized unique emails, signed `HttpOnly` `SameSite=Lax` cookie session with ephemeral `SecureRandom.hex(64)` dev/test secret and mandatory `SESSION_SECRET` in production).
   - Public routes: `/up`, `/`, `GET /boardgames`, `/users/new`, `POST /users`, `/sessions/new`, `POST /sessions`, `DELETE /sessions`.
   - Protected routes (`app.before(...)` + `require_login!` / `require_login!(json: true)`): `GET /votes/new`, `POST /votes`, `GET /rankings`, `GET /boardgames/new`, `POST /boardgames`, and `GET /bgg/search` (`401` JSON).
-- **Styling & JS**: Minimal **Tabletop Warm** bespoke CSS (`public/stylesheets/app.css`, warm linen canvas, serif headings, terracotta accents) and tiny vanilla JS files (`boardgames_new.js`, `confirm_forms.js`).
+- **Styling & JS**: Minimal **Tabletop Warm** bespoke CSS (`public/stylesheets/app.css`, warm linen canvas, serif headings, terracotta accents) and tiny vanilla JS files (`auto_submit.js`, `boardgames_new.js`, `confirm_forms.js`, `preserve_scroll.js`).
 - **Comparison UX & Per-User Unplayed Games**:
   - Side-by-side cards on `/votes/new` with prefer (`outcome=left|right`), **Skip this pair** (`outcome=skip`, persisted per-user with `score +0, comparisons +0`), and **Haven't played** (`POST /users/me/unplayed`, backed by per-user `users_unplayed` table).
   - Clicking **Haven't played** always shows a confirmation prompt explaining consequences and atomically marks the game unplayed while deleting that user's prior votes involving that game.
-  - `GET /rankings` lists played games in ranked order and renders a separate **"Haven't played"** section below with a **"Now played"** button (`DELETE /users/me/unplayed/:boardgame_id`) that restores all pairs for that user & game.
-- **Vote History & Edits (No Quick Undo)**: Keep `/votes/new` focused without a Quick Undo bar. Users inspect and change their own past votes via RESTful `/votes` (`GET /votes` with top-X pagination & boardgame filter, `GET /votes/:id/edit`, `PATCH /votes/:id`, `DELETE /votes/:id`), recalculating `/rankings` automatically.
-- **Copy & Rankings**: Use preference/comparison language ("Which would you rather play?", "Preferred A over B", "N comparison(s)") and display the numeric score on `/rankings` (individual read-only projection today; **group rankings** projection planned for Phase 4B), while avoiding "wins/losses" and "win rate".
+  - `GET /rankings` hides uncompared games, links comparison counts directly to filtered `/votes?boardgame_id=...`, offers a `"Re-enable boardgames"` jump button, and renders a separate `"Haven't played"` section with a scroll-preserving **"Now played"** button (`DELETE /users/me/unplayed/:boardgame_id`) and a one-time restore notice.
+- **Vote History & Edits (No Quick Undo)**: Keep `/votes/new` focused without a Quick Undo bar. Users inspect and change their own past votes via RESTful `/votes` (`GET /votes` with top-20 pagination, auto-submitting boardgame filter, scannable outcome pills, Edit & quick confirmed Delete; `GET /votes/:id/edit`, `PATCH /votes/:id`, `DELETE /votes/:id`), recalculating `/rankings` automatically.
+- **Per-User BGG Search Rate Limiting**: `GET /bgg/search` enforces a thread-safe per-user sliding-window limit (`Bgg::RateLimiter`, 15 searches / 60s), returning `429` JSON + `Retry-After` without calling BGG.
+- **Copy & Rankings**: Use preference/comparison language ("Which would you rather play?", "Preferred A over B", "N comparison(s)") and display the numeric score on `/rankings` (individual read-only projection today; **group rankings** projection in Phase 4B), while avoiding "wins/losses" and "win rate".
 
 ## 3. Micro-Step Rebuild Roadmap
 
@@ -86,9 +81,13 @@ Last updated: 2026-12-14
 - [x] **Phase 2**: Docker PostgreSQL 19, thread-safe memoized Sequel pooling, 4 database-agnostic migrations + `docs/database-indexes.md`, `Boardgames`/`Users`/`Votes` repositories, `bcrypt` auth & route protection, RESTful `/boardgames`, `/votes`, `/users`, `/sessions` routes + `docs/domain-entities.md`, live BGG XML API2 client/parser + JS search flow + official "Powered by BGG" logo, and per-page/per-flow Selenium Chrome UI specs.
 - [x] **Phase 3**:
   - [x] Minimal **Tabletop Warm** CSS styling across all pages.
-  - [x] BGG search filters on `/boardgames/new` & `/bgg/search` (`exclude_expansions` default on + `min_year`/`max_year` range with frontend default `min_year=2000`).
-  - [x] Per-user `:skip` & `users_unplayed` (`/users/me/unplayed`, always-confirm deleting prior votes for that user & game, separate `"Haven't played"` / `"Now played"` section on `/rankings`).
-  - [x] Per-user comparison history & vote editing (`GET /votes` paginated + boardgame filter, `GET /votes/:id/edit`, `PATCH`/`DELETE /votes/:id`, composite index `votes (voter_id, recorded_at, id)`).
-  - [x] Simple, composable O(N) least-compared pair selection in `PairwiseVoting::PairSelector`.
-- [ ] **Phase 4B**: Group rankings projection + Game ownership (users mark which catalog games they own) + Group game-night sessions with a group play log and fair rotation recommender (ranked shortlist + reasons like "Loved by group" / "Not played in a while").
+  - [x] BGG search filters on `/boardgames/new` & `/bgg/search` (`exclude_expansions` default on + `min_year`/`max_year` range with frontend default `min_year=2000`) + per-user `Bgg::RateLimiter`.
+  - [x] Per-user `:skip` & `users_unplayed` (`/users/me/unplayed`, always-confirm deleting prior votes for that user & game, `/rankings` hiding uncompared games + jump button + scroll-preserving `"Now played"` + restore notice + filtered `/votes` links).
+  - [x] Per-user comparison history & vote editing (`GET /votes` paginated + auto-submit boardgame filter + quick Delete, `GET /votes/:id/edit`, `PATCH`/`DELETE /votes/:id`, composite index `votes (voter_id, recorded_at, id)`).
+  - [x] Simple, composable O(N) least-compared pair selection in `PairwiseVoting::PairSelector`, `+1 / 0` scoring, and `spec/ui/{page_objects,pages,flows}/`.
+- [ ] **Phase 4B — Game Groups, Flexible Group Rankings & Game Nights**:
+  - [ ] Game groups (`groups`, `group_memberships`, `group_invitations`) with flat member permissions, display-name user search invites, async `/users/me/group_invitations` page (with refresh hint), pure RESTful acceptance (`POST /groups/:group_id/memberships`), and member removal/leave.
+  - [ ] Flexible, composable weighted `Groups::Ranker` summing member scores across boardgames compared by at least 1 group member while keeping `"Haven't played"` games visible (with member comparison / haven't-played context), extensible with weighted conditions later.
+  - [ ] Game ownership (users mark which catalog games they own) + Group game-night sessions with play log and fair rotation recommender.
 - [ ] **Phase 4C**: Fly.io deployment (`Dockerfile`, `fly.toml`, production env/session hardening, release migration command).
+- [ ] **Phase 5 (Post-Public Release)**: Rankings filters powered by cached BGG `/xmlapi2/thing?stats=1` metadata (game category, player count, playing duration, difficulty/complexity weight).
