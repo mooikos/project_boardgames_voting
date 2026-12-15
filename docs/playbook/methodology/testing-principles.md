@@ -11,7 +11,7 @@ Language-agnostic guidelines for keeping unit, integration, and browser UI tests
 
 - **Assert what the user sees**: End-to-end browser tests should verify visible UI output, navigation, and interactions through Page Objects — never internal application objects in memory.
 - **Separate navigation, actions, and queries**: Prefer explicit multi-line steps (`page.visit`, then `page.action`, then `result = page.query`) over chaining navigation directly into assertions or queries.
-- **Mirror views 1-to-1**: Keep one focused UI test file per page/view so tests stay small and easy to locate.
+- **Separate page objects, single-page specs, and multi-page flows**: Keep Page Objects in their own folder (`page_objects/`), mirror each rendered route 1-to-1 with a focused single-page spec (`pages/`), and place end-to-end multi-page journeys in a dedicated folder (`flows/`). That keeps single-page checks small and decoupled while still verifying critical cross-page transitions cleanly.
 
 ## 3. Test Readability & Isolation
 
