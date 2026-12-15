@@ -1,0 +1,35 @@
+<div class="page-header">
+  <div>
+    <h1>Group Invitations</h1>
+    <p class="subtitle">Waiting for an invitation? Refresh this page to check for new invites.</p>
+  </div>
+  <a class="btn btn-secondary btn-small" href="/groups">Back to groups</a>
+</div>
+
+<% if @invitations.empty? %>
+  <div class="card">
+    <p>You have no pending group invitations.</p>
+  </div>
+<% else %>
+  <ul class="item-list">
+    <% @invitations.each do |invitation| %>
+      <li class="item-row">
+        <div class="item-main">
+          <div>
+            <div class="item-name"><%= h(invitation.group_name) %></div>
+            <div class="item-meta">Invited by <%= h(invitation.inviter_name) %></div>
+          </div>
+        </div>
+        <div class="item-actions">
+          <form class="inline-form" action="/groups/<%= invitation.group_id %>/memberships" method="post">
+            <button class="btn-small" type="submit">Accept</button>
+          </form>
+          <form class="inline-form" action="/users/me/group_invitations/<%= invitation.id %>" method="post">
+            <input type="hidden" name="_method" value="delete">
+            <button class="btn-secondary btn-small" type="submit">Decline</button>
+          </form>
+        </div>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

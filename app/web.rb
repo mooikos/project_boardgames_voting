@@ -8,6 +8,9 @@ require_relative "../lib/boardgames_voting/auth/authenticator"
 require_relative "../lib/boardgames_voting/bgg/client"
 require_relative "../lib/boardgames_voting/bgg/rate_limiter"
 require_relative "../lib/boardgames_voting/boardgames/repository"
+require_relative "../lib/boardgames_voting/group_invitations/repository"
+require_relative "../lib/boardgames_voting/groups/ranker"
+require_relative "../lib/boardgames_voting/groups/repository"
 require_relative "../lib/boardgames_voting/users/repository"
 require_relative "../lib/boardgames_voting/users_unplayed/repository"
 require_relative "../lib/boardgames_voting/votes/repository"
@@ -17,11 +20,60 @@ require_relative "routes/boardgames"
 require_relative "routes/rankings"
 require_relative "routes/sessions"
 require_relative "routes/users"
+require_relative "routes/users_group_invitations"
 require_relative "routes/users_unplayed"
 require_relative "routes/votes"
 
 module BoardgamesVoting
+  module WebDependencies
+    def db
+      @db ||= BoardgamesVoting::Database.connection
+    end
+
+    def boardgames_repo
+      @boardgames_repo ||= BoardgamesVoting::Boardgames::Repository.new(db)
+    end
+
+    def groups_repo
+      @groups_repo ||= BoardgamesVoting::Groups::Repository.new(db)
+    end
+
+    def group_invitations_repo
+      @group_invitations_repo ||= BoardgamesVoting::GroupInvitations::Repository.new(db)
+    end
+
+    def group_ranker
+      @group_ranker ||= BoardgamesVoting::Groups::Ranker.new
+    end
+
+    def bgg_client
+      @bgg_client ||= BoardgamesVoting::Bgg::Client.new
+    end
+
+    def bgg_rate_limiter
+      @bgg_rate_limiter ||= BoardgamesVoting::Bgg::RateLimiter.new
+    end
+
+    def users_repo
+      @users_repo ||= BoardgamesVoting::Users::Repository.new(db)
+    end
+
+    def users_unplayed_repo
+      @users_unplayed_repo ||= BoardgamesVoting::UsersUnplayed::Repository.new(db)
+    end
+
+    def votes_repo
+      @votes_repo ||= BoardgamesVoting::Votes::Repository.new(db)
+    end
+
+    def authenticator
+      @authenticator ||= BoardgamesVoting::Auth::Authenticator.new(users_repo:)
+    end
+  end
+
   class Web < Sinatra::Base
+    extend WebDependencies
+
     # Sinatra paths & defaults
     set :root, File.expand_path("..", __dir__)
     set :views, File.expand_path("views", __dir__)
@@ -43,49 +95,27 @@ module BoardgamesVoting
         same_site: :lax,
         secret: session_secret
 
-    def self.db
-      @db ||= BoardgamesVoting::Database.connection
-    end
-
-    def self.boardgames_repo
-      @boardgames_repo ||= BoardgamesVoting::Boardgames::Repository.new(db)
-    end
-
-    def self.bgg_client
-      @bgg_client ||= BoardgamesVoting::Bgg::Client.new
-    end
-
-    def self.bgg_rate_limiter
-      @bgg_rate_limiter ||= BoardgamesVoting::Bgg::RateLimiter.new
-    end
-
-    def self.users_repo
-      @users_repo ||= BoardgamesVoting::Users::Repository.new(db)
-    end
-
-    def self.users_unplayed_repo
-      @users_unplayed_repo ||= BoardgamesVoting::UsersUnplayed::Repository.new(db)
-    end
-
-    def self.votes_repo
-      @votes_repo ||= BoardgamesVoting::Votes::Repository.new(db)
-    end
-
-    def self.authenticator
-      @authenticator ||= BoardgamesVoting::Auth::Authenticator.new(users_repo:)
-    end
-
     register Routes::Bgg
     register Routes::Boardgames
     register Routes::Rankings
     register Routes::Sessions
     register Routes::Users
+    register Routes::UsersGroupInvitations
     register Routes::UsersUnplayed
     register Routes::Votes
 
     helpers do
       def h(text)
         Rack::Utils.escape_html(text.to_s)
+      end
+
+      def parse_positive_int(raw_value)
+        parsed = Integer(raw_value.to_s.strip, 10)
+        return parsed if parsed.positive?
+
+        nil
+      rescue ArgumentError
+        nil
       end
 
       def games_by_id(games)
