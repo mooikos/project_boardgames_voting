@@ -18,7 +18,7 @@ module BoardgamesVoting
           query = params[:query].to_s.strip
           return JSON.generate(results: []) if query.empty?
 
-          JSON.generate(results: serialize_bgg_hits(search_bgg_hits(query)))
+          execute_bgg_search(query)
         rescue ArgumentError => e
           render_bgg_search_error(400, e.message)
         rescue BoardgamesVoting::Bgg::Error => e
@@ -27,10 +27,17 @@ module BoardgamesVoting
 
         private
 
-        def search_bgg_hits(query)
+        def execute_bgg_search(query)
           year_range = parse_year_range
+          return render_rate_limited unless settings.bgg_rate_limiter.allow?(current_user.id)
+
           hits = settings.bgg_client.search(query:, exclude_expansions: exclude_expansions_param?)
-          filter_hits_by_year(hits, year_range)
+          JSON.generate(results: serialize_bgg_hits(filter_hits_by_year(hits, year_range)))
+        end
+
+        def render_rate_limited
+          headers["Retry-After"] = settings.bgg_rate_limiter.retry_after_seconds(current_user.id).to_s
+          render_bgg_search_error(429, "Too many searches right now. Please wait a moment and try again.")
         end
 
         def exclude_expansions_param?

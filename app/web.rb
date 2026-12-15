@@ -6,6 +6,7 @@ require "sinatra/base"
 require_relative "../config/database"
 require_relative "../lib/boardgames_voting/auth/authenticator"
 require_relative "../lib/boardgames_voting/bgg/client"
+require_relative "../lib/boardgames_voting/bgg/rate_limiter"
 require_relative "../lib/boardgames_voting/boardgames/repository"
 require_relative "../lib/boardgames_voting/users/repository"
 require_relative "../lib/boardgames_voting/users_unplayed/repository"
@@ -52,6 +53,10 @@ module BoardgamesVoting
 
     def self.bgg_client
       @bgg_client ||= BoardgamesVoting::Bgg::Client.new
+    end
+
+    def self.bgg_rate_limiter
+      @bgg_rate_limiter ||= BoardgamesVoting::Bgg::RateLimiter.new
     end
 
     def self.users_repo

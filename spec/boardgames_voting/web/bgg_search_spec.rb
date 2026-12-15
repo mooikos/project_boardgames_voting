@@ -149,5 +149,34 @@ RSpec.describe BoardgamesVoting::Web do
         expect(JSON.parse(last_response.body)).to eq("results" => [])
       end
     end
+
+    context "when a user exceeds the per-user search rate limit" do
+      before { app.set(:bgg_rate_limiter, BoardgamesVoting::Bgg::RateLimiter.new(max_requests: 1, window_seconds: 60)) }
+
+      it "returns 429 JSON with Retry-After without calling BGG" do
+        expect(bgg_client).to receive(:search).with(query: "Terra", exclude_expansions: true).once.and_return([])
+
+        get "/bgg/search", query: "Terra"
+        get "/bgg/search", query: "Terra"
+
+        expect(last_response.status).to eq(429)
+        expect(last_response.headers["Retry-After"].to_i).to be >= 1
+        expect(JSON.parse(last_response.body))
+          .to eq("error" => "Too many searches right now. Please wait a moment and try again.")
+      end
+
+      it "still allows a different signed-in user to search" do
+        other = app.authenticator.register(
+          email: "other@example.test", password: default_user_password, display_name: "Other"
+        )
+        expect(bgg_client).to receive(:search).with(query: "Terra", exclude_expansions: true).twice.and_return([])
+
+        get "/bgg/search", query: "Terra"
+        sign_in(other)
+        get "/bgg/search", query: "Terra"
+
+        expect(last_response.status).to eq(200)
+      end
+    end
   end
 end
