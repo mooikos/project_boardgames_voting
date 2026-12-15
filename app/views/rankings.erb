@@ -35,7 +35,7 @@
           <div>
             <div class="item-name"><%= h(entry[:game].name) %></div>
             <div class="item-meta">
-              <%= entry[:comparisons] %> comparison(s) ·
+              <a href="/votes?boardgame_id=<%= entry[:game].id %>"><%= entry[:comparisons] %> comparison(s)</a> ·
               <a href="<%= h(entry[:game].bgg_url) %>" target="_blank" rel="noopener noreferrer">View on BGG</a>
             </div>
           </div>

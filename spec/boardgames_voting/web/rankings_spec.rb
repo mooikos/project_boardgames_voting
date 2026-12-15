@@ -18,6 +18,7 @@ RSpec.describe BoardgamesVoting::Web do
 
       expect(last_response.status).to eq(200)
       expect(last_response.body).to include("score: 1", "1 comparison(s)")
+      expect(last_response.body).to include("href=\"/votes?boardgame_id=#{wingspan.id}\"")
       expect(last_response.body).not_to include(uncompared.name)
       expect(last_response.body.index(wingspan.name)).to be < last_response.body.index(azul.name)
     end
