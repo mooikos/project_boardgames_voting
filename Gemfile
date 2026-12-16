@@ -5,6 +5,7 @@ source "https://rubygems.org"
 # Web framework & server
 gem "puma", "~> 8.1"
 gem "rackup", "~> 2.2"
+gem "rake", "~> 13.2"
 gem "sinatra", "~> 4.1"
 
 # Database
@@ -19,7 +20,6 @@ gem "rexml", "~> 3.4"
 group :development, :test do
   gem "dotenv", "~> 3.1"
   gem "rack-test", "~> 2.2"
-  gem "rake", "~> 13.2"
   gem "rspec", "~> 3.13"
   gem "webmock", "~> 3.24", require: false
 
