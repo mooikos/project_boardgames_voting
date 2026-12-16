@@ -11,12 +11,16 @@ module BoardgamesVoting
       end
 
       module Helpers
+        INVALID_INVITE_MESSAGE = "A valid, unused invite code is required."
+
         def users_new_get
           erb :"users/new"
         end
 
         def users_post
-          user = settings.authenticator.register(**user_params)
+          user = register_user
+          return render_user_error(INVALID_INVITE_MESSAGE) unless user
+
           session[:user_id] = user.id
           redirect "/votes/new"
         rescue BoardgamesVoting::Auth::ValidationError, BoardgamesVoting::Auth::DuplicateEmailError => e
@@ -24,6 +28,26 @@ module BoardgamesVoting
         end
 
         private
+
+        def register_user
+          return settings.authenticator.register(**user_params) unless settings.require_signup_invite?
+
+          invite_code = params[:invite_code].to_s
+          return nil unless settings.signup_invite_codes_repo.available?(invite_code)
+
+          register_with_invite(invite_code)
+        end
+
+        def register_with_invite(invite_code)
+          registered_user = nil
+          settings.db.transaction do
+            user = settings.authenticator.register(**user_params)
+            raise Sequel::Rollback unless settings.signup_invite_codes_repo.claim?(code: invite_code, user_id: user.id)
+
+            registered_user = user
+          end
+          registered_user
+        end
 
         def user_params
           {
@@ -38,6 +62,7 @@ module BoardgamesVoting
           @error_message = message
           @email = params[:email].to_s
           @display_name = params[:display_name].to_s
+          @invite_code = params[:invite_code].to_s
           erb :"users/new"
         end
       end

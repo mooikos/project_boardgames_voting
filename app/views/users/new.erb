@@ -23,6 +23,22 @@
       <input id="password" name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required>
     </div>
 
+    <% if settings.require_signup_invite? %>
+      <div class="field">
+        <label for="invite-code">Invite code</label>
+        <input
+          id="invite-code"
+          name="invite_code"
+          type="text"
+          maxlength="32"
+          value="<%= h(@invite_code) %>"
+          placeholder="XXXX-XXXX-XXXX"
+          autocomplete="off"
+          required
+        >
+      </div>
+    <% end %>
+
     <button type="submit">Create account</button>
   </form>
 

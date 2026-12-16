@@ -12,6 +12,7 @@ require_relative "../lib/boardgames_voting/boardgames/repository"
 require_relative "../lib/boardgames_voting/group_invitations/repository"
 require_relative "../lib/boardgames_voting/groups/ranker"
 require_relative "../lib/boardgames_voting/groups/repository"
+require_relative "../lib/boardgames_voting/signup_invite_codes/repository"
 require_relative "../lib/boardgames_voting/users/repository"
 require_relative "../lib/boardgames_voting/users_unplayed/repository"
 require_relative "../lib/boardgames_voting/votes/repository"
@@ -60,6 +61,14 @@ module BoardgamesVoting
 
     def users_repo
       @users_repo ||= BoardgamesVoting::Users::Repository.new(db)
+    end
+
+    def signup_invite_codes_repo
+      @signup_invite_codes_repo ||= BoardgamesVoting::SignupInviteCodes::Repository.new(db)
+    end
+
+    def require_signup_invite?
+      ENV["REQUIRE_SIGNUP_INVITE"] == "true"
     end
 
     def users_unplayed_repo
