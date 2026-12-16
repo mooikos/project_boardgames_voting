@@ -1,0 +1,22 @@
+# Version control & local secrets
+.git
+.gitignore
+.env
+.env.*
+
+# Local development & container tooling
+docker-compose.yml
+.rubocop.yml
+.rspec
+.tool-versions
+
+# Tests & documentation (not needed in production container)
+spec/
+docs/
+AGENTS.md
+README.md
+
+# Temporary & OS files
+tmp/
+log/
+.DS_Store

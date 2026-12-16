@@ -9,6 +9,7 @@ module BoardgamesVoting
     DEFAULT_USER = "boardgames_voting_user"
     DEFAULT_PASSWORD = "boardgames_voting_password"
     DEFAULT_POOL_SIZE = 5
+    CONNECTION_VALIDATION_TIMEOUT = 30
     DROPPABLE_ENVS = %w[development test].freeze
     CONNECTION_MUTEX = Mutex.new
 
@@ -33,7 +34,10 @@ module BoardgamesVoting
 
     def self.connect(env: current_env)
       Sequel.default_timezone = :utc
-      Sequel.connect(connection_options(env:), max_connections: pool_size)
+      db = Sequel.connect(connection_options(env:), max_connections: pool_size)
+      db.extension(:connection_validator)
+      db.pool.connection_validation_timeout = CONNECTION_VALIDATION_TIMEOUT
+      db
     end
 
     def self.connection

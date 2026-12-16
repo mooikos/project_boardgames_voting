@@ -1,0 +1,46 @@
+# Fly.io deployment configuration for Boardgames Voting.
+# Customize `app` (must be globally unique on Fly.io) and `primary_region` before first deploy.
+app = "boardgames-voting"
+primary_region = "fra"
+
+[build]
+  dockerfile = "Dockerfile"
+
+# Run Sequel migrations automatically before switching traffic to the new release
+[deploy]
+  release_command = "bundle exec rake db:migrate"
+
+# Non-secret runtime defaults (secrets live in `fly secrets`)
+[env]
+  APP_ENV = "production"
+  RACK_ENV = "production"
+  PORT = "8080"
+  PUMA_THREADS = "5"
+  DB_POOL_SIZE = "5"
+  REQUIRE_SIGNUP_INVITE = "true"
+
+# Public HTTPS service with bounded request concurrency to shed overload at the edge
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 20
+    hard_limit = 25
+
+  [[http_service.checks]]
+    grace_period = "15s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/up"
+
+# Single small machine with fixed RAM (prevents unexpected scaling bills)
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
