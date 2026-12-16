@@ -15,6 +15,7 @@
           <img class="game-cover" src="<%= h(cover_url) %>" alt="<%= h(game.name) %>">
         <% end %>
         <form action="/votes" method="post">
+          <%= csrf_input %>
           <input type="hidden" name="left_id" value="<%= @left_game.id %>">
           <input type="hidden" name="right_id" value="<%= @right_game.id %>">
           <input type="hidden" name="outcome" value="<%= outcome %>">
@@ -25,6 +26,7 @@
           method="post"
           data-confirm="Mark <%= h(game.name) %> as not played? It will be hidden from future matchups and any existing comparisons with it will be removed. You can restore it anytime from My Rankings."
         >
+          <%= csrf_input %>
           <input type="hidden" name="boardgame_id" value="<%= game.id %>">
           <button class="btn-secondary btn-small" type="submit">Haven't played</button>
         </form>
@@ -37,6 +39,7 @@
 
   <div class="matchup-footer">
     <form class="inline-form" action="/votes" method="post">
+      <%= csrf_input %>
       <input type="hidden" name="left_id" value="<%= @left_game.id %>">
       <input type="hidden" name="right_id" value="<%= @right_game.id %>">
       <input type="hidden" name="outcome" value="skip">

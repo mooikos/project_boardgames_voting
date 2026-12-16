@@ -64,6 +64,7 @@
               method="post"
               data-confirm="Delete this comparison? The pair will return to your matchups."
             >
+              <%= csrf_input %>
               <input type="hidden" name="_method" value="delete">
               <button class="btn-secondary btn-small btn-danger" type="submit">Delete</button>
             </form>

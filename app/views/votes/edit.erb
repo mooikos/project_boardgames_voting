@@ -8,6 +8,7 @@
 
 <section class="card form-stack">
   <form class="form-stack" action="/votes/<%= @vote.id %>" method="post">
+    <%= csrf_input %>
     <input type="hidden" name="_method" value="patch">
 
     <fieldset class="choice-group">
@@ -39,6 +40,7 @@
     method="post"
     data-confirm="Delete this comparison? The pair will return to your matchups."
   >
+    <%= csrf_input %>
     <input type="hidden" name="_method" value="delete">
     <button class="btn-secondary btn-small" type="submit">Delete comparison</button>
   </form>
