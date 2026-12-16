@@ -12,12 +12,14 @@
   <% end %>
 
   <form class="form-stack" action="/groups" method="post">
+    <%= csrf_input %>
     <div class="field">
       <label for="group-name">Group name</label>
       <input
         id="group-name"
         name="name"
         type="text"
+        maxlength="100"
         value="<%= h(@name) %>"
         placeholder="e.g. Friday Night Boardgames"
         required

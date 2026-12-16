@@ -73,6 +73,7 @@
             method="post"
             data-preserve-scroll
           >
+            <%= csrf_input %>
             <input type="hidden" name="_method" value="delete">
             <button class="btn-secondary btn-small" type="submit">Now played</button>
           </form>

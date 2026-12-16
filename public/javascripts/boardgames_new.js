@@ -31,6 +31,15 @@
     addForm.method = "post";
     addForm.action = "/boardgames";
 
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    if (csrfMeta && csrfMeta.content) {
+      const csrfInput = document.createElement("input");
+      csrfInput.type = "hidden";
+      csrfInput.name = "authenticity_token";
+      csrfInput.value = csrfMeta.content;
+      addForm.appendChild(csrfInput);
+    }
+
     const hiddenInput = document.createElement("input");
     hiddenInput.type = "hidden";
     hiddenInput.name = "bgg_id";
