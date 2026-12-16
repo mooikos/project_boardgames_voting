@@ -64,4 +64,42 @@ RSpec.describe BoardgamesVoting::Web do
       expect(last_response.body).to include("An account with that email already exists.")
     end
   end
+
+  context "when REQUIRE_SIGNUP_INVITE is enabled" do
+    subject(:app) do
+      db = TEST_DB
+      Class.new(BoardgamesVoting::Web) do
+        set :environment, :test
+        set :raise_errors, true
+        set :show_exceptions, false
+        set :db, db
+
+        def self.require_signup_invite?
+          true
+        end
+      end
+    end
+
+    let(:invite_code) { app.signup_invite_codes_repo.generate(count: 1).first }
+
+    it "shows the invite code field on GET /users/new" do
+      get "/users/new"
+
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).to include('name="invite_code"')
+    end
+
+    it "consumes a valid single-use invite code and rejects reusing it" do
+      post("/users", email: "first@example.test", password: "secret-password", display_name: "First", invite_code:)
+
+      expect(last_response).to be_redirect
+      expect(app.signup_invite_codes_repo.available?(invite_code)).to be(false)
+
+      post("/users", email: "second@example.test", password: "secret-password", display_name: "Second", invite_code:)
+
+      expect(last_response.status).to eq(422)
+      expect(last_response.body).to include("A valid, unused invite code is required.")
+      expect(app.users_repo.find_credentials_by_email("second@example.test")).to be_nil
+    end
+  end
 end

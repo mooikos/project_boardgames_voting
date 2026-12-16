@@ -7,6 +7,7 @@ module BoardgamesVoting
   module Groups
     class Repository
       DEFAULT_LIMIT = 50
+      MAX_NAME_LENGTH = 100
       USER_COLUMNS = [
         Sequel[:users][:id],
         Sequel[:users][:email],
@@ -19,7 +20,10 @@ module BoardgamesVoting
 
       def create(name:, creator_id:)
         cleaned_name = name.to_s.strip
-        raise ArgumentError, "Group name cannot be blank" if cleaned_name.empty?
+        raise ArgumentError, "Group name cannot be blank." if cleaned_name.empty?
+        if cleaned_name.length > MAX_NAME_LENGTH
+          raise ArgumentError, "Group name must be at most #{MAX_NAME_LENGTH} characters."
+        end
 
         now = Time.now.utc
         group_id = insert_group_with_creator(name: cleaned_name, creator_id:, now:)

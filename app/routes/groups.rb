@@ -32,14 +32,12 @@ module BoardgamesVoting
 
         def groups_post
           @name = params[:name].to_s.strip
-          if @name.empty?
-            status 422
-            @error = "Group name cannot be blank."
-            return erb :"groups/new"
-          end
-
           group = settings.groups_repo.create(name: @name, creator_id: current_user.id)
           redirect "/groups/#{group.id}"
+        rescue ArgumentError => e
+          status 422
+          @error = e.message
+          erb :"groups/new"
         end
 
         def groups_show_get
