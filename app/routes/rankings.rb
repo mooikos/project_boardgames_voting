@@ -13,7 +13,7 @@ module BoardgamesVoting
       module Helpers
         def rankings_get
           @unplayed_notice = session.delete(:unplayed_notice)
-          assign_rankings(settings.boardgames_repo.all)
+          assign_rankings(settings.boardgames_repo.all_ids)
           erb :rankings
         rescue PairwiseVoting::InsufficientItemsError
           @insufficient_games = true
@@ -24,17 +24,22 @@ module BoardgamesVoting
 
         private
 
-        def assign_rankings(games)
-          engine = voting_engine(games.map(&:id))
-          by_id = games_by_id(games)
-          @ranked_games = build_ranked_entries(engine.rankings, by_id)
-          @unplayed_games = games.select { |game| engine.excluded_item_ids.include?(game.id) }
+        def assign_rankings(item_ids)
+          engine = voting_engine(item_ids)
+          compared_ratings = engine.rankings.select { |rating| rating.comparisons.positive? }
+          unplayed_ids = engine.excluded_item_ids.to_a
+          by_id = load_rankings_games(compared_ratings, unplayed_ids)
+          @ranked_games = build_ranked_entries(compared_ratings, by_id)
+          @unplayed_games = unplayed_ids.filter_map { |id| by_id[id] }.sort_by(&:name)
+        end
+
+        def load_rankings_games(compared_ratings, unplayed_ids)
+          ids = compared_ratings.map(&:item_id) + unplayed_ids
+          games_by_id(settings.boardgames_repo.find_by_ids(ids))
         end
 
         def build_ranked_entries(ratings, by_id)
-          ratings
-            .select { |rating| rating.comparisons.positive? }
-            .map { |rating| { game: by_id[rating.item_id], score: rating.score, comparisons: rating.comparisons } }
+          ratings.map { |rating| { game: by_id[rating.item_id], score: rating.score, comparisons: rating.comparisons } }
         end
       end
     end

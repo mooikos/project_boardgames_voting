@@ -55,21 +55,28 @@ module BoardgamesVoting
 
         def assign_group_show_data
           @members = settings.groups_repo.members(@group.id)
-          boardgames = settings.boardgames_repo.all
-          if boardgames.size < 2
+          item_ids = settings.boardgames_repo.all_ids
+          if item_ids.size < 2
             @insufficient_games = true
             @ranked_games = []
             return
           end
 
           @insufficient_games = false
-          @ranked_games = rank_group_boardgames(boardgames:, members: @members)
+          @ranked_games = rank_group_boardgames(item_ids:, members: @members)
         end
 
-        def rank_group_boardgames(boardgames:, members:)
-          item_ids = boardgames.map(&:id)
+        def rank_group_boardgames(item_ids:, members:)
           member_profiles = members.map { |member| build_member_profile(member:, item_ids:) }
+          compared_ids = compared_game_ids(member_profiles)
+          boardgames = settings.boardgames_repo.find_by_ids(compared_ids)
           settings.group_ranker.rank(boardgames:, member_profiles:)
+        end
+
+        def compared_game_ids(member_profiles)
+          member_profiles.flat_map do |profile|
+            profile.ratings_by_game_id.filter_map { |id, rating| id if rating.comparisons.positive? }
+          end.uniq
         end
 
         def build_member_profile(member:, item_ids:)

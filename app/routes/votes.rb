@@ -33,16 +33,15 @@ module BoardgamesVoting
         OUTCOMES = { "left" => :left, "right" => :right, "skip" => :skip }.freeze
 
         def votes_get
-          @boardgames = settings.boardgames_repo.all
           @selected_boardgame_id = parse_optional_positive_int(params[:boardgame_id])
-          assign_votes_page(games_by_id(@boardgames))
+          @boardgames = load_filter_boardgames(@selected_boardgame_id)
+          assign_votes_page
           erb :"votes/index"
         end
 
         def votes_new_get
-          games = settings.boardgames_repo.all
-          matchup = voting_engine(games.map(&:id)).next_matchup
-          assign_matchup_games(games, matchup) if matchup
+          matchup = voting_engine(settings.boardgames_repo.all_ids).next_matchup
+          assign_matchup_games(matchup) if matchup
 
           erb :"votes/new"
         rescue PairwiseVoting::InsufficientItemsError
@@ -108,8 +107,8 @@ module BoardgamesVoting
           PairwiseVoting::Matchup.new(left_id:, right_id:)
         end
 
-        def assign_matchup_games(games, matchup)
-          by_id = games_by_id(games)
+        def assign_matchup_games(matchup)
+          by_id = games_by_id(settings.boardgames_repo.find_by_ids([matchup.left_id, matchup.right_id]))
           @left_game = by_id[matchup.left_id]
           @right_game = by_id[matchup.right_id]
         end
@@ -138,24 +137,36 @@ module BoardgamesVoting
 
         private
 
-        def assign_votes_page(by_id)
+        def load_filter_boardgames(selected_boardgame_id)
+          ids = settings.votes_repo.compared_boardgame_ids_for_voter(current_user.id)
+          ids << selected_boardgame_id if selected_boardgame_id
+          settings.boardgames_repo.find_by_ids(ids)
+        end
+
+        def assign_votes_page
           total_count = settings.votes_repo.count_for_voter(
             voter_id: current_user.id,
             boardgame_id: @selected_boardgame_id
           )
           @total_pages = [(total_count.to_f / PAGE_SIZE).ceil, 1].max
           @page = clamp_page(parse_optional_positive_int(params[:page]) || 1, @total_pages)
-          @vote_entries = fetch_vote_entries(by_id)
+          @vote_entries = fetch_vote_entries
         end
 
-        def fetch_vote_entries(by_id)
+        def fetch_vote_entries
           recorded_votes = settings.votes_repo.list_for_voter(
             voter_id: current_user.id,
             boardgame_id: @selected_boardgame_id,
             limit: PAGE_SIZE,
             offset: (@page - 1) * PAGE_SIZE
           )
+          by_id = load_games_for_votes(recorded_votes)
           recorded_votes.map { |vote| build_vote_entry(vote, by_id) }
+        end
+
+        def load_games_for_votes(recorded_votes)
+          game_ids = recorded_votes.flat_map { |vote| [vote.left_id, vote.right_id] }
+          games_by_id(settings.boardgames_repo.find_by_ids(game_ids))
         end
 
         def build_vote_entry(vote, by_id)
