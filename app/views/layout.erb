@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="<%= h(csrf_token) %>">
   <title>Boardgames Voting</title>
   <link rel="stylesheet" href="/stylesheets/app.css">
   <script src="/javascripts/auto_submit.js" defer></script>
@@ -24,6 +25,7 @@
         <% if current_user %>
           <span>Signed in as <%= h(current_user.display_name) %></span>
           <form class="inline-form" action="/sessions" method="post">
+            <%= csrf_input %>
             <input type="hidden" name="_method" value="delete">
             <button class="btn-secondary btn-small" type="submit">Log out</button>
           </form>
