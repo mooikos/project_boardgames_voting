@@ -37,6 +37,17 @@ RSpec.describe BoardgamesVoting::Boardgames::Repository do
     end
   end
 
+  describe "#find_by_ids and #count" do
+    it "returns matching boardgames ordered by name, handles empty input, and counts all games" do
+      wingspan = repository.create(bgg_id: wingspan_bgg_id, name: "Wingspan")
+      azul = repository.create(bgg_id: azul_bgg_id, name: "Azul")
+
+      expect(repository.find_by_ids([wingspan.id, azul.id, wingspan.id])).to eq([azul, wingspan])
+      expect(repository.find_by_ids([])).to eq([])
+      expect(repository.count).to eq(2)
+    end
+  end
+
   describe "#find_by_bgg_id" do
     it "returns the matching boardgame by bgg_id" do
       created = repository.create(bgg_id: wingspan_bgg_id, name: "Wingspan")

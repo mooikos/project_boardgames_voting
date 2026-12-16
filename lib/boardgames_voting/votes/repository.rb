@@ -38,6 +38,10 @@ module BoardgamesVoting
         voter_dataset(voter_id:, boardgame_id:).count
       end
 
+      def compared_boardgame_ids_for_voter(voter_id)
+        votes.where(voter_id:).select_map(%i[left_id right_id]).flatten.uniq
+      end
+
       def find_for_voter(id:, voter_id:)
         row = votes.where(id:, voter_id:).first
         return nil unless row

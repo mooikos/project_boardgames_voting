@@ -26,6 +26,17 @@ module BoardgamesVoting
         hydrate(row)
       end
 
+      def find_by_ids(ids)
+        unique_ids = Array(ids).uniq
+        return [] if unique_ids.empty?
+
+        @db[:boardgames].where(id: unique_ids).order(:name).map { |row| hydrate(row) }
+      end
+
+      def count
+        @db[:boardgames].count
+      end
+
       def find_by_bgg_id(bgg_id)
         row = @db[:boardgames].where(bgg_id:).first
         return nil unless row
