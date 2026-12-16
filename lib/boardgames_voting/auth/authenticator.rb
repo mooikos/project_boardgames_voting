@@ -8,6 +8,9 @@ module BoardgamesVoting
   module Auth
     class Authenticator
       MIN_PASSWORD_LENGTH = 8
+      MAX_PASSWORD_BYTES = 72
+      MAX_DISPLAY_NAME_LENGTH = 80
+      MAX_EMAIL_LENGTH = 254
       EMAIL_PATTERN = /\A[^@\s]+@[^@\s]+\.[^@\s]+\z/
 
       def initialize(users_repo:, bcrypt_cost: default_bcrypt_cost)
@@ -54,12 +57,32 @@ module BoardgamesVoting
       end
 
       def validate_registration!(email:, password:, display_name:)
+        validate_display_name!(display_name)
+        validate_email!(email)
+        validate_password!(password)
+      end
+
+      def validate_display_name!(display_name)
         raise ValidationError, "Display name is required." if display_name.empty?
-        raise ValidationError, "Please enter a valid email address." unless EMAIL_PATTERN.match?(email)
+        return unless display_name.length > MAX_DISPLAY_NAME_LENGTH
 
-        return unless password.length < MIN_PASSWORD_LENGTH
+        raise ValidationError, "Display name must be at most #{MAX_DISPLAY_NAME_LENGTH} characters."
+      end
 
-        raise ValidationError, "Password must be at least #{MIN_PASSWORD_LENGTH} characters."
+      def validate_email!(email)
+        return if email.length <= MAX_EMAIL_LENGTH && EMAIL_PATTERN.match?(email)
+
+        raise ValidationError, "Please enter a valid email address."
+      end
+
+      def validate_password!(password)
+        if password.length < MIN_PASSWORD_LENGTH
+          raise ValidationError, "Password must be at least #{MIN_PASSWORD_LENGTH} characters."
+        end
+
+        return unless password.bytesize > MAX_PASSWORD_BYTES
+
+        raise ValidationError, "Password must be at most #{MAX_PASSWORD_BYTES} bytes."
       end
 
       def valid_password?(password_digest, password)

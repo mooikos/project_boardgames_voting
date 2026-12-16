@@ -1,0 +1,35 @@
+# frozen_string_literal: true
+
+RSpec.describe BoardgamesVoting::Web do
+  include Rack::Test::Methods
+
+  include_context "with sample voting app"
+
+  describe "security headers" do
+    it "sets restrictive security headers and CSP on responses" do
+      get "/boardgames"
+
+      expect(last_response.status).to eq(200)
+      expect(last_response.headers["x-content-type-options"]).to eq("nosniff")
+      expect(last_response.headers["x-frame-options"]).to eq("DENY")
+      expect(last_response.headers["referrer-policy"]).to eq("strict-origin-when-cross-origin")
+      expect(last_response.headers["content-security-policy"]).to include(
+        "default-src 'self'",
+        "img-src 'self' https://cf.geekdo-images.com data:",
+        "frame-ancestors 'none'"
+      )
+    end
+  end
+
+  describe "input length limits" do
+    it "rejects overly long display names and passwords exceeding bcrypt's 72-byte cap" do
+      post "/users", email: "long@example.test", password: "a" * 73, display_name: "Alice"
+      expect(last_response.status).to eq(422)
+      expect(last_response.body).to include("at most 72 bytes")
+
+      post "/users", email: "long@example.test", password: default_user_password, display_name: "A" * 81
+      expect(last_response.status).to eq(422)
+      expect(last_response.body).to include("at most 80 characters")
+    end
+  end
+end

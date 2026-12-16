@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "rack/protection"
 require "rack/session"
 require "securerandom"
 require "sinatra/base"
@@ -74,6 +75,60 @@ module BoardgamesVoting
     end
   end
 
+  module WebHelpers
+    SECURITY_HEADERS = {
+      "x-content-type-options" => "nosniff",
+      "x-frame-options" => "DENY",
+      "referrer-policy" => "strict-origin-when-cross-origin",
+      "content-security-policy" => [
+        "default-src 'self'",
+        "img-src 'self' https://cf.geekdo-images.com data:",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "frame-ancestors 'none'",
+        "form-action 'self'"
+      ].join("; ")
+    }.freeze
+
+    def h(text)
+      Rack::Utils.escape_html(text.to_s)
+    end
+
+    def csrf_token
+      Rack::Protection::AuthenticityToken.token(session)
+    end
+
+    def csrf_input
+      %(<input type="hidden" name="authenticity_token" value="#{h(csrf_token)}">)
+    end
+
+    def parse_positive_int(raw_value)
+      parsed = Integer(raw_value.to_s.strip, 10)
+      return parsed if parsed.positive?
+
+      nil
+    rescue ArgumentError
+      nil
+    end
+
+    def games_by_id(games)
+      games.to_h { |game| [game.id, game] }
+    end
+
+    def voting_engine(item_ids)
+      user_votes = settings.votes_repo.for_voter(current_user.id)
+      excluded_item_ids = settings.users_unplayed_repo.boardgame_ids_for_user(current_user.id)
+      PairwiseVoting::Engine.new(item_ids:, votes: user_votes, excluded_item_ids:)
+    end
+
+    def render_error(status_code:, title:, message:)
+      status status_code
+      @error_title = title
+      @error_message = message
+      erb :error
+    end
+  end
+
   class Web < Sinatra::Base
     extend WebDependencies
 
@@ -96,6 +151,7 @@ module BoardgamesVoting
         key: "boardgames_voting.session",
         httponly: true,
         same_site: :lax,
+        secure: production?,
         secret: session_secret
 
     register Routes::Bgg
@@ -110,36 +166,10 @@ module BoardgamesVoting
     register Routes::UsersUnplayed
     register Routes::Votes
 
-    helpers do
-      def h(text)
-        Rack::Utils.escape_html(text.to_s)
-      end
+    helpers WebHelpers
 
-      def parse_positive_int(raw_value)
-        parsed = Integer(raw_value.to_s.strip, 10)
-        return parsed if parsed.positive?
-
-        nil
-      rescue ArgumentError
-        nil
-      end
-
-      def games_by_id(games)
-        games.to_h { |game| [game.id, game] }
-      end
-
-      def voting_engine(item_ids)
-        user_votes = settings.votes_repo.for_voter(current_user.id)
-        excluded_item_ids = settings.users_unplayed_repo.boardgame_ids_for_user(current_user.id)
-        PairwiseVoting::Engine.new(item_ids:, votes: user_votes, excluded_item_ids:)
-      end
-
-      def render_error(status_code:, title:, message:)
-        status status_code
-        @error_title = title
-        @error_message = message
-        erb :error
-      end
+    after do
+      WebHelpers::SECURITY_HEADERS.each { |key, value| headers[key] ||= value }
     end
 
     get "/up" do
