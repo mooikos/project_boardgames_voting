@@ -32,4 +32,16 @@ RSpec.describe BoardgamesVoting::Web do
       expect(last_response.body).to include("at most 80 characters")
     end
   end
+
+  describe "CSRF protection" do
+    it "rejects state-changing requests missing a valid authenticity token with 403" do
+      sign_in
+      header "X-CSRF-Token", nil
+
+      post "/groups", name: "CSRF Test"
+
+      expect(last_response.status).to eq(403)
+      expect(app.groups_repo.for_user(default_user.id)).to be_empty
+    end
+  end
 end

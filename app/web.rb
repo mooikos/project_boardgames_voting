@@ -153,6 +153,7 @@ module BoardgamesVoting
         same_site: :lax,
         secure: production?,
         secret: session_secret
+    use Rack::Protection::AuthenticityToken
 
     register Routes::Bgg
     register Routes::Boardgames

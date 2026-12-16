@@ -56,7 +56,7 @@ RSpec.describe BoardgamesVoting::Web do
 
   describe "DELETE /sessions" do
     it "clears the session and redirects to /sessions/new" do
-      post "/sessions", { _method: "delete" }, { "rack.session" => { user_id: user.id } }
+      post "/sessions", { _method: "delete" }, { "rack.session" => csrf_session(user_id: user.id) }
 
       expect(last_response).to be_redirect
       expect(last_response.location).to end_with("/sessions/new")

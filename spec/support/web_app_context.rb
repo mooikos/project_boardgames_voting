@@ -1,5 +1,26 @@
 # frozen_string_literal: true
 
+# Supplies a valid Rack::Protection::AuthenticityToken header & session key for Rack::Test specs.
+module RackCsrfHelper
+  def test_csrf_secret
+    @test_csrf_secret ||= Rack::Protection::AuthenticityToken.random_token
+  end
+
+  def csrf_session(extra = {})
+    { csrf: test_csrf_secret }.merge(extra)
+  end
+
+  def apply_test_csrf
+    env "rack.session", csrf_session
+    header "X-CSRF-Token", Rack::Protection::AuthenticityToken.token(csrf_session)
+  end
+end
+
+RSpec.configure do |config|
+  config.include RackCsrfHelper
+  config.before { apply_test_csrf if respond_to?(:header) }
+end
+
 RSpec.shared_context "with sample voting app" do
   subject(:app) do
     db = TEST_DB
@@ -38,11 +59,11 @@ RSpec.shared_context "with sample voting app" do
   end
 
   def sign_in(user = default_user)
-    env "rack.session", { user_id: user.id }
+    env "rack.session", csrf_session(user_id: user.id)
   end
 
   def sign_out
-    env "rack.session", {}
+    env "rack.session", csrf_session
   end
 
   def build_vote(left, right, outcome:)
