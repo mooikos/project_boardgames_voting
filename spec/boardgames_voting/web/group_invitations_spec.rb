@@ -27,9 +27,9 @@ RSpec.describe BoardgamesVoting::Web do
       get "/groups/#{group.id}/invitations", query: "bob"
 
       expect(last_response.status).to eq(200)
-      expect(last_response.body).to include("Invite to Friday Night")
-      expect(last_response.body).to include(bobby.display_name)
+      expect(last_response.body).to include("Invite to Friday Night", bobby.display_name)
       expect(last_response.body).to include("Invited by #{default_user.display_name}")
+      expect(last_response.body).to include("Recent invitation activity", "#{default_user.display_name} invited Bob")
       expect(last_response.body).not_to include(%(value="#{bob.id}"))
     end
 

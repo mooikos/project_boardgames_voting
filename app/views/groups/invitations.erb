@@ -43,7 +43,7 @@
   <% end %>
 </section>
 
-<section class="section-spacer">
+<section id="pending-invitations" class="section-spacer">
   <h2>Pending invitations</h2>
   <% if @pending_invitations.empty? %>
     <div class="card">
@@ -68,3 +68,29 @@
     </ul>
   <% end %>
 </section>
+
+<% if @recent_events.any? %>
+  <section id="invitation-history" class="section-spacer">
+    <h2>Recent invitation activity</h2>
+    <ul class="item-list">
+      <% @recent_events.each do |event| %>
+        <li class="item-row">
+          <div class="item-main">
+            <div class="item-meta">
+              <% if event.action == "invited" %>
+                <%= h(event.actor_name) %> invited <%= h(event.invitee_name) %>
+              <% elsif event.action == "accepted" %>
+                <%= h(event.invitee_name) %> accepted the invitation
+              <% elsif event.action == "declined" %>
+                <%= h(event.invitee_name) %> declined the invitation
+              <% else %>
+                <%= h(event.actor_name) %> canceled <%= h(event.invitee_name) %>'s invitation
+              <% end %>
+            </div>
+          </div>
+          <span class="badge"><%= h(event.occurred_at.utc.strftime("%Y-%m-%d %H:%M UTC")) %></span>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>

@@ -38,11 +38,11 @@ module UiPages
     end
 
     def pending_entries
-      driver.find_elements(css: "main section.section-spacer ul.item-list li").map { |el| el.text.strip }
+      driver.find_elements(css: "#pending-invitations ul.item-list li").map { |el| el.text.strip }
     end
 
     def cancel_invitation(display_name)
-      row = find_row("main section.section-spacer ul.item-list li", display_name)
+      row = find_row("#pending-invitations ul.item-list li", display_name)
       row.find_element(css: 'button[type="submit"]').click
       wait_for_reload(row)
     end
