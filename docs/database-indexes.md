@@ -63,3 +63,10 @@ Living documentation of every index in **Boardgames Voting** and the concrete qu
 | --- | --- | --- | --- |
 | Primary key | `id` | `008_create_group_invitation_events.rb` | Row identity |
 | Composite index | `(group_id, occurred_at, id)` | `008_create_group_invitation_events.rb` | Backs newest-first bounded invitation activity history per group (`WHERE group_id = ? ORDER BY occurred_at DESC, id DESC LIMIT ?`) |
+
+## `signup_invite_codes`
+
+| Index / Constraint | Columns | Source Migration | Query / Purpose |
+| --- | --- | --- | --- |
+| Primary key | `id` | `009_create_signup_invite_codes.rb` | Row identity |
+| Unique constraint | `code_digest` | `009_create_signup_invite_codes.rb` | Enforces unique SHA-256 invite code digests and backs atomic single-use lookup & claim (`WHERE code_digest = ? AND used_by_user_id IS NULL`) on `POST /users` |
