@@ -22,6 +22,26 @@ RSpec.describe BoardgamesVoting::Web do
       expect(last_response.body).to include(wingspan.bgg_url)
       expect(last_response.body).to include(azul.bgg_url)
     end
+
+    it "paginates beyond 50 games while keeping voting, history, and rankings working for late-alphabet games" do
+      now = Time.now.utc
+      TEST_DB[:boardgames].multi_insert(
+        (1..50).map { |i| { bgg_id: 900_000 + i, name: format("Game %02d", i), created_at: now, updated_at: now } }
+      )
+      zeta = boardgames_repo.create(bgg_id: 999_999, name: "Zeta Game")
+      group = app.groups_repo.create(name: "Big Catalog Crew", creator_id: default_user.id)
+      record_vote(zeta, azul, outcome: :left)
+      sign_in
+
+      get "/boardgames", page: 2
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).to include("Zeta Game", "Page 2 of 2")
+
+      %W[/votes/new /votes /rankings /groups/#{group.id}].each do |path|
+        get path
+        expect(last_response.status).to eq(200)
+      end
+    end
   end
 
   describe "GET /boardgames/new" do

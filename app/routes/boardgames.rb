@@ -15,8 +15,10 @@ module BoardgamesVoting
       end
 
       module Helpers
+        PAGE_SIZE = BoardgamesVoting::Boardgames::Repository::DEFAULT_LIMIT
+
         def boardgames_get
-          @games = settings.boardgames_repo.all
+          assign_boardgames_page
           erb :"boardgames/index"
         end
 
@@ -62,6 +64,19 @@ module BoardgamesVoting
             thumbnail_url: details.thumbnail_url,
             image_url: details.image_url
           )
+        end
+
+        def assign_boardgames_page
+          @total_count = settings.boardgames_repo.count
+          @total_pages = [(@total_count.to_f / PAGE_SIZE).ceil, 1].max
+          @page = clamp_catalog_page(parse_positive_int(params[:page]) || 1, @total_pages)
+          @games = settings.boardgames_repo.all(limit: PAGE_SIZE, offset: (@page - 1) * PAGE_SIZE)
+        end
+
+        def clamp_catalog_page(requested_page, total_pages)
+          return total_pages if requested_page > total_pages
+
+          requested_page
         end
       end
     end
