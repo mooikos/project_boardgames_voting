@@ -33,6 +33,7 @@
               <div class="item-name"><%= h(user.display_name) %></div>
             </div>
             <form class="inline-form" action="/groups/<%= @group.id %>/invitations" method="post">
+              <%= csrf_input %>
               <input type="hidden" name="invitee_id" value="<%= user.id %>">
               <button class="btn-small" type="submit">Invite</button>
             </form>
@@ -60,6 +61,7 @@
             </div>
           </div>
           <form class="inline-form" action="/groups/<%= @group.id %>/invitations/<%= invitation.id %>" method="post">
+            <%= csrf_input %>
             <input type="hidden" name="_method" value="delete">
             <button class="btn-secondary btn-small" type="submit">Cancel</button>
           </form>

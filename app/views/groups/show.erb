@@ -65,6 +65,7 @@
             method="post"
             data-confirm="Leave <%= h(@group.name) %>? If you are the last member, the group will be deleted."
           >
+            <%= csrf_input %>
             <input type="hidden" name="_method" value="delete">
             <button class="btn-secondary btn-danger btn-small" type="submit">Leave group</button>
           </form>
@@ -75,6 +76,7 @@
             method="post"
             data-confirm="Remove <%= h(member.display_name) %> from <%= h(@group.name) %>?"
           >
+            <%= csrf_input %>
             <input type="hidden" name="_method" value="delete">
             <button class="btn-secondary btn-danger btn-small" type="submit">Remove</button>
           </form>

@@ -22,9 +22,11 @@
         </div>
         <div class="row-actions">
           <form class="inline-form" action="/groups/<%= invitation.group_id %>/memberships" method="post">
+            <%= csrf_input %>
             <button class="btn-small" type="submit">Accept</button>
           </form>
           <form class="inline-form" action="/users/me/group_invitations/<%= invitation.id %>" method="post">
+            <%= csrf_input %>
             <input type="hidden" name="_method" value="delete">
             <button class="btn-secondary btn-small" type="submit">Decline</button>
           </form>
