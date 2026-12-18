@@ -63,18 +63,5 @@ module UiPages
         candidate_rows.find { |row| row.text.include?(display_name) }
       end
     end
-
-    def wait_for_reload(previous_element)
-      wait.until { element_stale?(previous_element) }
-      loaded?
-      self
-    end
-
-    def element_stale?(element)
-      element.displayed?
-      false
-    rescue Selenium::WebDriver::Error::StaleElementReferenceError
-      true
-    end
   end
 end

@@ -80,20 +80,5 @@ module UiPages
         button.text.strip == "Leave group"
       end
     end
-
-    def handle_confirm_alert(accept:)
-      alert = wait.until { active_alert }
-      if accept
-        alert.accept
-      else
-        alert.dismiss
-      end
-    end
-
-    def active_alert
-      driver.switch_to.alert
-    rescue Selenium::WebDriver::Error::NoSuchAlertError
-      nil
-    end
   end
 end

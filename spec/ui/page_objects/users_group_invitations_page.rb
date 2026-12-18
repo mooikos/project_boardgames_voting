@@ -7,13 +7,17 @@ module UiPages
     PATH = "/users/me/group_invitations"
     HEADING = "Group Invitations"
 
-    def subtitle_text
-      wait.until { driver.find_element(css: "main .subtitle") }.text.strip
+    # Elements
+
+    def subtitle_element
+      wait.until { driver.find_element(css: "main .subtitle") }
     end
 
-    def invitation_entries
-      driver.find_elements(css: "main ul.item-list li").map { |item| item.text.strip }
+    def invitation_rows
+      driver.find_elements(css: "main ul.item-list li")
     end
+
+    # Actions
 
     def accept(group_name)
       click_action(group_name:, label: "Accept")
@@ -21,27 +25,26 @@ module UiPages
 
     def decline(group_name)
       row = click_action(group_name:, label: "Decline")
-      wait.until { element_stale?(row) }
-      loaded?
-      self
+      wait_for_reload(row)
+    end
+
+    # Queries
+
+    def subtitle_text
+      subtitle_element.text.strip
+    end
+
+    def invitation_entries
+      invitation_rows.map { |item| item.text.strip }
     end
 
     private
 
     def click_action(group_name:, label:)
-      row = wait.until do
-        driver.find_elements(css: "main ul.item-list li").find { |item| item.text.include?(group_name) }
-      end
+      row = wait.until { invitation_rows.find { |item| item.text.include?(group_name) } }
       button = row.find_elements(css: 'button[type="submit"]').find { |el| el.text.strip == label }
       button.click
       row
-    end
-
-    def element_stale?(element)
-      element.displayed?
-      false
-    rescue Selenium::WebDriver::Error::StaleElementReferenceError
-      true
     end
   end
 end
