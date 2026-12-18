@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../auth/types"
+require_relative "../group_invitations/events_repository"
 require_relative "group"
 
 module BoardgamesVoting
@@ -14,8 +15,9 @@ module BoardgamesVoting
         Sequel[:users][:display_name]
       ].freeze
 
-      def initialize(db)
+      def initialize(db, events_repo: GroupInvitations::EventsRepository.new(db))
         @db = db
+        @events_repo = events_repo
       end
 
       def create(name:, creator_id:)
@@ -73,15 +75,34 @@ module BoardgamesVoting
         user_id
       end
 
-      def remove_member(group_id:, user_id:)
+      def remove_member(group_id:, user_id:, actor_id: user_id)
         @db.transaction do
           deleted = memberships.where(group_id:, user_id:).delete
-          groups.where(id: group_id).delete if deleted.positive? && memberships.where(group_id:).empty?
+          return 0 if deleted.zero?
+
+          finalize_member_removal(group_id:, user_id:, actor_id:)
           deleted
         end
       end
 
       private
+
+      def finalize_member_removal(group_id:, user_id:, actor_id:)
+        if memberships.where(group_id:).empty?
+          groups.where(id: group_id).delete
+        else
+          action = removal_action(actor_id:, user_id:)
+          @events_repo.record(group_id:, actor_id:, invitee_id: user_id, action:)
+        end
+      end
+
+      def removal_action(actor_id:, user_id:)
+        if actor_id == user_id
+          "left"
+        else
+          "removed"
+        end
+      end
 
       def groups
         @db[:groups]

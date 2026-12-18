@@ -37,7 +37,7 @@ module BoardgamesVoting
         def remove_group_member(group_id:, target_user_id:)
           return render_missing_group unless settings.groups_repo.member?(group_id:, user_id: current_user.id)
 
-          deleted = settings.groups_repo.remove_member(group_id:, user_id: target_user_id)
+          deleted = settings.groups_repo.remove_member(group_id:, user_id: target_user_id, actor_id: current_user.id)
           return render_missing_membership if deleted.zero?
 
           redirect membership_removal_redirect(group_id:, target_user_id:)

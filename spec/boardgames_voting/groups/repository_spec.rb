@@ -6,6 +6,7 @@ RSpec.describe BoardgamesVoting::Groups::Repository do
   subject(:repository) { described_class.new(TEST_DB) }
 
   let(:users_repo) { BoardgamesVoting::Users::Repository.new(TEST_DB) }
+  let(:events_repo) { BoardgamesVoting::GroupInvitations::EventsRepository.new(TEST_DB) }
   let(:alice) { users_repo.create(email: "alice@example.test", password_digest: "hash", display_name: "Alice") }
   let(:bob) { users_repo.create(email: "bob@example.test", password_digest: "hash", display_name: "Bob") }
 
@@ -39,18 +40,31 @@ RSpec.describe BoardgamesVoting::Groups::Repository do
   end
 
   describe "#remove_member" do
-    it "removes a member while keeping the group when others remain" do
+    it "removes a member and logs a left event when the member leaves voluntarily" do
       group = repository.create(name: "Friday Night", creator_id: alice.id)
       repository.add_member(group_id: group.id, user_id: bob.id)
 
-      expect(repository.remove_member(group_id: group.id, user_id: bob.id)).to eq(1)
+      expect(repository.remove_member(group_id: group.id, user_id: bob.id, actor_id: bob.id)).to eq(1)
       expect(repository.members(group.id)).to eq([alice])
+      expect(events_repo.for_group(group.id).first).to have_attributes(
+        action: "left", actor_name: "Bob", invitee_name: "Bob"
+      )
+    end
+
+    it "logs a removed event with the actor when another member removes someone" do
+      group = repository.create(name: "Friday Night", creator_id: alice.id)
+      repository.add_member(group_id: group.id, user_id: bob.id)
+
+      expect(repository.remove_member(group_id: group.id, user_id: bob.id, actor_id: alice.id)).to eq(1)
+      expect(events_repo.for_group(group.id).first).to have_attributes(
+        action: "removed", actor_name: "Alice", invitee_name: "Bob"
+      )
     end
 
     it "deletes the group when the last member leaves" do
       group = repository.create(name: "Solo Group", creator_id: alice.id)
 
-      expect(repository.remove_member(group_id: group.id, user_id: alice.id)).to eq(1)
+      expect(repository.remove_member(group_id: group.id, user_id: alice.id, actor_id: alice.id)).to eq(1)
       expect(TEST_DB[:groups].where(id: group.id).first).to be_nil
     end
   end
