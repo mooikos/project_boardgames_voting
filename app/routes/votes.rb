@@ -177,7 +177,7 @@ module BoardgamesVoting
             vote:,
             primary_name: names[:primary_name],
             secondary_name: names[:secondary_name],
-            recorded_date: vote.recorded_at.utc.strftime("%Y-%m-%d")
+            recorded_at_label: vote.recorded_at.utc.strftime("%Y-%m-%d %H:%M UTC")
           }
         end
 

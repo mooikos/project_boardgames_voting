@@ -9,7 +9,7 @@ module UiPages
     HEADING = "My Comparisons"
 
     def entries
-      driver.find_elements(css: "main ul li").map { |item| normalized_text(item) }
+      driver.find_elements(css: "main ul.item-list li").map { |item| normalized_text(item) }
     end
 
     def filter_by_boardgame(game_name)
@@ -34,7 +34,7 @@ module UiPages
     private
 
     def find_entry(entry_text)
-      driver.find_elements(css: "main ul li").find { |item| normalized_text(item).include?(entry_text) }
+      driver.find_elements(css: "main ul.item-list li").find { |item| normalized_text(item).include?(entry_text) }
     end
 
     def normalized_text(element)

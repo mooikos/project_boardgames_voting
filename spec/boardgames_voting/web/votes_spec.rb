@@ -29,8 +29,11 @@ RSpec.describe BoardgamesVoting::Web do
       get "/votes"
 
       expect(last_response.status).to eq(200)
-      expect(response_text).to include("Preferred #{wingspan.name} over #{azul.name}", "Edit", "Delete")
-      expect(response_text).to include("Skipped #{azul.name} vs #{brass.name}")
+      expect(response_text).to include(
+        "Preferred #{wingspan.name} over #{azul.name}", "Edit", "Delete",
+        "2026-01-01 10:00 UTC", "2026-01-02 10:00 UTC"
+      )
+      expect(response_text).to include("Skipped #{azul.name} vs #{brass.name}", "How choices shape your rankings")
       expect(response_text).not_to include("Preferred #{brass.name} over #{wingspan.name}")
       expect(response_text.index("Skipped #{azul.name}")).to be < response_text.index("Preferred #{wingspan.name}")
     end

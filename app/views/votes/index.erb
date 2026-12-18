@@ -1,7 +1,10 @@
 <div class="page-header">
   <div>
-    <h1>My Comparisons</h1>
-    <p class="subtitle">Review or update your recorded pairwise comparisons.</p>
+    <div class="heading-with-help">
+      <h1>My Comparisons</h1>
+      <%= erb :_voting_help, layout: false %>
+    </div>
+    <p class="subtitle">Review or update your past game choices.</p>
   </div>
   <a class="btn btn-secondary btn-small" href="/votes/new">Compare games</a>
 </div>
@@ -54,7 +57,7 @@
                 <span class="vote-other"><%= h(entry[:secondary_name]) %></span>
               <% end %>
             </div>
-            <div class="item-meta"><%= h(entry[:recorded_date]) %></div>
+            <div class="item-meta"><%= h(entry[:recorded_at_label]) %></div>
           </div>
           <div class="row-actions">
             <a class="btn btn-secondary btn-small" href="/votes/<%= entry[:vote].id %>/edit">Edit</a>
