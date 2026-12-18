@@ -42,12 +42,14 @@ RSpec.describe BoardgamesVoting::Web do
         app.users_unplayed_repo.mark(user_id: default_user.id, boardgame_id: brass.id)
       end
 
-      it "lists unplayed games separately with a jump button and Now played restore form" do
+      it "lists unplayed games separately with a jump button and Include again restore form" do
         get "/rankings"
 
         expect(last_response.status).to eq(200)
-        expect(last_response.body).to include("Re-enable boardgames (1)", "#unplayed-games")
-        expect(last_response.body).to include("Haven't played", brass.name, "Now played")
+        expect(last_response.body).to include(
+          "How choices shape your rankings", "Unplayed games (1)", "#unplayed-games"
+        )
+        expect(last_response.body).to include("<h2>Unplayed games</h2>", brass.name, "Include again")
         expect(last_response.body).to include("action=\"/users/me/unplayed/#{brass.id}\"")
       end
 

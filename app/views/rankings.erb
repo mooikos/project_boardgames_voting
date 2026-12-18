@@ -1,11 +1,14 @@
 <div class="page-header">
   <div>
-    <h1>Your Rankings</h1>
+    <div class="heading-with-help">
+      <h1>Your Rankings</h1>
+      <%= erb :_voting_help, layout: false %>
+    </div>
     <p class="subtitle">Ordered by your personal preference score across completed comparisons.</p>
   </div>
   <% if @unplayed_games.any? %>
     <a class="btn btn-secondary btn-small" href="#unplayed-games">
-      Re-enable boardgames (<%= @unplayed_games.size %>)
+      Unplayed games (<%= @unplayed_games.size %>)
     </a>
   <% end %>
 </div>
@@ -48,8 +51,8 @@
 
 <% if @unplayed_games.any? %>
   <section id="unplayed-games" class="section-spacer">
-    <h2>Haven't played</h2>
-    <p class="subtitle">Hidden from your matchups and rankings until you mark them as played.</p>
+    <h2>Unplayed games</h2>
+    <p class="subtitle">Hidden from your comparisons and rankings until you include them again.</p>
     <% if @unplayed_notice %>
       <p class="notice" role="status"><%= h(@unplayed_notice) %></p>
     <% end %>
@@ -75,7 +78,7 @@
           >
             <%= csrf_input %>
             <input type="hidden" name="_method" value="delete">
-            <button class="btn-secondary btn-small" type="submit">Now played</button>
+            <button class="btn-secondary btn-small" type="submit">Include again</button>
           </form>
         </li>
       <% end %>

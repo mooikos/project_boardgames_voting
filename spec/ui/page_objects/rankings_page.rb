@@ -12,7 +12,7 @@ module UiPages
     end
 
     def unplayed_entries
-      driver.find_elements(css: "main ul li").map(&:text)
+      driver.find_elements(css: "#unplayed-games ul.item-list li").map(&:text)
     end
 
     def notice_text
@@ -28,7 +28,7 @@ module UiPages
     private
 
     def find_unplayed_item(game_name)
-      driver.find_elements(css: "main ul li").find { |item| item.text.include?(game_name) }
+      driver.find_elements(css: "#unplayed-games ul.item-list li").find { |item| item.text.include?(game_name) }
     end
   end
 end

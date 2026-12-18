@@ -30,7 +30,7 @@ RSpec.describe "Page: /rankings" do
     end
   end
 
-  it "lists unplayed games separately and shows confirmation feedback when restored via Now played" do
+  it "lists unplayed games separately and shows confirmation feedback when restored via Include again" do
     brass = boardgames_repo.create(bgg_id: 224_517, name: "Brass: Birmingham")
     app.users_unplayed_repo.mark(user_id: default_user.id, boardgame_id: brass.id)
 
@@ -38,7 +38,7 @@ RSpec.describe "Page: /rankings" do
       rankings_page = visit_rankings_page(driver:, base_url:, wait:)
 
       expect(rankings_page.entries.join(" ")).not_to include(brass.name)
-      expect(rankings_page.unplayed_entries.join(" ")).to include(brass.name, "Now played")
+      expect(rankings_page.unplayed_entries.join(" ")).to include(brass.name, "Include again")
 
       rankings_page.mark_now_played(brass.name)
 
