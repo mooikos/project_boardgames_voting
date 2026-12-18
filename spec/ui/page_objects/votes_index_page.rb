@@ -35,6 +35,8 @@ module UiPages
       item = wait.until { find_entry(entry_text) }
       item.find_element(css: 'button[type="submit"]').click
       handle_confirm_alert(accept:)
+      return wait_for_reload(item) if accept
+
       self
     end
 
