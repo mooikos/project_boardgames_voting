@@ -8,13 +8,20 @@ module UiPages
     PATH = "/votes"
     HEADING = "My Comparisons"
 
-    def entries
-      driver.find_elements(css: "main ul.item-list li").map { |item| normalized_text(item) }
+    # Elements
+
+    def boardgame_filter_select
+      wait.until { driver.find_element(id: "boardgame-filter") }
     end
 
+    def comparison_rows
+      driver.find_elements(css: "main ul.item-list li")
+    end
+
+    # Actions
+
     def filter_by_boardgame(game_name)
-      select_element = wait.until { driver.find_element(id: "boardgame-filter") }
-      Selenium::WebDriver::Support::Select.new(select_element).select_by(:text, game_name)
+      Selenium::WebDriver::Support::Select.new(boardgame_filter_select).select_by(:text, game_name)
       self
     end
 
@@ -31,29 +38,20 @@ module UiPages
       self
     end
 
+    # Queries
+
+    def entries
+      comparison_rows.map { |item| normalized_text(item) }
+    end
+
     private
 
     def find_entry(entry_text)
-      driver.find_elements(css: "main ul.item-list li").find { |item| normalized_text(item).include?(entry_text) }
+      comparison_rows.find { |item| normalized_text(item).include?(entry_text) }
     end
 
     def normalized_text(element)
       element.text.gsub(/\s+/, " ").strip
-    end
-
-    def handle_confirm_alert(accept:)
-      alert = wait.until { active_alert }
-      if accept
-        alert.accept
-      else
-        alert.dismiss
-      end
-    end
-
-    def active_alert
-      driver.switch_to.alert
-    rescue Selenium::WebDriver::Error::NoSuchAlertError
-      nil
     end
   end
 end
