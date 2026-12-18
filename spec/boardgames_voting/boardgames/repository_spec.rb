@@ -98,4 +98,26 @@ RSpec.describe BoardgamesVoting::Boardgames::Repository do
       expect(repository.filter_existing_bgg_ids([])).to eq(Set.new)
     end
   end
+
+  describe "#update_metadata and #bgg_ids_missing_metadata" do
+    it "persists and updates BGG metadata and lists games still missing metadata" do
+      metadata = BoardgamesVoting::Boardgames::Metadata.new(
+        min_players: 1, max_players: 5, min_playtime: 40, max_playtime: 70, complexity: 2.47
+      )
+      repository.create(bgg_id: wingspan_bgg_id, name: "Wingspan", metadata:)
+      repository.create(bgg_id: azul_bgg_id, name: "Azul")
+
+      expect(repository.bgg_ids_missing_metadata).to eq([azul_bgg_id])
+
+      azul_metadata = BoardgamesVoting::Boardgames::Metadata.new(
+        min_players: 2, max_players: 4, min_playtime: 30, max_playtime: 45, complexity: 1.77
+      )
+      repository.update_metadata(bgg_id: azul_bgg_id, metadata: azul_metadata)
+
+      expect(repository.bgg_ids_missing_metadata).to be_empty
+      expect(repository.find_by_bgg_id(azul_bgg_id)).to have_attributes(
+        min_players: 2, max_players: 4, min_playtime: 30, max_playtime: 45, complexity: 1.77
+      )
+    end
+  end
 end
