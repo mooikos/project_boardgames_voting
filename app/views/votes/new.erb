@@ -1,4 +1,7 @@
-<h1>Which would you rather play?</h1>
+<div class="heading-with-help">
+  <h1>Which would you rather play?</h1>
+  <%= erb :_voting_help, layout: false %>
+</div>
 <p class="subtitle">Pick the boardgame you prefer for your next game night.</p>
 
 <% if @insufficient_games %>
@@ -14,25 +17,26 @@
         <% if cover_url %>
           <img class="game-cover" src="<%= h(cover_url) %>" alt="<%= h(game.name) %>">
         <% end %>
-        <form action="/votes" method="post">
+        <form class="vote-primary-form" action="/votes" method="post">
           <%= csrf_input %>
           <input type="hidden" name="left_id" value="<%= @left_game.id %>">
           <input type="hidden" name="right_id" value="<%= @right_game.id %>">
           <input type="hidden" name="outcome" value="<%= outcome %>">
           <button type="submit"><%= h(game.name) %></button>
         </form>
-        <form
-          action="/users/me/unplayed"
-          method="post"
-          data-confirm="Mark <%= h(game.name) %> as not played? It will be hidden from future matchups and any existing comparisons with it will be removed. You can restore it anytime from My Rankings."
-        >
-          <%= csrf_input %>
-          <input type="hidden" name="boardgame_id" value="<%= game.id %>">
-          <button class="btn-secondary btn-small" type="submit">Haven't played</button>
-        </form>
-        <p class="item-meta">
-          <a href="<%= h(game.bgg_url) %>" target="_blank" rel="noopener noreferrer">View on BGG</a>
-        </p>
+        <div class="vote-card-utility">
+          <form
+            class="inline-form"
+            action="/users/me/unplayed"
+            method="post"
+            data-confirm="Mark <%= h(game.name) %> as unplayed? It will be hidden from future matchups and any past choices with it will be removed. You can restore it anytime under Unplayed games on My Rankings."
+          >
+            <%= csrf_input %>
+            <input type="hidden" name="boardgame_id" value="<%= game.id %>">
+            <button class="btn-ghost btn-small" type="submit">Mark unplayed</button>
+          </form>
+          <a class="external-link" href="<%= h(game.bgg_url) %>" target="_blank" rel="noopener noreferrer">View on BGG &#8599;</a>
+        </div>
       </article>
     <% end %>
   </div>

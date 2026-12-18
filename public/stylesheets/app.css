@@ -207,6 +207,81 @@ button[type="submit"]:hover {
   background: var(--alert-bg);
 }
 
+.btn-ghost {
+  background: transparent;
+  color: var(--text-muted);
+  border-color: transparent;
+  font-weight: 500;
+}
+
+.btn-ghost:hover {
+  background: var(--surface-subtle);
+  color: var(--text);
+}
+
+.heading-with-help {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.help-disclosure {
+  position: relative;
+}
+
+.help-trigger {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+}
+
+.help-trigger::-webkit-details-marker {
+  display: none;
+}
+
+.help-trigger:hover,
+.help-disclosure[open] .help-trigger {
+  background: var(--surface-subtle);
+  color: var(--text);
+}
+
+.help-panel {
+  margin-top: 0.65rem;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  font-size: 0.88rem;
+  color: var(--text);
+  max-width: 38rem;
+}
+
+.help-panel p {
+  margin: 0 0 0.45rem;
+}
+
+.help-panel ul {
+  margin: 0;
+  padding-left: 1.15rem;
+}
+
+.help-panel li + li {
+  margin-top: 0.35rem;
+}
+
 .badge {
   display: inline-block;
   padding: 0.2rem 0.6rem;
@@ -249,10 +324,15 @@ button[type="submit"]:hover {
 .page-header {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
   margin-bottom: 1.25rem;
+}
+
+.page-header > div:first-child {
+  flex: 1 1 20rem;
+  min-width: 0;
 }
 
 .card {
@@ -284,12 +364,36 @@ button[type="submit"]:hover {
   text-align: center;
 }
 
-.vote-card form {
+.vote-card .vote-primary-form {
   width: 100%;
 }
 
-.vote-card button[type="submit"] {
+.vote-card .vote-primary-form button[type="submit"] {
   width: 100%;
+  min-height: 2.85rem;
+  font-size: 1rem;
+}
+
+.vote-card-utility {
+  width: 100%;
+  margin-top: auto;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.84rem;
+}
+
+.external-link {
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  white-space: nowrap;
+}
+
+.external-link:hover {
+  color: var(--accent);
 }
 
 .matchup-footer {
