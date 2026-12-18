@@ -40,7 +40,7 @@ RSpec.describe "Page: /rankings" do
       expect(rankings_page.entries.join(" ")).not_to include(brass.name)
       expect(rankings_page.unplayed_entries.join(" ")).to include(brass.name, "Include again")
 
-      rankings_page.mark_now_played(brass.name)
+      rankings_page.click_include_again(brass.name)
 
       expect(rankings_page.notice_text).to eq("#{brass.name} is available for comparisons again.")
       expect(rankings_page.unplayed_entries).to be_empty

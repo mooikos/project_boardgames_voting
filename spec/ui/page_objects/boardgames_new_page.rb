@@ -7,28 +7,44 @@ module UiPages
     PATH = "/boardgames/new"
     HEADING = "Add a boardgame"
 
-    def min_year_value
-      wait.until { driver.find_element(id: "bgg-min-year") }.attribute("value")
+    # Elements
+
+    def query_input
+      wait.until { driver.find_element(id: "bgg-query") }
     end
 
-    def exclude_expansions_checked?
-      wait.until { driver.find_element(id: "bgg-exclude-expansions") }.selected?
+    def min_year_input
+      wait.until { driver.find_element(id: "bgg-min-year") }
     end
+
+    def max_year_input
+      wait.until { driver.find_element(id: "bgg-max-year") }
+    end
+
+    def exclude_expansions_checkbox
+      wait.until { driver.find_element(id: "bgg-exclude-expansions") }
+    end
+
+    def search_button
+      driver.find_element(css: '#bgg-search-form button[type="submit"]')
+    end
+
+    def search_result_rows
+      wait.until { result_items }
+    end
+
+    # Actions
 
     def apply_filters(min_year:, max_year:, exclude_expansions:)
       fill_input("bgg-min-year", min_year)
       fill_input("bgg-max-year", max_year)
-      checkbox = wait.until { driver.find_element(id: "bgg-exclude-expansions") }
+      checkbox = exclude_expansions_checkbox
       checkbox.click if checkbox.selected? != exclude_expansions
     end
 
     def search(query)
       fill_input("bgg-query", query)
-      driver.find_element(css: '#bgg-search-form button[type="submit"]').click
-    end
-
-    def results
-      wait.until { result_items }.map(&:text)
+      search_button.click
     end
 
     def click_add(game_name)
@@ -36,13 +52,21 @@ module UiPages
       item.find_element(css: 'button[type="submit"]').click
     end
 
-    private
+    # Queries
 
-    def fill_input(element_id, value)
-      input = wait.until { driver.find_element(id: element_id) }
-      input.clear
-      input.send_keys(value.to_s) unless value.to_s.empty?
+    def min_year_value
+      min_year_input.attribute("value")
     end
+
+    def exclude_expansions_checked?
+      exclude_expansions_checkbox.selected?
+    end
+
+    def results
+      search_result_rows.map(&:text)
+    end
+
+    private
 
     def result_items
       items = driver.find_elements(css: "#bgg-search-results li")
