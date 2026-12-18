@@ -71,7 +71,8 @@ module BoardgamesVoting
             bgg_id: details.bgg_id,
             name: details.name,
             thumbnail_url: details.thumbnail_url,
-            image_url: details.image_url
+            image_url: details.image_url,
+            metadata: details.metadata
           )
         end
 

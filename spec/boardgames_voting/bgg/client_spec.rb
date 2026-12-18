@@ -79,7 +79,7 @@ RSpec.describe BoardgamesVoting::Bgg::Client do
   end
 
   describe "#fetch_game" do
-    let(:thing_url) { "https://boardgamegeek.com/xmlapi2/thing?id=120677&type=boardgame" }
+    let(:thing_url) { "https://boardgamegeek.com/xmlapi2/thing?id=120677&type=boardgame&stats=1" }
     let(:xml_body) { "<items><item id=\"120677\"/></items>" }
 
     it "requests the BGG thing endpoint with Bearer auth and delegates parsing" do
@@ -136,6 +136,23 @@ RSpec.describe BoardgamesVoting::Bgg::Client do
 
         expect { client.fetch_game(bgg_id: 120_677) }.to raise_error(BoardgamesVoting::Bgg::RequestError)
       end
+    end
+  end
+
+  describe "#fetch_games" do
+    it "batches BGG thing requests with stats=1 and sleeps politely between batches" do
+      first_url = "https://boardgamegeek.com/xmlapi2/thing?id=1%2C2&type=boardgame&stats=1"
+      second_url = "https://boardgamegeek.com/xmlapi2/thing?id=3&type=boardgame&stats=1"
+      stub_request(:get, first_url).with(headers: expected_headers).to_return(status: 200, body: "<items/>")
+      stub_request(:get, second_url).with(headers: expected_headers).to_return(status: 200, body: "<items/>")
+      expect(parser).to receive(:parse_things).with("<items/>").twice.and_return([sample_details])
+
+      expect(client.fetch_games(bgg_ids: [1, 2, 3], batch_size: 2)).to eq([sample_details, sample_details])
+      expect(sleep_calls.size).to eq(1)
+    end
+
+    it "returns an empty array without calling BGG when given no IDs" do
+      expect(client.fetch_games(bgg_ids: [])).to eq([])
     end
   end
 end

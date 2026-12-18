@@ -12,11 +12,12 @@ module BoardgamesVoting
       end
 
       def parse_thing(xml)
-        document = parse_document(xml)
-        item = document.elements["items/item"]
-        return nil unless item
+        parse_things(xml).first
+      end
 
-        build_game_details(item)
+      def parse_things(xml)
+        document = parse_document(xml)
+        document.elements.to_a("items/item").filter_map { |item| build_game_details(item) }
       end
 
       private
@@ -45,8 +46,37 @@ module BoardgamesVoting
           bgg_id:,
           name:,
           thumbnail_url: extract_text(item, "thumbnail"),
-          image_url: extract_text(item, "image")
+          image_url: extract_text(item, "image"),
+          metadata: extract_metadata(item)
         )
+      end
+
+      def extract_metadata(item)
+        fallback_playtime = extract_positive_integer(item, "playingtime")
+        Metadata.new(
+          min_players: extract_positive_integer(item, "minplayers"),
+          max_players: extract_positive_integer(item, "maxplayers"),
+          min_playtime: extract_positive_integer(item, "minplaytime") || fallback_playtime,
+          max_playtime: extract_positive_integer(item, "maxplaytime") || fallback_playtime,
+          complexity: extract_complexity(item)
+        )
+      end
+
+      def extract_positive_integer(item, tag_name)
+        parsed = parse_integer(attribute_value(item.elements[tag_name], "value"))
+        return parsed if parsed&.positive?
+
+        nil
+      end
+
+      def extract_complexity(item)
+        raw = attribute_value(item.elements["statistics/ratings/averageweight"], "value")
+        parsed = Float(raw.to_s)
+        return parsed.round(2) if parsed.positive?
+
+        nil
+      rescue ArgumentError
+        nil
       end
 
       def extract_primary_name(item)

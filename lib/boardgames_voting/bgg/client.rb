@@ -39,8 +39,20 @@ module BoardgamesVoting
       end
 
       def fetch_game(bgg_id:)
-        uri = build_uri("/thing", id: bgg_id, type: "boardgame")
+        uri = build_uri("/thing", id: bgg_id, type: "boardgame", stats: 1)
         @parser.parse_thing(fetch_xml(uri))
+      end
+
+      def fetch_games(bgg_ids:, batch_size: 20)
+        ids = Array(bgg_ids).uniq
+        return [] if ids.empty?
+
+        batches = ids.each_slice(batch_size).to_a
+        batches.each_with_index.flat_map do |batch, index|
+          @sleeper.call(RETRY_DELAY_SECONDS) if index.positive?
+          uri = build_uri("/thing", id: batch.join(","), type: "boardgame", stats: 1)
+          @parser.parse_things(fetch_xml(uri))
+        end
       end
 
       private

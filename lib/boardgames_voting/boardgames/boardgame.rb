@@ -4,13 +4,8 @@ require_relative "../bgg/types"
 
 module BoardgamesVoting
   module Boardgames
-    Metadata = Data.define(:min_players, :max_players, :min_playtime, :max_playtime, :complexity) do
-      def initialize(min_players: nil, max_players: nil, min_playtime: nil, max_playtime: nil, complexity: nil)
-        super
-      end
-    end
-
-    EMPTY_METADATA = Metadata.new
+    Metadata = Bgg::Metadata
+    EMPTY_METADATA = Bgg::EMPTY_METADATA
 
     Boardgame = Data.define(:id, :bgg_id, :name, :thumbnail_url, :image_url, :metadata) do
       def initialize(metadata: EMPTY_METADATA, **attributes)
