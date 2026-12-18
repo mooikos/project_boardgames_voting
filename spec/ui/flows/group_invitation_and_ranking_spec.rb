@@ -4,7 +4,7 @@ require_relative "../../support/selenium_server"
 require_relative "../../support/ui_login_helper"
 require_relative "../page_objects/group_invitations_new_page"
 require_relative "../page_objects/group_invitations_page"
-require_relative "../page_objects/group_rankings_page"
+require_relative "../page_objects/group_recommender_page"
 require_relative "../page_objects/group_show_page"
 require_relative "../page_objects/groups_new_page"
 require_relative "../page_objects/groups_page"
@@ -25,6 +25,7 @@ RSpec.describe "Flow: Group invitation and combined rankings" do
   before do
     record_vote(wingspan, azul, outcome: :left)
     record_vote(wingspan, azul, outcome: :left, voter: bob)
+    app.users_owned_repo.mark(user_id: default_user.id, boardgame_id: wingspan.id)
   end
 
   def create_group_as_default_user(driver:, base_url:, wait:)
@@ -79,15 +80,15 @@ RSpec.describe "Flow: Group invitation and combined rankings" do
     inbox_page.accept("Friday Night")
   end
 
-  def verify_combined_rankings_and_return(show_page:, driver:, base_url:, wait:)
-    show_page.click_combined_rankings
-    rankings_page = UiPages::GroupRankingsPage.new(driver:, base_url:, wait:)
-    expect(rankings_page).to be_loaded
-    expect(rankings_page.ranking_entries.first).to include(wingspan.name, "2 of 2 members compared", "score: 2")
-    rankings_page.click_group_details
+  def verify_game_recommender_and_return(show_page:, driver:, base_url:, wait:)
+    show_page.click_game_recommender
+    recommender_page = UiPages::GroupRecommenderPage.new(driver:, base_url:, wait:)
+    expect(recommender_page).to be_loaded
+    expect(recommender_page.ranking_entries.first).to include(wingspan.name, "2 of 2 participants compared", "score: 2")
+    recommender_page.click_group_details
   end
 
-  it "lets one player create a group and invite another, who accepts, sees summed rankings, and leaves" do
+  it "lets one player create a group and invite another, who accepts, sees recommendations, and leaves" do
     with_browser(app) do |driver, base_url, wait|
       create_group_as_default_user(driver:, base_url:, wait:)
       invite_bob_and_log_out(driver:, base_url:, wait:)
@@ -96,7 +97,7 @@ RSpec.describe "Flow: Group invitation and combined rankings" do
 
       show_page = UiPages::GroupShowPage.new(driver:, base_url:, wait:)
       expect(show_page).to be_loaded
-      verify_combined_rankings_and_return(show_page:, driver:, base_url:, wait:)
+      verify_game_recommender_and_return(show_page:, driver:, base_url:, wait:)
       expect(show_page).to be_loaded
       show_page.leave_group
 

@@ -1,0 +1,85 @@
+# frozen_string_literal: true
+
+require_relative "base_page"
+
+module UiPages
+  class GroupRecommenderPage < BasePage
+    PATH = "/groups/"
+    HEADING = "Game Recommender"
+
+    # Navigation
+
+    def visit_group(group_id)
+      driver.navigate.to("#{base_url}#{PATH}#{group_id}/recommender")
+      self
+    end
+
+    def loaded?
+      wait.until do
+        driver.current_url.match?(%r{/groups/\d+/recommender(\?.*)?\z}) &&
+          driver.find_element(css: "main h1").text.include?(HEADING)
+      end
+    end
+
+    # Elements
+
+    def group_details_link
+      wait.until { driver.find_element(css: 'main a[href^="/groups/"]') }
+    end
+
+    def participant_checkbox(display_name)
+      label = wait.until do
+        driver.find_elements(css: ".participant-list label").find { |el| el.text.strip == display_name }
+      end
+      label.find_element(css: 'input[type="checkbox"]')
+    end
+
+    def owned_only_checkbox
+      wait.until { driver.find_element(id: "recommender-owned-only") }
+    end
+
+    def owned_reminder_callout
+      driver.find_elements(css: "main .callout-info").first
+    end
+
+    def update_button
+      driver.find_element(css: 'main form button[type="submit"]')
+    end
+
+    def ranking_rows
+      driver.find_elements(css: "main ol.item-list li")
+    end
+
+    # Actions
+
+    def toggle_participant(display_name)
+      participant_checkbox(display_name).click
+      self
+    end
+
+    def toggle_owned_only
+      owned_only_checkbox.click
+      self
+    end
+
+    def submit_filters
+      button = update_button
+      button.click
+      wait_for_reload(button)
+    end
+
+    def click_group_details
+      group_details_link.click
+    end
+
+    # Queries
+
+    def ranking_entries
+      ranking_rows.map { |item| item.text.strip }
+    end
+
+    def owned_reminder_visible?
+      !owned_reminder_callout.nil?
+    end
+  end
+end

@@ -21,9 +21,9 @@ module UiPages
       driver.find_elements(css: "main ul.item-list li")
     end
 
-    def combined_rankings_link(group_name)
+    def game_recommender_link(group_name)
       row = wait.until { group_rows.find { |item| item.text.include?(group_name) } }
-      row.find_element(css: 'a[href$="/rankings"]')
+      row.find_element(css: 'a[href$="/recommender"]')
     end
 
     # Actions

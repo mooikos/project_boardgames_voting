@@ -23,8 +23,8 @@ module UiPages
 
     # Elements
 
-    def combined_rankings_link
-      wait.until { driver.find_element(css: 'main a[href$="/rankings"]') }
+    def game_recommender_link
+      wait.until { driver.find_element(css: 'main a[href$="/recommender"]') }
     end
 
     def invitations_link
@@ -37,8 +37,8 @@ module UiPages
 
     # Actions
 
-    def click_combined_rankings
-      combined_rankings_link.click
+    def click_game_recommender
+      game_recommender_link.click
     end
 
     def click_invite_players
