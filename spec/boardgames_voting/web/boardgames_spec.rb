@@ -16,7 +16,7 @@ RSpec.describe BoardgamesVoting::Web do
 
       expect(last_response.status).to eq(200)
       expect(last_response.body).to include("Boardgames", wingspan.name, azul.name, 'href="/boardgames/new"')
-      expect(last_response.body).to include("2–5 players · 60–150 min · Complexity 4.0/5")
+      expect(last_response.body).to include("2–5 players", "60–150 min", "Complexity 4.0/5")
     end
 
     it "links each boardgame to its BoardGameGeek page and hides ownership controls when signed out" do

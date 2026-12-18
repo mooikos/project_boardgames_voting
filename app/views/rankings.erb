@@ -55,12 +55,21 @@
                 <img class="game-thumb" src="<%= h(entry[:game].thumbnail_url) %>" alt="<%= h(entry[:game].name) %>">
               <% end %>
               <div>
-                <div class="item-name"><%= h(entry[:game].name) %></div>
-                <% metadata_parts = game_metadata_parts(entry[:game]) %>
-                <div class="item-meta">
-                  <a href="/votes?boardgame_id=<%= entry[:game].id %>"><%= entry[:comparisons] %> comparison(s)</a><% if metadata_parts.any? %> · <%= h(metadata_parts.join(" · ")) %><% end %> ·
-                  <a href="<%= h(entry[:game].bgg_url) %>" target="_blank" rel="noopener noreferrer">View on BGG</a>
+                <div class="item-title-row">
+                  <div class="item-name"><%= h(entry[:game].name) %></div>
+                  <a class="item-bgg-link" href="<%= h(entry[:game].bgg_url) %>" target="_blank" rel="noopener noreferrer">BGG ↗</a>
                 </div>
+                <div class="item-meta">
+                  <a href="/votes?boardgame_id=<%= entry[:game].id %>"><%= entry[:comparisons] %> comparison(s)</a>
+                </div>
+                <% metadata_parts = game_metadata_parts(entry[:game]) %>
+                <% if metadata_parts.any? %>
+                  <div class="meta-chips">
+                    <% metadata_parts.each do |part| %>
+                      <span class="meta-chip"><%= h(part) %></span>
+                    <% end %>
+                  </div>
+                <% end %>
               </div>
             </div>
             <span class="badge">score: <%= entry[:score] %></span>

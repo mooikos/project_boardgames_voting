@@ -36,7 +36,7 @@ RSpec.describe BoardgamesVoting::Web do
       get "/rankings", players: "5", max_duration: "90", min_complexity: "2.0"
 
       expect(last_response.status).to eq(200)
-      expect(last_response.body).to include(wingspan.name, "1–5 players · 40–70 min · Complexity 2.5/5")
+      expect(last_response.body).to include(wingspan.name, "1–5 players", "40–70 min", "Complexity 2.5/5")
       expect(last_response.body).not_to include(azul.name)
 
       get "/rankings", min_complexity: "4.5"
