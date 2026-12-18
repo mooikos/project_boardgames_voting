@@ -7,6 +7,8 @@ module UiPages
     PATH = "/invitations"
     HEADING = "Pending invitations"
 
+    # Navigation
+
     def visit_group(group_id)
       driver.navigate.to("#{base_url}/groups/#{group_id}#{PATH}")
       self
@@ -14,44 +16,52 @@ module UiPages
 
     def loaded?
       wait.until do
-        driver.current_url.match?(%r{/groups/\d+/invitations(\?.*)?\z}) &&
-          driver.find_element(css: "main h2").text.strip == HEADING
+        driver.current_url.match?(%r{/groups/\d+/invitations\z}) &&
+          driver.find_element(css: "#pending-invitations h2").text.strip == HEADING
       end
     end
 
-    def search(query)
-      input = wait.until { driver.find_element(id: "invite-query") }
-      input.clear
-      input.send_keys(query)
-      driver.find_element(css: 'main form.search-bar button[type="submit"]').click
-      wait_for_reload(input)
+    # Elements
+
+    def invite_players_link
+      wait.until { driver.find_element(css: 'main a[href$="/invitations/new"]') }
     end
 
-    def candidate_names
-      driver.find_elements(css: "main section.card ul.item-list li .item-name").map { |el| el.text.strip }
+    def pending_invitation_rows
+      driver.find_elements(css: "#pending-invitations ul.item-list li")
     end
 
-    def invite(display_name)
-      row = find_row("main section.card ul.item-list li", display_name)
-      row.find_element(css: 'button[type="submit"]').click
-      wait_for_reload(row)
+    def activity_rows
+      driver.find_elements(css: "#group-activity ul.item-list li")
     end
 
-    def pending_entries
-      driver.find_elements(css: "#pending-invitations ul.item-list li").map { |el| el.text.strip }
+    # Actions
+
+    def click_invite_players
+      invite_players_link.click
     end
 
     def cancel_invitation(display_name)
-      row = find_row("#pending-invitations ul.item-list li", display_name)
+      row = find_pending_row(display_name)
       row.find_element(css: 'button[type="submit"]').click
       wait_for_reload(row)
+    end
+
+    # Queries
+
+    def pending_entries
+      pending_invitation_rows.map { |el| el.text.strip }
+    end
+
+    def activity_entries
+      activity_rows.map { |el| el.text.strip }
     end
 
     private
 
-    def find_row(selector, display_name)
+    def find_pending_row(display_name)
       wait.until do
-        driver.find_elements(css: selector).find { |item| item.text.include?(display_name) }
+        pending_invitation_rows.find { |item| item.text.include?(display_name) }
       end
     end
 

@@ -10,21 +10,29 @@ RSpec.describe "Page: /groups/:group_id/invitations" do
 
   include_context "with sample voting app"
 
-  it "searches players by display name, sends an invitation, and cancels it" do
+  let(:bob) do
     app.authenticator.register(email: "bob@example.test", password: default_user_password, display_name: "Bob")
-    group = app.groups_repo.create(name: "Friday Night", creator_id: default_user.id)
+  end
+  let(:charlie) do
+    app.authenticator.register(email: "charlie@example.test", password: default_user_password, display_name: "Charlie")
+  end
+  let(:group) { app.groups_repo.create(name: "Friday Night", creator_id: default_user.id) }
 
+  before do
+    app.group_invitations_repo.invite(group_id: group.id, inviter_id: default_user.id, invitee_id: bob.id)
+    app.groups_repo.add_member(group_id: group.id, user_id: charlie.id)
+    app.groups_repo.remove_member(group_id: group.id, user_id: charlie.id, actor_id: charlie.id)
+  end
+
+  it "lists pending invitations and recent group activity, and cancels a pending invitation" do
     with_browser(app) do |driver, base_url, wait|
       log_in_default_user(driver:, base_url:, wait:)
       invitations_page = UiPages::GroupInvitationsPage.new(driver:, base_url:, wait:)
       invitations_page.visit_group(group.id)
       expect(invitations_page).to be_loaded
 
-      invitations_page.search("bob")
-      expect(invitations_page.candidate_names).to eq(["Bob"])
-
-      invitations_page.invite("Bob")
       expect(invitations_page.pending_entries.join(" ")).to include("Bob")
+      expect(invitations_page.activity_entries.join(" ")).to include("Charlie left the group")
 
       invitations_page.cancel_invitation("Bob")
       expect(invitations_page.pending_entries).to be_empty

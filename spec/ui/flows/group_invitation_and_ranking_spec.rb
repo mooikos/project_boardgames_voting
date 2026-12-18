@@ -2,6 +2,7 @@
 
 require_relative "../../support/selenium_server"
 require_relative "../../support/ui_login_helper"
+require_relative "../page_objects/group_invitations_new_page"
 require_relative "../page_objects/group_invitations_page"
 require_relative "../page_objects/group_rankings_page"
 require_relative "../page_objects/group_show_page"
@@ -37,15 +38,27 @@ RSpec.describe "Flow: Group invitation and combined rankings" do
   end
 
   def invite_bob_and_log_out(driver:, base_url:, wait:)
+    invitations_page = open_group_invitations_page(driver:, base_url:, wait:)
+    invitations_page.click_invite_players
+    send_invitation_to_bob(driver:, base_url:, wait:)
+    expect(invitations_page).to be_loaded
+    invitations_page.click_log_out
+  end
+
+  def open_group_invitations_page(driver:, base_url:, wait:)
     show_page = UiPages::GroupShowPage.new(driver:, base_url:, wait:)
     expect(show_page).to be_loaded
     show_page.click_invite_players
-
     invitations_page = UiPages::GroupInvitationsPage.new(driver:, base_url:, wait:)
     expect(invitations_page).to be_loaded
-    invitations_page.search("bob")
-    invitations_page.invite("Bob")
-    invitations_page.click_log_out
+    invitations_page
+  end
+
+  def send_invitation_to_bob(driver:, base_url:, wait:)
+    new_invite_page = UiPages::GroupInvitationsNewPage.new(driver:, base_url:, wait:)
+    expect(new_invite_page).to be_loaded
+    new_invite_page.search("bob")
+    new_invite_page.invite("Bob")
   end
 
   def sign_in_as_bob(driver:, base_url:, wait:)
