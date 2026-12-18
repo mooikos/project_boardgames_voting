@@ -6,14 +6,17 @@ RSpec.describe BoardgamesVoting::Web do
   include_context "with sample voting app"
 
   describe "GET /boardgames" do
-    it "lists boardgames currently saved in the database" do
+    it "lists boardgames currently saved in the database including cached BGG metadata" do
+      metadata = BoardgamesVoting::Bgg::Metadata.new(
+        min_players: 2, max_players: 5, min_playtime: 60, max_playtime: 150, complexity: 3.97
+      )
+      boardgames_repo.create(bgg_id: 120_677, name: "Terra Mystica", metadata:)
+
       get "/boardgames"
 
       expect(last_response.status).to eq(200)
-      expect(last_response.body).to include("Boardgames")
-      expect(last_response.body).to include(wingspan.name)
-      expect(last_response.body).to include(azul.name)
-      expect(last_response.body).to include('href="/boardgames/new"')
+      expect(last_response.body).to include("Boardgames", wingspan.name, azul.name, 'href="/boardgames/new"')
+      expect(last_response.body).to include("2–5 players · 60–150 min · Complexity 4.0/5")
     end
 
     it "links each boardgame to its BoardGameGeek page and hides ownership controls when signed out" do

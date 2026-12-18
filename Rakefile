@@ -7,6 +7,8 @@ rescue LoadError
 end
 
 require_relative "config/database"
+require_relative "lib/boardgames_voting/bgg/client"
+require_relative "lib/boardgames_voting/boardgames/repository"
 require_relative "lib/boardgames_voting/signup_invite_codes/repository"
 
 # Development & test tasks (skipped in production containers without dev/test gems)
@@ -96,5 +98,22 @@ namespace :invites do
     repo = BoardgamesVoting::SignupInviteCodes::Repository.new(BoardgamesVoting::Database.connection)
     counts = repo.counts
     puts "Signup invite codes — available: #{counts.available}, used: #{counts.used}, total: #{counts.total}"
+  end
+end
+
+# BoardGameGeek metadata backfill tasks
+namespace :bgg do
+  desc "Backfill cached BGG players, duration, and complexity for boardgames missing metadata"
+  task :backfill_metadata do
+    repo = BoardgamesVoting::Boardgames::Repository.new(BoardgamesVoting::Database.connection)
+    missing_ids = repo.bgg_ids_missing_metadata
+    if missing_ids.empty?
+      puts "All boardgames already have cached BGG metadata."
+      next
+    end
+
+    details_list = BoardgamesVoting::Bgg::Client.new.fetch_games(bgg_ids: missing_ids)
+    details_list.each { |details| repo.update_metadata(bgg_id: details.bgg_id, metadata: details.metadata) }
+    puts "Updated BGG metadata for #{details_list.size} of #{missing_ids.size} boardgame(s)."
   end
 end

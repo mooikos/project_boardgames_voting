@@ -143,6 +143,36 @@ module BoardgamesVoting
       @error_message = message
       erb :error
     end
+
+    def game_metadata_parts(game)
+      [
+        format_players_range(game.min_players, game.max_players),
+        format_playtime_range(game.min_playtime, game.max_playtime),
+        format_complexity_label(game.complexity)
+      ].compact
+    end
+
+    def format_players_range(min_players, max_players)
+      return nil unless min_players || max_players
+      return "#{min_players} player(s)" if min_players == max_players
+      return "#{min_players}–#{max_players} players" if min_players && max_players
+
+      "#{min_players || max_players}+ players"
+    end
+
+    def format_playtime_range(min_playtime, max_playtime)
+      return nil unless min_playtime || max_playtime
+      return "#{min_playtime} min" if min_playtime == max_playtime
+      return "#{min_playtime}–#{max_playtime} min" if min_playtime && max_playtime
+
+      "#{min_playtime || max_playtime} min"
+    end
+
+    def format_complexity_label(complexity)
+      return nil unless complexity
+
+      "Complexity #{format('%.1f', complexity)}/5"
+    end
   end
 
   class Web < Sinatra::Base

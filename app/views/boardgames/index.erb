@@ -43,8 +43,9 @@
           <% end %>
           <div>
             <div class="item-name"><%= h(game.name) %></div>
+            <% metadata_parts = game_metadata_parts(game) %>
             <div class="item-meta">
-              <a href="<%= h(game.bgg_url) %>" target="_blank" rel="noopener noreferrer">View on BGG</a>
+              <% if metadata_parts.any? %><%= h(metadata_parts.join(" · ")) %> · <% end %><a href="<%= h(game.bgg_url) %>" target="_blank" rel="noopener noreferrer">View on BGG</a>
             </div>
           </div>
         </div>
