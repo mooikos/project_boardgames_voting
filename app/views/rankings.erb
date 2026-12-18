@@ -28,7 +28,7 @@
   </div>
 <% else %>
   <section class="card">
-    <form class="filter-bar" action="/rankings" method="get">
+    <form class="filter-bar" action="/rankings" method="get" data-clean-query>
       <%= erb :_metadata_filters, layout: false %>
       <div class="filter-actions">
         <button class="btn-small" type="submit">Apply filters</button>

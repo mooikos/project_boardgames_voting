@@ -50,7 +50,7 @@ RSpec.describe BoardgamesVoting::Web do
         metadata: BoardgamesVoting::Bgg::Metadata.new(min_players: 2, max_players: 4, max_playtime: 45, complexity: 1.8)
       )
 
-      get "/groups/#{group.id}/recommender", submitted: "1", participant_ids: [default_user.id.to_s], players: "5"
+      get "/groups/#{group.id}/recommender", participant_ids: [default_user.id.to_s], owned_only: "0", players: "5"
 
       expect(last_response.status).to eq(200)
       expect(last_response.body).to include(wingspan.name, "1 of 1 participants compared", "1–5 players")

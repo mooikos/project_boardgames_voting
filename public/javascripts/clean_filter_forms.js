@@ -1,0 +1,47 @@
+(() => {
+  document.addEventListener("submit", (event) => {
+    const form = event.target;
+    if (!form?.hasAttribute("data-clean-query") || form.method.toLowerCase() !== "get") {
+      return;
+    }
+
+    event.preventDefault();
+    const params = new URLSearchParams();
+
+    const participants = Array.from(form.querySelectorAll('input[name="participant_ids[]"]'));
+    if (participants.length > 0) {
+      const checked = participants.filter((input) => input.checked);
+      if (checked.length === 0) {
+        params.set("participants", "none");
+      } else if (checked.length < participants.length) {
+        checked.forEach((input) => params.append("participant_ids[]", input.value));
+      }
+    }
+
+    const ownedOnly = form.querySelector("#recommender-owned-only");
+    if (ownedOnly && !ownedOnly.checked) {
+      params.set("owned_only", "0");
+    }
+
+    Array.from(form.elements).forEach((field) => {
+      if (!field.name || field.disabled) {
+        return;
+      }
+      if (field.name === "submitted" || field.name === "participant_ids[]" || field.id === "recommender-owned-only") {
+        return;
+      }
+      if ((field.type === "checkbox" || field.type === "radio") && !field.checked) {
+        return;
+      }
+
+      const trimmed = field.value.trim();
+      if (trimmed !== "") {
+        params.append(field.name, trimmed);
+      }
+    });
+
+    const query = params.toString();
+    const action = form.getAttribute("action") || window.location.pathname;
+    window.location.assign(query ? `${action}?${query}` : action);
+  });
+})();

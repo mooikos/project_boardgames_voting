@@ -10,7 +10,7 @@
 </div>
 
 <section class="card">
-  <form class="form-stack" action="/groups/<%= @group.id %>/recommender" method="get">
+  <form class="form-stack" action="/groups/<%= @group.id %>/recommender" method="get" data-clean-query>
     <input type="hidden" name="submitted" value="1">
 
     <fieldset class="choice-group">

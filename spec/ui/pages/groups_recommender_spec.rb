@@ -26,19 +26,25 @@ RSpec.describe "Page: /groups/:group_id/recommender" do
     app.users_owned_repo.mark(user_id: bob.id, boardgame_id: azul.id)
   end
 
+  def visit_recommender_page(driver:, base_url:, wait:)
+    log_in_default_user(driver:, base_url:, wait:)
+    recommender_page = UiPages::GroupRecommenderPage.new(driver:, base_url:, wait:)
+    recommender_page.visit_group(group.id)
+    expect(recommender_page).to be_loaded
+    recommender_page
+  end
+
   it "filters to owned games by default and re-scores when toggling participants off" do
     with_browser(app) do |driver, base_url, wait|
-      log_in_default_user(driver:, base_url:, wait:)
-      recommender_page = UiPages::GroupRecommenderPage.new(driver:, base_url:, wait:)
-      recommender_page.visit_group(group.id)
+      recommender_page = visit_recommender_page(driver:, base_url:, wait:)
 
-      expect(recommender_page).to be_loaded
       expect(recommender_page).to be_owned_reminder_visible
       expect(recommender_page.ranking_entries.first).to include(azul.name, "2 of 2 participants compared", "score: 1")
 
       recommender_page.toggle_participant("Bob").toggle_owned_only.submit_filters
 
       expect(recommender_page).not_to be_owned_reminder_visible
+      expect(recommender_page.current_url).to end_with("participant_ids%5B%5D=#{default_user.id}&owned_only=0")
       expect(recommender_page.ranking_entries.first).to include(wingspan.name, "1 of 1 participants compared")
     end
   end

@@ -52,16 +52,18 @@ module BoardgamesVoting
         end
 
         def select_participants(members:, submitted:)
-          return members unless submitted
+          return [] if params[:participants] == "none"
+          return members unless submitted || params.key?("participant_ids")
 
           requested_ids = Array(params[:participant_ids]).filter_map { |raw| parse_positive_int(raw) }.to_set
           members.select { |member| requested_ids.include?(member.id) }
         end
 
         def owned_only_selected?(submitted:)
-          return true unless submitted
+          return false if params[:owned_only] == "0"
+          return params[:owned_only] == "1" if submitted
 
-          params[:owned_only] == "1"
+          true
         end
 
         def compute_recommendations(item_ids:)
