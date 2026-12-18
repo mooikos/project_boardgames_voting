@@ -7,7 +7,7 @@ TEST_DB = BoardgamesVoting::Database.connect(env: "test")
 RSpec.configure do |config|
   config.after do
     TEST_DB[:signup_invite_codes].delete
-    TEST_DB[:group_invitation_events].delete
+    TEST_DB[:group_events].delete
     TEST_DB[:group_invitations].delete
     TEST_DB[:group_memberships].delete
     TEST_DB[:groups].delete

@@ -14,17 +14,17 @@ module BoardgamesVoting
     )
 
     class EventsRepository
-      ACTIONS = %w[invited accepted declined canceled].freeze
+      ACTIONS = %w[invited accepted declined canceled left removed].freeze
       DEFAULT_LIMIT = 20
       EVENT_COLUMNS = [
-        Sequel[:group_invitation_events][:id],
-        Sequel[:group_invitation_events][:group_id],
-        Sequel[:group_invitation_events][:actor_id],
+        Sequel[:group_events][:id],
+        Sequel[:group_events][:group_id],
+        Sequel[:group_events][:actor_id],
         Sequel[:actors][:display_name].as(:actor_name),
-        Sequel[:group_invitation_events][:invitee_id],
-        Sequel[:invitees][:display_name].as(:invitee_name),
-        Sequel[:group_invitation_events][:action],
-        Sequel[:group_invitation_events][:occurred_at]
+        Sequel[:group_events][:target_user_id],
+        Sequel[:targets][:display_name].as(:target_user_name),
+        Sequel[:group_events][:action],
+        Sequel[:group_events][:occurred_at]
       ].freeze
 
       def initialize(db)
@@ -35,15 +35,15 @@ module BoardgamesVoting
         action_name = action.to_s
         raise ArgumentError, "Unknown invitation action: #{action_name}" unless ACTIONS.include?(action_name)
 
-        events.insert(group_id:, actor_id:, invitee_id:, action: action_name, occurred_at:)
+        events.insert(group_id:, actor_id:, target_user_id: invitee_id, action: action_name, occurred_at:)
       end
 
       def for_group(group_id, limit: DEFAULT_LIMIT, offset: 0)
         joined_events
-          .where(Sequel[:group_invitation_events][:group_id] => group_id)
+          .where(Sequel[:group_events][:group_id] => group_id)
           .order(
-            Sequel.desc(Sequel[:group_invitation_events][:occurred_at]),
-            Sequel.desc(Sequel[:group_invitation_events][:id])
+            Sequel.desc(Sequel[:group_events][:occurred_at]),
+            Sequel.desc(Sequel[:group_events][:id])
           )
           .limit(limit, offset)
           .map { |row| hydrate(row) }
@@ -52,13 +52,13 @@ module BoardgamesVoting
       private
 
       def events
-        @db[:group_invitation_events]
+        @db[:group_events]
       end
 
       def joined_events
         events
-          .join(Sequel.as(:users, :actors), id: Sequel[:group_invitation_events][:actor_id])
-          .join(Sequel.as(:users, :invitees), id: Sequel[:group_invitation_events][:invitee_id])
+          .join(Sequel.as(:users, :actors), id: Sequel[:group_events][:actor_id])
+          .join(Sequel.as(:users, :targets), id: Sequel[:group_events][:target_user_id])
           .select(*EVENT_COLUMNS)
       end
 
@@ -66,7 +66,7 @@ module BoardgamesVoting
         InvitationEvent.new(
           id: row[:id], group_id: row[:group_id],
           actor_id: row[:actor_id], actor_name: row[:actor_name],
-          invitee_id: row[:invitee_id], invitee_name: row[:invitee_name],
+          invitee_id: row[:target_user_id], invitee_name: row[:target_user_name],
           action: row[:action], occurred_at: row[:occurred_at]
         )
       end

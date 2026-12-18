@@ -57,12 +57,12 @@ Living documentation of every index in **Boardgames Voting** and the concrete qu
 | Unique constraint | `(group_id, invitee_id)` | `007_create_groups.rb` | Prevents duplicate pending invitations; leftmost `group_id` backs listing outgoing invitations on `GET /groups/:group_id/invitations` and accepting an invite on `POST /groups/:group_id/memberships` |
 | Secondary index | `invitee_id` | `007_create_groups.rb` | Backs the signed-in user's incoming invitations inbox (`WHERE invitee_id = ?`) on `GET /users/me/group_invitations` |
 
-## `group_invitation_events`
+## `group_events`
 
 | Index / Constraint | Columns | Source Migration | Query / Purpose |
 | --- | --- | --- | --- |
-| Primary key | `id` | `008_create_group_invitation_events.rb` | Row identity |
-| Composite index | `(group_id, occurred_at, id)` | `008_create_group_invitation_events.rb` | Backs newest-first bounded invitation activity history per group (`WHERE group_id = ? ORDER BY occurred_at DESC, id DESC LIMIT ?`) |
+| Primary key | `id` | `008_create_group_invitation_events.rb` (renamed in `010_rename_group_invitation_events_to_group_events.rb`) | Row identity |
+| Composite index | `(group_id, occurred_at, id)` | `008_create_group_invitation_events.rb` (renamed in `010_rename_group_invitation_events_to_group_events.rb`) | Backs newest-first bounded group activity history (invitations and membership changes) per group (`WHERE group_id = ? ORDER BY occurred_at DESC, id DESC LIMIT ?`) |
 
 ## `signup_invite_codes`
 
