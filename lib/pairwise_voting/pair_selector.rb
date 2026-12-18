@@ -25,14 +25,15 @@ module PairwiseVoting
       @excluded_ids.add(item_id)
     end
 
-    def select
+    def select(scores: {})
       active_ids = active_item_ids
       comparison_counts = active_comparison_counts(active_ids)
       eligible_ids = eligible_first_items(active_ids, comparison_counts)
       return nil if eligible_ids.empty?
 
       first_id = pick_least_compared(eligible_ids, comparison_counts)
-      second_id = pick_least_compared(uncompared_partners_for(first_id, active_ids), comparison_counts)
+      partners = uncompared_partners_for(first_id, active_ids)
+      second_id = pick_best_partner(first_id, partners, comparison_counts, scores)
       build_matchup(first_id, second_id)
     end
 
@@ -69,6 +70,19 @@ module PairwiseVoting
     def uncompared_partners_for(first_id, active_ids)
       compared = @compared_partners[first_id]
       active_ids.reject { |id| id == first_id || compared.include?(id) }
+    end
+
+    def pick_best_partner(first_id, partners, comparison_counts, scores)
+      candidates = filter_closest_by_score(first_id, partners, scores)
+      pick_least_compared(candidates, comparison_counts)
+    end
+
+    def filter_closest_by_score(first_id, partners, scores)
+      return partners if scores.empty?
+
+      first_score = scores.fetch(first_id, 0)
+      min_distance = partners.map { |id| (scores.fetch(id, 0) - first_score).abs }.min
+      partners.select { |id| (scores.fetch(id, 0) - first_score).abs == min_distance }
     end
 
     def pick_least_compared(candidates, comparison_counts)

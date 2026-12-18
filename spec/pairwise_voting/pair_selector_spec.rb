@@ -91,6 +91,36 @@ RSpec.describe PairwiseVoting::PairSelector do
         expect([matchup.left_id, matchup.right_id]).to contain_exactly("item_a", "item_c")
       end
     end
+
+    context "when current scores are provided" do
+      it "pairs the least-compared item with its closest-scored uncompared partner" do
+        selector = described_class.new(
+          item_ids: %w[item_a item_b item_c item_d],
+          compared_pairs: [%w[item_a item_c], %w[item_b item_d]]
+        )
+        scores = { "item_a" => 3, "item_b" => 3, "item_c" => 0, "item_d" => 0 }
+
+        10.times do
+          matchup = selector.select(scores:)
+          pair = [matchup.left_id, matchup.right_id].sort
+          expect(pair).to eq(%w[item_a item_b]).or eq(%w[item_c item_d])
+        end
+      end
+
+      it "breaks equal score-distance ties by choosing the least-compared partner" do
+        selector = described_class.new(
+          item_ids: %w[item_a item_b item_c item_d],
+          compared_pairs: [%w[item_b item_d], %w[item_c item_d]]
+        )
+        scores = { "item_a" => 1, "item_b" => 1, "item_c" => 1, "item_d" => 1 }
+
+        10.times do
+          matchup = selector.select(scores:)
+          expect([matchup.left_id, matchup.right_id]).not_to include("item_d")
+          expect([matchup.left_id, matchup.right_id]).to include("item_a")
+        end
+      end
+    end
   end
 
   describe "#exclude" do

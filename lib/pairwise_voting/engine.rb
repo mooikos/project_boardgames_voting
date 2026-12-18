@@ -17,7 +17,8 @@ module PairwiseVoting
     end
 
     def next_matchup
-      @pair_selector.select
+      scores = rankings.to_h { |rating| [rating.item_id, rating.score] }
+      @pair_selector.select(scores:)
     end
 
     def vote(matchup:, outcome:)
