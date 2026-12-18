@@ -7,11 +7,21 @@ module UiPages
     PATH = "/groups/new"
     HEADING = "Create a Group"
 
+    # Elements
+
+    def group_name_input
+      wait.until { driver.find_element(id: "group-name") }
+    end
+
+    def create_group_button
+      driver.find_element(css: 'main form[action="/groups"] button[type="submit"]')
+    end
+
+    # Actions
+
     def create_group(name:)
-      input = wait.until { driver.find_element(id: "group-name") }
-      input.clear
-      input.send_keys(name)
-      driver.find_element(css: 'main form[action="/groups"] button[type="submit"]').click
+      fill_input("group-name", name)
+      create_group_button.click
     end
   end
 end

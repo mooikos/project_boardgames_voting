@@ -7,24 +7,47 @@ module UiPages
     PATH = "/groups"
     HEADING = "Game Groups"
 
-    def group_names
-      driver.find_elements(css: "main ul.item-list li .item-name").map { |element| element.text.strip }
+    # Elements
+
+    def pending_invitations_link
+      wait.until { driver.find_element(css: 'a[href="/users/me/group_invitations"]') }
     end
 
-    def pending_invitations_text
-      wait.until { driver.find_element(css: 'a[href="/users/me/group_invitations"]') }.text.strip
+    def new_group_link
+      wait.until { driver.find_element(css: 'a[href="/groups/new"]') }
     end
+
+    def group_rows
+      driver.find_elements(css: "main ul.item-list li")
+    end
+
+    def combined_rankings_link(group_name)
+      row = wait.until { group_rows.find { |item| item.text.include?(group_name) } }
+      row.find_element(css: 'a[href$="/rankings"]')
+    end
+
+    # Actions
 
     def click_new_group
-      wait.until { driver.find_element(css: 'a[href="/groups/new"]') }.click
+      new_group_link.click
     end
 
     def click_pending_invitations
-      wait.until { driver.find_element(css: 'a[href="/users/me/group_invitations"]') }.click
+      pending_invitations_link.click
     end
 
     def open_group(name)
       wait.until { driver.find_element(link_text: name) }.click
+    end
+
+    # Queries
+
+    def group_names
+      group_rows.map { |row| row.find_element(css: ".item-name").text.strip }
+    end
+
+    def pending_invitations_text
+      pending_invitations_link.text.strip
     end
   end
 end
