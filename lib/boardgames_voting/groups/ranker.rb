@@ -5,36 +5,51 @@ require_relative "scoring_rules"
 module BoardgamesVoting
   module Groups
     class Ranker
-      def initialize(rules: [PreferenceSumRule.new])
+      def initialize(rules: [NormalizedPreferenceSumRule.new])
         @rules = rules
       end
 
       def rank(boardgames:, member_profiles:)
         return [] if member_profiles.empty?
 
+        context = build_context(member_profiles)
         boardgames
-          .filter_map { |boardgame| build_ranked_boardgame(boardgame, member_profiles) }
+          .filter_map { |boardgame| build_ranked_boardgame(boardgame, context) }
           .sort_by { |entry| [-entry.score, -entry.compared_members_count, entry.boardgame.name] }
       end
 
       private
 
-      def build_ranked_boardgame(boardgame, member_profiles)
-        compared_count = count_compared_members(boardgame.id, member_profiles)
+      def build_context(member_profiles)
+        min_comparisons = find_min_comparisons(member_profiles)
+        RankingContext.new(member_profiles:, min_comparisons:)
+      end
+
+      def find_min_comparisons(member_profiles)
+        positive_counts = member_profiles.flat_map do |profile|
+          profile.ratings_by_game_id.values.filter_map do |rating|
+            rating.comparisons if rating.comparisons.positive?
+          end
+        end
+        positive_counts.min || 0
+      end
+
+      def build_ranked_boardgame(boardgame, context)
+        compared_count = count_compared_members(boardgame.id, context.member_profiles)
         return nil if compared_count.zero?
 
         RankedBoardgame.new(
           boardgame:,
-          score: calculate_score(boardgame.id, member_profiles),
+          score: calculate_score(boardgame.id, context),
           compared_members_count: compared_count,
-          unplayed_members_count: count_unplayed_members(boardgame.id, member_profiles),
-          total_members_count: member_profiles.size
+          unplayed_members_count: count_unplayed_members(boardgame.id, context.member_profiles),
+          total_members_count: context.member_profiles.size
         )
       end
 
-      def calculate_score(boardgame_id, member_profiles)
+      def calculate_score(boardgame_id, context)
         total = @rules.sum do |rule|
-          rule.weight * rule.score_for(boardgame_id:, member_profiles:)
+          rule.weight * rule.score_for(boardgame_id:, context:)
         end
         normalize_score(total)
       end

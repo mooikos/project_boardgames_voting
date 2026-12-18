@@ -45,12 +45,12 @@ RSpec.describe BoardgamesVoting::Groups::Ranker do
       )
     end
 
-    it "sums member scores, keeps games marked unplayed by some members, and hides uncompared games" do
+    it "normalizes member scores, keeps games marked unplayed by some members, and hides uncompared games" do
       ranked = ranker.rank(boardgames: [wingspan, azul, catan], member_profiles: [alice_profile, bob_profile])
 
       expected = [
         BoardgamesVoting::Groups::RankedBoardgame.new(
-          boardgame: azul, score: 4, compared_members_count: 2, unplayed_members_count: 0, total_members_count: 2
+          boardgame: azul, score: 3, compared_members_count: 2, unplayed_members_count: 0, total_members_count: 2
         ),
         BoardgamesVoting::Groups::RankedBoardgame.new(
           boardgame: wingspan, score: 2, compared_members_count: 1, unplayed_members_count: 1, total_members_count: 2
@@ -60,14 +60,32 @@ RSpec.describe BoardgamesVoting::Groups::Ranker do
       expect(ranked).to eq(expected)
     end
 
+    it "uses a single ranking-wide minimum comparison baseline so lighter voters do not penalize games" do
+      heavy = build_profile(
+        user_id: 1,
+        ratings: { wingspan.id => build_rating(wingspan.id, score: 8, comparisons: 9),
+                   azul.id => build_rating(azul.id, score: 8, comparisons: 9) }
+      )
+      medium = build_profile(
+        user_id: 2,
+        ratings: { wingspan.id => build_rating(wingspan.id, score: 3, comparisons: 6),
+                   azul.id => build_rating(azul.id, score: 3, comparisons: 6) }
+      )
+      light = build_profile(user_id: 3, ratings: { wingspan.id => build_rating(wingspan.id, score: 2, comparisons: 2) })
+
+      ranked = ranker.rank(boardgames: [wingspan, azul], member_profiles: [heavy, medium, light])
+
+      expect(ranked.map { |entry| [entry.boardgame.name, entry.score] }).to eq([["Wingspan", 4.78], ["Azul", 2.78]])
+    end
+
     it "supports combining multiple custom weighted scoring rules" do
       penalty_rule = Struct.new(:weight) do
-        def score_for(boardgame_id:, member_profiles:)
-          member_profiles.count { |profile| profile.unplayed_game_ids.include?(boardgame_id) }
+        def score_for(boardgame_id:, context:)
+          context.member_profiles.count { |profile| profile.unplayed_game_ids.include?(boardgame_id) }
         end
       end
       weighted_ranker = described_class.new(
-        rules: [BoardgamesVoting::Groups::PreferenceSumRule.new(weight: 1), penalty_rule.new(-0.5)]
+        rules: [BoardgamesVoting::Groups::NormalizedPreferenceSumRule.new(weight: 1), penalty_rule.new(-0.5)]
       )
       alice = build_profile(user_id: 1, ratings: { wingspan.id => build_rating(wingspan.id, score: 2, comparisons: 2) })
       bob = build_profile(user_id: 2, unplayed: [wingspan.id])

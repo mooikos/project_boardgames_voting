@@ -31,8 +31,8 @@ RSpec.describe "Page: /groups/:id" do
       show_page.visit_group(group.id)
 
       expect(show_page).to be_loaded
-      expect(show_page.ranking_entries.first).to include(wingspan.name, "1 of 2 members compared", "1 hasn't played")
-      expect(show_page.ranking_entries.first).to include("score: 2")
+      expect(show_page.ranking_entries.first).to include(azul.name, "2 of 2 members compared", "score: 1")
+      expect(show_page.ranking_entries[1]).to include(wingspan.name, "1 of 2 members compared", "1 hasn't played")
 
       show_page.remove_member("Bob")
 
