@@ -14,6 +14,7 @@ require_relative "../lib/boardgames_voting/groups/ranker"
 require_relative "../lib/boardgames_voting/groups/repository"
 require_relative "../lib/boardgames_voting/signup_invite_codes/repository"
 require_relative "../lib/boardgames_voting/users/repository"
+require_relative "../lib/boardgames_voting/users_owned/repository"
 require_relative "../lib/boardgames_voting/users_unplayed/repository"
 require_relative "../lib/boardgames_voting/votes/repository"
 require_relative "../lib/pairwise_voting"
@@ -27,6 +28,7 @@ require_relative "routes/rankings"
 require_relative "routes/sessions"
 require_relative "routes/users"
 require_relative "routes/users_group_invitations"
+require_relative "routes/users_owned"
 require_relative "routes/users_unplayed"
 require_relative "routes/votes"
 
@@ -70,6 +72,10 @@ module BoardgamesVoting
 
     def require_signup_invite?
       ENV["REQUIRE_SIGNUP_INVITE"] == "true"
+    end
+
+    def users_owned_repo
+      @users_owned_repo ||= BoardgamesVoting::UsersOwned::Repository.new(db)
     end
 
     def users_unplayed_repo
@@ -175,6 +181,7 @@ module BoardgamesVoting
     register Routes::Sessions
     register Routes::Users
     register Routes::UsersGroupInvitations
+    register Routes::UsersOwned
     register Routes::UsersUnplayed
     register Routes::Votes
 
