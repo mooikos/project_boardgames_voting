@@ -1,7 +1,7 @@
 <div class="page-header">
   <div>
     <h1>Game Groups</h1>
-    <p class="subtitle">Combine preferences with your playgroup to see what to play next.</p>
+    <p class="subtitle">Create a group with friends to combine everyone's scores and see what to play together.</p>
   </div>
   <div class="row-actions">
     <a class="btn btn-secondary btn-small" href="/users/me/group_invitations">
@@ -23,7 +23,7 @@
         <div class="item-main">
           <a class="item-name" href="/groups/<%= group.id %>"><%= h(group.name) %></a>
         </div>
-        <a class="btn btn-secondary btn-small" href="/groups/<%= group.id %>">View rankings</a>
+        <a class="btn btn-secondary btn-small" href="/groups/<%= group.id %>/rankings">Combined rankings</a>
       </li>
     <% end %>
   </ul>

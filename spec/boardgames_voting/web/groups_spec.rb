@@ -72,22 +72,18 @@ RSpec.describe BoardgamesVoting::Web do
   describe "GET /groups/:id" do
     before { sign_in }
 
-    it "renders normalized group rankings while keeping games marked unplayed by a member visible" do
-      brass = boardgames_repo.create(bgg_id: 224_517, name: "Brass: Birmingham")
+    it "renders group members and links to combined rankings and invitations" do
       group = app.groups_repo.create(name: "Friday Night", creator_id: default_user.id)
       app.groups_repo.add_member(group_id: group.id, user_id: bob.id)
-
-      record_vote(wingspan, azul, outcome: :left)
-      record_vote(wingspan, brass, outcome: :left)
-      record_vote(azul, brass, outcome: :left, voter: bob)
-      app.users_unplayed_repo.mark(user_id: bob.id, boardgame_id: wingspan.id)
 
       get "/groups/#{group.id}"
 
       expect(last_response.status).to eq(200)
-      expect(last_response.body.index("Azul")).to be < last_response.body.index("Wingspan")
-      expect(last_response.body).to include("Friday Night", "1 of 2 members compared", "1 hasn't played")
-      expect(last_response.body).to include("score: 1", "Bob")
+      expect(last_response.body).to include("Friday Night", "Members (2)", "Bob")
+      expect(last_response.body).to include(
+        "href=\"/groups/#{group.id}/rankings\"",
+        "href=\"/groups/#{group.id}/invitations\""
+      )
     end
 
     it "returns 404 when the signed-in user is not a member of the group" do

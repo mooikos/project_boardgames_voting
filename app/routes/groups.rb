@@ -47,49 +47,11 @@ module BoardgamesVoting
           @group = settings.groups_repo.find_for_member(group_id:, user_id: current_user.id)
           return render_missing_group_page unless @group
 
-          assign_group_show_data
+          @members = settings.groups_repo.members(@group.id)
           erb :"groups/show"
         end
 
         private
-
-        def assign_group_show_data
-          @members = settings.groups_repo.members(@group.id)
-          item_ids = settings.boardgames_repo.all_ids
-          if item_ids.size < 2
-            @insufficient_games = true
-            @ranked_games = []
-            return
-          end
-
-          @insufficient_games = false
-          @ranked_games = rank_group_boardgames(item_ids:, members: @members)
-        end
-
-        def rank_group_boardgames(item_ids:, members:)
-          member_profiles = members.map { |member| build_member_profile(member:, item_ids:) }
-          compared_ids = compared_game_ids(member_profiles)
-          boardgames = settings.boardgames_repo.find_by_ids(compared_ids)
-          settings.group_ranker.rank(boardgames:, member_profiles:)
-        end
-
-        def compared_game_ids(member_profiles)
-          member_profiles.flat_map do |profile|
-            profile.ratings_by_game_id.filter_map { |id, rating| id if rating.comparisons.positive? }
-          end.uniq
-        end
-
-        def build_member_profile(member:, item_ids:)
-          votes = settings.votes_repo.for_voter(member.id)
-          unplayed_game_ids = settings.users_unplayed_repo.boardgame_ids_for_user(member.id)
-          engine = PairwiseVoting::Engine.new(item_ids:, votes:, excluded_item_ids: unplayed_game_ids)
-          ratings_by_game_id = engine.rankings.to_h { |rating| [rating.item_id, rating] }
-          BoardgamesVoting::Groups::MemberProfile.new(
-            user_id: member.id,
-            ratings_by_game_id:,
-            unplayed_game_ids:
-          )
-        end
 
         def render_invalid_group_id
           render_error(status_code: 400, title: "Invalid request", message: "A valid group ID is required.")
