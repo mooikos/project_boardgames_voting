@@ -60,14 +60,16 @@ curl -i https://<your-app-name>.fly.dev/up
 
 ## 3. Single-Use Signup Invite Codes (Operations)
 
-Each generated code (`XXXX-XXXX-XXXX`) is stored as a SHA-256 digest and can create **at most 1 account**:
+Each generated code (`XXXX-XXXX-XXXX`) is stored as a SHA-256 digest and can create **at most 1 account**. Because `auto_stop_machines = "stop"` sleeps the VM when idle, wake it with `/up` before running `fly ssh console`:
 
 ```bash
-# Generate 5 single-use invite codes and print them once
-fly ssh console -C "bundle exec rake 'invites:generate[5]'"
+# Wake the sleeping VM, then generate 5 single-use invite codes and print them once
+curl -sS https://<your-app-name>.fly.dev/up > /dev/null && \
+  fly ssh console -C "bundle exec rake 'invites:generate[5]'"
 
 # Check available vs used invite code counts
-fly ssh console -C "bundle exec rake invites:status"
+curl -sS https://<your-app-name>.fly.dev/up > /dev/null && \
+  fly ssh console -C "bundle exec rake invites:status"
 
 # Stream production logs
 fly logs
