@@ -21,32 +21,54 @@
   <div class="card">
     <p>Need at least 2 games to build rankings.</p>
   </div>
-<% elsif @ranked_games.empty? %>
+<% elsif @total_ranked_count.zero? %>
   <div class="card">
     <p>Compare some games to start building your rankings.</p>
     <p><a class="btn btn-secondary" href="/votes/new">Compare games</a></p>
   </div>
 <% else %>
-  <ol class="item-list">
-    <% @ranked_games.each_with_index do |entry, index| %>
-      <li class="item-row">
-        <div class="item-main">
-          <span class="rank-num"><%= index + 1 %></span>
-          <% if entry[:game].thumbnail_url %>
-            <img class="game-thumb" src="<%= h(entry[:game].thumbnail_url) %>" alt="<%= h(entry[:game].name) %>">
-          <% end %>
-          <div>
-            <div class="item-name"><%= h(entry[:game].name) %></div>
-            <div class="item-meta">
-              <a href="/votes?boardgame_id=<%= entry[:game].id %>"><%= entry[:comparisons] %> comparison(s)</a> ·
-              <a href="<%= h(entry[:game].bgg_url) %>" target="_blank" rel="noopener noreferrer">View on BGG</a>
+  <section class="card">
+    <form class="filter-bar" action="/rankings" method="get">
+      <%= erb :_metadata_filters, layout: false %>
+      <div class="filter-actions">
+        <button class="btn-small" type="submit">Apply filters</button>
+        <% if @metadata_filter.active? %>
+          <a class="btn btn-secondary btn-small" href="/rankings">Clear</a>
+        <% end %>
+      </div>
+    </form>
+  </section>
+
+  <div class="section-spacer">
+    <% if @ranked_games.empty? %>
+      <div class="card">
+        <p>No ranked games match your current filters.</p>
+        <p><a class="btn btn-secondary" href="/rankings">Clear filters</a></p>
+      </div>
+    <% else %>
+      <ol class="item-list">
+        <% @ranked_games.each_with_index do |entry, index| %>
+          <li class="item-row">
+            <div class="item-main">
+              <span class="rank-num"><%= index + 1 %></span>
+              <% if entry[:game].thumbnail_url %>
+                <img class="game-thumb" src="<%= h(entry[:game].thumbnail_url) %>" alt="<%= h(entry[:game].name) %>">
+              <% end %>
+              <div>
+                <div class="item-name"><%= h(entry[:game].name) %></div>
+                <% metadata_parts = game_metadata_parts(entry[:game]) %>
+                <div class="item-meta">
+                  <a href="/votes?boardgame_id=<%= entry[:game].id %>"><%= entry[:comparisons] %> comparison(s)</a><% if metadata_parts.any? %> · <%= h(metadata_parts.join(" · ")) %><% end %> ·
+                  <a href="<%= h(entry[:game].bgg_url) %>" target="_blank" rel="noopener noreferrer">View on BGG</a>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-        <span class="badge">score: <%= entry[:score] %></span>
-      </li>
+            <span class="badge">score: <%= entry[:score] %></span>
+          </li>
+        <% end %>
+      </ol>
     <% end %>
-  </ol>
+  </div>
 <% end %>
 
 <% if @unplayed_games.any? %>

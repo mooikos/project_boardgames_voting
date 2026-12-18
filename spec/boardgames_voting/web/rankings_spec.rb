@@ -23,6 +23,26 @@ RSpec.describe BoardgamesVoting::Web do
       expect(last_response.body.index(wingspan.name)).to be < last_response.body.index(azul.name)
     end
 
+    it "filters ranked games by players, max duration, and complexity" do
+      wingspan_meta = BoardgamesVoting::Bgg::Metadata.new(
+        min_players: 1, max_players: 5, min_playtime: 40, max_playtime: 70, complexity: 2.47
+      )
+      azul_meta = BoardgamesVoting::Bgg::Metadata.new(
+        min_players: 2, max_players: 4, min_playtime: 30, max_playtime: 45, complexity: 1.77
+      )
+      boardgames_repo.update_metadata(bgg_id: wingspan.bgg_id, metadata: wingspan_meta)
+      boardgames_repo.update_metadata(bgg_id: azul.bgg_id, metadata: azul_meta)
+
+      get "/rankings", players: "5", max_duration: "90", min_complexity: "2.0"
+
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).to include(wingspan.name, "1–5 players · 40–70 min · Complexity 2.5/5")
+      expect(last_response.body).not_to include(azul.name)
+
+      get "/rankings", min_complexity: "4.5"
+      expect(last_response.body).to include("No ranked games match your current filters.")
+    end
+
     context "when signed out" do
       before { sign_out }
 
