@@ -6,9 +6,30 @@
   <a class="btn" href="/boardgames/new">Add a boardgame</a>
 </div>
 
+<% if current_user %>
+  <form class="filter-bar section-spacer" action="/boardgames" method="get">
+    <label class="checkbox-row">
+      <input
+        id="owned-only-filter"
+        name="owned_only"
+        type="checkbox"
+        value="1"
+        data-auto-submit
+        <%= " checked" if @owned_only %>
+      >
+      <span>Owned by me (<%= @owned_count %>)</span>
+    </label>
+  </form>
+<% end %>
+
 <% if @games.empty? %>
   <div class="card">
-    <p>No boardgames added yet.</p>
+    <% if @owned_only %>
+      <p>You haven't marked any boardgames as owned yet.</p>
+      <p><a class="btn btn-secondary" href="/boardgames">Show all boardgames</a></p>
+    <% else %>
+      <p>No boardgames added yet.</p>
+    <% end %>
   </div>
 <% else %>
   <ul class="item-list">
@@ -25,6 +46,39 @@
             </div>
           </div>
         </div>
+        <% if current_user %>
+          <% if @owned_ids.include?(game.id) %>
+            <form
+              class="inline-form"
+              action="/users/me/owned/<%= game.id %>"
+              method="post"
+              data-preserve-scroll
+            >
+              <%= csrf_input %>
+              <input type="hidden" name="_method" value="delete">
+              <input type="hidden" name="page" value="<%= @page %>">
+              <% if @owned_only %>
+                <input type="hidden" name="owned_only" value="1">
+              <% end %>
+              <button class="btn-small" type="submit">Owned ✓</button>
+            </form>
+          <% else %>
+            <form
+              class="inline-form"
+              action="/users/me/owned"
+              method="post"
+              data-preserve-scroll
+            >
+              <%= csrf_input %>
+              <input type="hidden" name="boardgame_id" value="<%= game.id %>">
+              <input type="hidden" name="page" value="<%= @page %>">
+              <% if @owned_only %>
+                <input type="hidden" name="owned_only" value="1">
+              <% end %>
+              <button class="btn-secondary btn-small" type="submit">Mark owned</button>
+            </form>
+          <% end %>
+        <% end %>
       </li>
     <% end %>
   </ul>
@@ -32,11 +86,11 @@
   <% if @total_pages > 1 %>
     <nav class="pagination" aria-label="Pagination">
       <% if @page > 1 %>
-        <a class="btn btn-secondary btn-small" href="/boardgames?page=<%= @page - 1 %>">Previous</a>
+        <a class="btn btn-secondary btn-small" href="<%= h(boardgames_page_path(@page - 1)) %>">Previous</a>
       <% end %>
       <span class="item-meta">Page <%= @page %> of <%= @total_pages %></span>
       <% if @page < @total_pages %>
-        <a class="btn btn-secondary btn-small" href="/boardgames?page=<%= @page + 1 %>">Next</a>
+        <a class="btn btn-secondary btn-small" href="<%= h(boardgames_page_path(@page + 1)) %>">Next</a>
       <% end %>
     </nav>
   <% end %>

@@ -16,11 +16,24 @@ RSpec.describe BoardgamesVoting::Web do
       expect(last_response.body).to include('href="/boardgames/new"')
     end
 
-    it "links each boardgame to its BoardGameGeek page" do
+    it "links each boardgame to its BoardGameGeek page and hides ownership controls when signed out" do
       get "/boardgames"
 
-      expect(last_response.body).to include(wingspan.bgg_url)
-      expect(last_response.body).to include(azul.bgg_url)
+      expect(last_response.body).to include(wingspan.bgg_url, azul.bgg_url)
+      expect(last_response.body).not_to include("Owned by me", "Mark owned")
+    end
+
+    it "shows ownership toggles when signed in and filters to owned games when owned_only=1" do
+      app.users_owned_repo.mark(user_id: default_user.id, boardgame_id: wingspan.id)
+      sign_in
+
+      get "/boardgames"
+      expect(last_response.body).to include("Owned by me (1)", "Owned ✓", "Mark owned")
+
+      get "/boardgames", owned_only: "1"
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).to include(wingspan.name)
+      expect(last_response.body).not_to include(azul.name)
     end
 
     it "paginates beyond 50 games while keeping voting, history, and rankings working for late-alphabet games" do

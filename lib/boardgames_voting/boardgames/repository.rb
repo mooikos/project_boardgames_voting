@@ -26,11 +26,13 @@ module BoardgamesVoting
         hydrate(row)
       end
 
-      def find_by_ids(ids)
+      def find_by_ids(ids, limit: nil, offset: 0)
         unique_ids = Array(ids).uniq
         return [] if unique_ids.empty?
 
-        @db[:boardgames].where(id: unique_ids).order(:name).map { |row| hydrate(row) }
+        dataset = @db[:boardgames].where(id: unique_ids).order(:name)
+        dataset = dataset.limit(limit, offset) if limit
+        dataset.map { |row| hydrate(row) }
       end
 
       def count

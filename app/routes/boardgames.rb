@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "uri"
+
 module BoardgamesVoting
   module Routes
     module Boardgames
@@ -18,8 +20,15 @@ module BoardgamesVoting
         PAGE_SIZE = BoardgamesVoting::Boardgames::Repository::DEFAULT_LIMIT
 
         def boardgames_get
+          assign_ownership_context
           assign_boardgames_page
           erb :"boardgames/index"
+        end
+
+        def boardgames_page_path(page_number)
+          query = { page: page_number }
+          query[:owned_only] = "1" if @owned_only
+          "/boardgames?#{URI.encode_www_form(query)}"
         end
 
         def boardgames_new_get
@@ -66,11 +75,38 @@ module BoardgamesVoting
           )
         end
 
+        def assign_ownership_context
+          if current_user
+            @owned_ids = settings.users_owned_repo.boardgame_ids_for_user(current_user.id)
+            @owned_only = params[:owned_only] == "1"
+          else
+            @owned_ids = Set.new
+            @owned_only = false
+          end
+          @owned_count = @owned_ids.size
+        end
+
         def assign_boardgames_page
-          @total_count = settings.boardgames_repo.count
+          @total_count = catalog_total_count
           @total_pages = [(@total_count.to_f / PAGE_SIZE).ceil, 1].max
           @page = clamp_catalog_page(parse_positive_int(params[:page]) || 1, @total_pages)
-          @games = settings.boardgames_repo.all(limit: PAGE_SIZE, offset: (@page - 1) * PAGE_SIZE)
+          @games = fetch_catalog_games(offset: (@page - 1) * PAGE_SIZE)
+        end
+
+        def catalog_total_count
+          if @owned_only
+            @owned_count
+          else
+            settings.boardgames_repo.count
+          end
+        end
+
+        def fetch_catalog_games(offset:)
+          if @owned_only
+            settings.boardgames_repo.find_by_ids(@owned_ids, limit: PAGE_SIZE, offset:)
+          else
+            settings.boardgames_repo.all(limit: PAGE_SIZE, offset:)
+          end
         end
 
         def clamp_catalog_page(requested_page, total_pages)
