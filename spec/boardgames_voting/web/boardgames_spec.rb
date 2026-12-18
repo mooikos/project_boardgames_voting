@@ -20,7 +20,7 @@ RSpec.describe BoardgamesVoting::Web do
       get "/boardgames"
 
       expect(last_response.body).to include(wingspan.bgg_url, azul.bgg_url)
-      expect(last_response.body).not_to include("Owned by me", 'action="/users/me/owned"')
+      expect(last_response.body).not_to include("Show only owned by me", 'action="/users/me/owned"')
     end
 
     it "shows ownership checkboxes when signed in and filters to owned games when owned_only=1" do
@@ -29,7 +29,7 @@ RSpec.describe BoardgamesVoting::Web do
 
       get "/boardgames"
       expect(last_response.body).to include(
-        "Owned by me (1)",
+        "Show only owned by me (1)",
         "action=\"/users/me/owned/#{wingspan.id}\"",
         'action="/users/me/owned"'
       )
