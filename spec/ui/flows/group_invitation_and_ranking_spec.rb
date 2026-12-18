@@ -3,6 +3,7 @@
 require_relative "../../support/selenium_server"
 require_relative "../../support/ui_login_helper"
 require_relative "../page_objects/group_invitations_page"
+require_relative "../page_objects/group_rankings_page"
 require_relative "../page_objects/group_show_page"
 require_relative "../page_objects/groups_new_page"
 require_relative "../page_objects/groups_page"
@@ -65,6 +66,14 @@ RSpec.describe "Flow: Group invitation and combined rankings" do
     inbox_page.accept("Friday Night")
   end
 
+  def verify_combined_rankings_and_return(show_page:, driver:, base_url:, wait:)
+    show_page.click_combined_rankings
+    rankings_page = UiPages::GroupRankingsPage.new(driver:, base_url:, wait:)
+    expect(rankings_page).to be_loaded
+    expect(rankings_page.ranking_entries.first).to include(wingspan.name, "2 of 2 members compared", "score: 2")
+    rankings_page.click_group_details
+  end
+
   it "lets one player create a group and invite another, who accepts, sees summed rankings, and leaves" do
     with_browser(app) do |driver, base_url, wait|
       create_group_as_default_user(driver:, base_url:, wait:)
@@ -74,8 +83,8 @@ RSpec.describe "Flow: Group invitation and combined rankings" do
 
       show_page = UiPages::GroupShowPage.new(driver:, base_url:, wait:)
       expect(show_page).to be_loaded
-      expect(show_page.ranking_entries.first).to include(wingspan.name, "2 of 2 members compared", "score: 2")
-
+      verify_combined_rankings_and_return(show_page:, driver:, base_url:, wait:)
+      expect(show_page).to be_loaded
       show_page.leave_group
 
       groups_page = UiPages::GroupsPage.new(driver:, base_url:, wait:)
