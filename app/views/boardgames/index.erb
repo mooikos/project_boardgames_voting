@@ -7,19 +7,21 @@
 </div>
 
 <% if current_user %>
-  <form class="filter-bar section-spacer" action="/boardgames" method="get">
-    <label class="checkbox-row">
-      <input
-        id="owned-only-filter"
-        name="owned_only"
-        type="checkbox"
-        value="1"
-        data-auto-submit
-        <%= " checked" if @owned_only %>
-      >
-      <span>Owned by me (<%= @owned_count %>)</span>
-    </label>
-  </form>
+  <div class="list-toolbar">
+    <form class="inline-form" action="/boardgames" method="get">
+      <label class="checkbox-row ownership-toggle<%= " ownership-toggle-checked" if @owned_only %>">
+        <input
+          id="owned-only-filter"
+          name="owned_only"
+          type="checkbox"
+          value="1"
+          data-auto-submit
+          <%= " checked" if @owned_only %>
+        >
+        <span>Owned by me (<%= @owned_count %>)</span>
+      </label>
+    </form>
+  </div>
 <% end %>
 
 <% if @games.empty? %>
@@ -47,37 +49,35 @@
           </div>
         </div>
         <% if current_user %>
-          <% if @owned_ids.include?(game.id) %>
-            <form
-              class="inline-form"
-              action="/users/me/owned/<%= game.id %>"
-              method="post"
-              data-preserve-scroll
-            >
-              <%= csrf_input %>
+          <% owned = @owned_ids.include?(game.id) %>
+          <% owned_action = "/users/me/owned" %>
+          <% owned_action = "/users/me/owned/#{game.id}" if owned %>
+          <form
+            class="inline-form"
+            action="<%= owned_action %>"
+            method="post"
+            data-preserve-scroll
+          >
+            <%= csrf_input %>
+            <% if owned %>
               <input type="hidden" name="_method" value="delete">
-              <input type="hidden" name="page" value="<%= @page %>">
-              <% if @owned_only %>
-                <input type="hidden" name="owned_only" value="1">
-              <% end %>
-              <button class="btn-small" type="submit">Owned ✓</button>
-            </form>
-          <% else %>
-            <form
-              class="inline-form"
-              action="/users/me/owned"
-              method="post"
-              data-preserve-scroll
-            >
-              <%= csrf_input %>
+            <% else %>
               <input type="hidden" name="boardgame_id" value="<%= game.id %>">
-              <input type="hidden" name="page" value="<%= @page %>">
-              <% if @owned_only %>
-                <input type="hidden" name="owned_only" value="1">
-              <% end %>
-              <button class="btn-secondary btn-small" type="submit">Mark owned</button>
-            </form>
-          <% end %>
+            <% end %>
+            <input type="hidden" name="page" value="<%= @page %>">
+            <% if @owned_only %>
+              <input type="hidden" name="owned_only" value="1">
+            <% end %>
+            <label class="checkbox-row ownership-toggle<%= " ownership-toggle-checked" if owned %>">
+              <input
+                type="checkbox"
+                data-auto-submit
+                aria-label="Owned <%= h(game.name) %>"
+                <%= " checked" if owned %>
+              >
+              <span>Owned</span>
+            </label>
+          </form>
         <% end %>
       </li>
     <% end %>

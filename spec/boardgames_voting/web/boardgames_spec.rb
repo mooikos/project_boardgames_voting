@@ -20,15 +20,19 @@ RSpec.describe BoardgamesVoting::Web do
       get "/boardgames"
 
       expect(last_response.body).to include(wingspan.bgg_url, azul.bgg_url)
-      expect(last_response.body).not_to include("Owned by me", "Mark owned")
+      expect(last_response.body).not_to include("Owned by me", 'action="/users/me/owned"')
     end
 
-    it "shows ownership toggles when signed in and filters to owned games when owned_only=1" do
+    it "shows ownership checkboxes when signed in and filters to owned games when owned_only=1" do
       app.users_owned_repo.mark(user_id: default_user.id, boardgame_id: wingspan.id)
       sign_in
 
       get "/boardgames"
-      expect(last_response.body).to include("Owned by me (1)", "Owned ✓", "Mark owned")
+      expect(last_response.body).to include(
+        "Owned by me (1)",
+        "action=\"/users/me/owned/#{wingspan.id}\"",
+        'action="/users/me/owned"'
+      )
 
       get "/boardgames", owned_only: "1"
       expect(last_response.status).to eq(200)

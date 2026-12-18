@@ -572,6 +572,33 @@ button[type="submit"]:hover {
   width: fit-content;
 }
 
+.checkbox-row input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  cursor: pointer;
+}
+
+.list-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin: 0 0 0.6rem;
+  padding: 0 1.25rem;
+}
+
+.ownership-toggle {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.ownership-toggle-checked {
+  color: var(--text);
+  font-weight: 600;
+}
+
 .field-hint {
   margin: 0;
   font-size: 0.82rem;
