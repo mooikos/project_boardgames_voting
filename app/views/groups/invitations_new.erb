@@ -1,0 +1,48 @@
+<div class="page-header">
+  <div>
+    <h1>Invite to <%= h(@group.name) %></h1>
+    <p class="subtitle">Search registered players by display name. Invited players will see the invite when they visit or refresh their Group Invitations page.</p>
+  </div>
+  <div class="row-actions">
+    <a class="btn btn-secondary btn-small" href="/groups/<%= @group.id %>/invitations">Invitations &amp; activity</a>
+    <a class="btn btn-secondary btn-small" href="/groups/<%= @group.id %>">Back to group</a>
+  </div>
+</div>
+
+<section class="card">
+  <form class="search-bar" action="/groups/<%= @group.id %>/invitations/new" method="get">
+    <div class="field">
+      <label for="invite-query">Display name</label>
+      <input
+        id="invite-query"
+        name="query"
+        type="search"
+        value="<%= h(@query) %>"
+        placeholder="Search by display name..."
+        required
+      >
+    </div>
+    <button type="submit">Search</button>
+  </form>
+
+  <% unless @query.empty? %>
+    <% if @search_results.empty? %>
+      <p class="subtitle section-spacer">No matching players found.</p>
+    <% else %>
+      <ul class="item-list section-spacer">
+        <% @search_results.each do |user| %>
+          <li class="item-row">
+            <div class="item-main">
+              <div class="item-name"><%= h(user.display_name) %></div>
+            </div>
+            <form class="inline-form" action="/groups/<%= @group.id %>/invitations" method="post">
+              <%= csrf_input %>
+              <input type="hidden" name="invitee_id" value="<%= user.id %>">
+              <button class="btn-small" type="submit">Invite</button>
+            </form>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  <% end %>
+</section>

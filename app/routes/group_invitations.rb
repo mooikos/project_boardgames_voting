@@ -10,6 +10,9 @@ module BoardgamesVoting
         app.get("/groups/:group_id/invitations") { groups_invitations_get }
         app.post("/groups/:group_id/invitations") { groups_invitations_post }
 
+        app.before("/groups/:group_id/invitations/new") { require_login! }
+        app.get("/groups/:group_id/invitations/new") { groups_invitations_new_get }
+
         app.before("/groups/:group_id/invitations/:id") { require_login! }
         app.delete("/groups/:group_id/invitations/:id") { groups_invitations_delete }
       end
@@ -19,8 +22,18 @@ module BoardgamesVoting
           @group = load_member_group(params[:group_id])
           return unless @group
 
-          assign_invitations_page(@group.id)
+          @pending_invitations = settings.group_invitations_repo.for_group(@group.id)
+          @recent_events = settings.group_invitations_repo.events_for_group(@group.id)
           erb :"groups/invitations"
+        end
+
+        def groups_invitations_new_get
+          @group = load_member_group(params[:group_id])
+          return unless @group
+
+          @query = params[:query].to_s.strip
+          @search_results = search_invite_candidates(group_id: @group.id, query: @query)
+          erb :"groups/invitations_new"
         end
 
         def groups_invitations_post
@@ -46,13 +59,6 @@ module BoardgamesVoting
         end
 
         private
-
-        def assign_invitations_page(group_id)
-          @query = params[:query].to_s.strip
-          @pending_invitations = settings.group_invitations_repo.for_group(group_id)
-          @recent_events = settings.group_invitations_repo.events_for_group(group_id)
-          @search_results = search_invite_candidates(group_id:, query: @query)
-        end
 
         def cancel_group_invitation(group_id:, invitation_id:)
           deleted = settings.group_invitations_repo.delete_for_group(

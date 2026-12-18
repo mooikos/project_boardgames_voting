@@ -15,22 +15,21 @@ RSpec.describe BoardgamesVoting::Web do
   describe "GET /groups/:group_id/invitations" do
     before { sign_in }
 
-    it "searches display names while excluding current members and pending invitees" do
+    it "lists pending invitations and recent group activity including left and removed events" do
       group = app.groups_repo.create(name: "Friday Night", creator_id: default_user.id)
       app.group_invitations_repo.invite(group_id: group.id, inviter_id: default_user.id, invitee_id: bob.id)
-      bobby = app.authenticator.register(
-        email: "bobby@example.test",
-        password: default_user_password,
-        display_name: "Bobby"
-      )
+      app.groups_repo.add_member(group_id: group.id, user_id: charlie.id)
+      app.groups_repo.remove_member(group_id: group.id, user_id: charlie.id, actor_id: charlie.id)
 
-      get "/groups/#{group.id}/invitations", query: "bob"
+      get "/groups/#{group.id}/invitations"
 
       expect(last_response.status).to eq(200)
-      expect(last_response.body).to include("Invite to Friday Night", bobby.display_name)
-      expect(last_response.body).to include("Invited by #{default_user.display_name}")
-      expect(last_response.body).to include("Recent invitation activity", "#{default_user.display_name} invited Bob")
-      expect(last_response.body).not_to include(%(value="#{bob.id}"))
+      expect(last_response.body).to include(
+        "Friday Night — Invitations &amp; Activity",
+        "Invited by #{default_user.display_name}"
+      )
+      expect(last_response.body).to include("Recent group activity", "#{default_user.display_name} invited Bob")
+      expect(last_response.body).to include("Charlie left the group", "href=\"/groups/#{group.id}/invitations/new\"")
     end
 
     it "returns 404 when the signed-in user is not a member of the group" do
@@ -46,6 +45,45 @@ RSpec.describe BoardgamesVoting::Web do
 
       it "redirects to /sessions/new" do
         get "/groups/1/invitations"
+
+        expect(last_response).to be_redirect
+        expect(last_response.location).to end_with("/sessions/new")
+      end
+    end
+  end
+
+  describe "GET /groups/:group_id/invitations/new" do
+    before { sign_in }
+
+    it "searches display names while excluding current members and pending invitees" do
+      group = app.groups_repo.create(name: "Friday Night", creator_id: default_user.id)
+      app.group_invitations_repo.invite(group_id: group.id, inviter_id: default_user.id, invitee_id: bob.id)
+      bobby = app.authenticator.register(
+        email: "bobby@example.test",
+        password: default_user_password,
+        display_name: "Bobby"
+      )
+
+      get "/groups/#{group.id}/invitations/new", query: "bob"
+
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).to include("Invite to Friday Night", bobby.display_name)
+      expect(last_response.body).not_to include(%(value="#{bob.id}"))
+    end
+
+    it "returns 404 when the signed-in user is not a member of the group" do
+      group = app.groups_repo.create(name: "Secret Crew", creator_id: bob.id)
+
+      get "/groups/#{group.id}/invitations/new"
+
+      expect(last_response.status).to eq(404)
+    end
+
+    context "when signed out" do
+      before { sign_out }
+
+      it "redirects to /sessions/new" do
+        get "/groups/1/invitations/new"
 
         expect(last_response).to be_redirect
         expect(last_response.location).to end_with("/sessions/new")

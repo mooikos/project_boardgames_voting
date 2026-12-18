@@ -1,50 +1,15 @@
 <div class="page-header">
   <div>
-    <h1>Invite to <%= h(@group.name) %></h1>
-    <p class="subtitle">Search registered players by display name. Invited players will see the invite when they visit or refresh their Group Invitations page.</p>
+    <h1><%= h(@group.name) %> — Invitations &amp; Activity</h1>
+    <p class="subtitle">Manage pending invitations and review recent group activity.</p>
   </div>
-  <a class="btn btn-secondary btn-small" href="/groups/<%= @group.id %>">Back to group</a>
+  <div class="row-actions">
+    <a class="btn btn-small" href="/groups/<%= @group.id %>/invitations/new">Invite players</a>
+    <a class="btn btn-secondary btn-small" href="/groups/<%= @group.id %>">Back to group</a>
+  </div>
 </div>
 
-<section class="card">
-  <form class="search-bar" action="/groups/<%= @group.id %>/invitations" method="get">
-    <div class="field">
-      <label for="invite-query">Display name</label>
-      <input
-        id="invite-query"
-        name="query"
-        type="search"
-        value="<%= h(@query) %>"
-        placeholder="Search by display name..."
-        required
-      >
-    </div>
-    <button type="submit">Search</button>
-  </form>
-
-  <% unless @query.empty? %>
-    <% if @search_results.empty? %>
-      <p class="subtitle section-spacer">No matching players found.</p>
-    <% else %>
-      <ul class="item-list section-spacer">
-        <% @search_results.each do |user| %>
-          <li class="item-row">
-            <div class="item-main">
-              <div class="item-name"><%= h(user.display_name) %></div>
-            </div>
-            <form class="inline-form" action="/groups/<%= @group.id %>/invitations" method="post">
-              <%= csrf_input %>
-              <input type="hidden" name="invitee_id" value="<%= user.id %>">
-              <button class="btn-small" type="submit">Invite</button>
-            </form>
-          </li>
-        <% end %>
-      </ul>
-    <% end %>
-  <% end %>
-</section>
-
-<section id="pending-invitations" class="section-spacer">
+<section id="pending-invitations">
   <h2>Pending invitations</h2>
   <% if @pending_invitations.empty? %>
     <div class="card">
@@ -72,8 +37,8 @@
 </section>
 
 <% if @recent_events.any? %>
-  <section id="invitation-history" class="section-spacer">
-    <h2>Recent invitation activity</h2>
+  <section id="group-activity" class="section-spacer">
+    <h2>Recent group activity</h2>
     <ul class="item-list">
       <% @recent_events.each do |event| %>
         <li class="item-row">
@@ -85,8 +50,12 @@
                 <%= h(event.invitee_name) %> accepted the invitation
               <% elsif event.action == "declined" %>
                 <%= h(event.invitee_name) %> declined the invitation
-              <% else %>
+              <% elsif event.action == "canceled" %>
                 <%= h(event.actor_name) %> canceled <%= h(event.invitee_name) %>'s invitation
+              <% elsif event.action == "left" %>
+                <%= h(event.invitee_name) %> left the group
+              <% else %>
+                <%= h(event.actor_name) %> removed <%= h(event.invitee_name) %> from the group
               <% end %>
             </div>
           </div>
