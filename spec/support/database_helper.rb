@@ -11,6 +11,7 @@ RSpec.configure do |config|
     TEST_DB[:group_invitations].delete
     TEST_DB[:group_memberships].delete
     TEST_DB[:groups].delete
+    TEST_DB[:users_owned].delete
     TEST_DB[:users_unplayed].delete
     TEST_DB[:votes].delete
     TEST_DB[:boardgames].delete

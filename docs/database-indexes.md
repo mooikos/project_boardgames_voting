@@ -35,6 +35,13 @@ Living documentation of every index in **Boardgames Voting** and the concrete qu
 | Primary key | `id` | `005_create_users_unplayed.rb` | Row identity |
 | Unique constraint | `(user_id, boardgame_id)` | `005_create_users_unplayed.rb` | Prevents duplicate unplayed markers per user & game; leftmost prefix (`user_id`) also backs per-user unplayed lookups (`WHERE user_id = ?`) and single-pair deletes (`WHERE user_id = ? AND boardgame_id = ?`) |
 
+## `users_owned`
+
+| Index / Constraint | Columns | Source Migration | Query / Purpose |
+| --- | --- | --- | --- |
+| Primary key | `id` | `011_create_users_owned.rb` | Row identity |
+| Unique constraint | `(user_id, boardgame_id)` | `011_create_users_owned.rb` | Prevents duplicate ownership markers per user & game; leftmost prefix (`user_id`) backs per-user (`WHERE user_id = ?`), multi-participant (`WHERE user_id IN (...)`), and single-pair delete lookups |
+
 ## `groups`
 
 | Index / Constraint | Columns | Source Migration | Query / Purpose |
