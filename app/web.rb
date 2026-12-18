@@ -23,7 +23,7 @@ require_relative "routes/bgg"
 require_relative "routes/boardgames"
 require_relative "routes/group_invitations"
 require_relative "routes/group_memberships"
-require_relative "routes/group_rankings"
+require_relative "routes/group_recommender"
 require_relative "routes/groups"
 require_relative "routes/rankings"
 require_relative "routes/sessions"
@@ -206,7 +206,7 @@ module BoardgamesVoting
     register Routes::Boardgames
     register Routes::GroupInvitations
     register Routes::GroupMemberships
-    register Routes::GroupRankings
+    register Routes::GroupRecommender
     register Routes::Groups
     register Routes::Rankings
     register Routes::Sessions

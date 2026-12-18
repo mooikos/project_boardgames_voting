@@ -1,0 +1,125 @@
+# frozen_string_literal: true
+
+module BoardgamesVoting
+  module Routes
+    module GroupRecommender
+      def self.registered(app)
+        app.helpers Actions, RecommenderHelpers
+
+        app.before("/groups/:group_id/recommender") { require_login! }
+        app.get("/groups/:group_id/recommender") { groups_recommender_get }
+      end
+
+      module Actions
+        def groups_recommender_get
+          @group = load_recommender_group(params[:group_id])
+          return unless @group
+
+          assign_recommender_data
+          erb :"groups/recommender"
+        end
+      end
+
+      module RecommenderHelpers
+        private
+
+        def load_recommender_group(raw_group_id)
+          group_id = parse_positive_int(raw_group_id)
+          unless group_id
+            render_invalid_recommender_request
+            return nil
+          end
+
+          group = settings.groups_repo.find_for_member(group_id:, user_id: current_user.id)
+          render_missing_recommender_group unless group
+          group
+        end
+
+        def assign_recommender_data
+          @members = settings.groups_repo.members(@group.id)
+          assign_recommender_filters(@members)
+          item_ids = settings.boardgames_repo.all_ids
+          @insufficient_games = item_ids.size < 2
+          @ranked_games = compute_recommendations(item_ids:)
+        end
+
+        def assign_recommender_filters(members)
+          submitted = params[:submitted] == "1"
+          @selected_participants = select_participants(members:, submitted:)
+          @selected_participant_ids = @selected_participants.to_set(&:id)
+          @owned_only = owned_only_selected?(submitted:)
+          @metadata_filter = BoardgamesVoting::Boardgames::MetadataFilter.from_params(params)
+        end
+
+        def select_participants(members:, submitted:)
+          return members unless submitted
+
+          requested_ids = Array(params[:participant_ids]).filter_map { |raw| parse_positive_int(raw) }.to_set
+          members.select { |member| requested_ids.include?(member.id) }
+        end
+
+        def owned_only_selected?(submitted:)
+          return true unless submitted
+
+          params[:owned_only] == "1"
+        end
+
+        def compute_recommendations(item_ids:)
+          if @insufficient_games || @selected_participants.empty?
+            @unfiltered_ranked_count = 0
+            return []
+          end
+
+          ranked = rank_participants_boardgames(item_ids:, participants: @selected_participants)
+          @unfiltered_ranked_count = ranked.size
+          apply_recommender_filters(ranked)
+        end
+
+        def apply_recommender_filters(ranked)
+          owned_ids = participant_owned_game_ids
+          ranked.select do |entry|
+            ownership_ok = !@owned_only || owned_ids.include?(entry.boardgame.id)
+            ownership_ok && @metadata_filter.matches?(entry.boardgame)
+          end
+        end
+
+        def participant_owned_game_ids
+          return Set.new unless @owned_only
+
+          settings.users_owned_repo.boardgame_ids_for_users(@selected_participants.map(&:id))
+        end
+
+        def rank_participants_boardgames(item_ids:, participants:)
+          member_profiles = participants.map { |member| build_recommender_profile(member:, item_ids:) }
+          compared_ids = recommender_compared_game_ids(member_profiles)
+          boardgames = settings.boardgames_repo.find_by_ids(compared_ids)
+          settings.group_ranker.rank(boardgames:, member_profiles:)
+        end
+
+        def recommender_compared_game_ids(member_profiles)
+          member_profiles.flat_map do |profile|
+            profile.ratings_by_game_id.filter_map { |id, rating| id if rating.comparisons.positive? }
+          end.uniq
+        end
+
+        def build_recommender_profile(member:, item_ids:)
+          votes = settings.votes_repo.for_voter(member.id)
+          unplayed_game_ids = settings.users_unplayed_repo.boardgame_ids_for_user(member.id)
+          engine = PairwiseVoting::Engine.new(item_ids:, votes:, excluded_item_ids: unplayed_game_ids)
+          ratings_by_game_id = engine.rankings.to_h { |rating| [rating.item_id, rating] }
+          BoardgamesVoting::Groups::MemberProfile.new(
+            user_id: member.id, ratings_by_game_id:, unplayed_game_ids:
+          )
+        end
+
+        def render_invalid_recommender_request
+          render_error(status_code: 400, title: "Invalid request", message: "A valid group ID is required.")
+        end
+
+        def render_missing_recommender_group
+          render_error(status_code: 404, title: "Group not found", message: "That group could not be found.")
+        end
+      end
+    end
+  end
+end

@@ -329,6 +329,38 @@ button[type="submit"]:hover {
   color: var(--notice-text);
 }
 
+.callout-info {
+  padding: 0.85rem 1.1rem;
+  border-radius: var(--radius);
+  border: 1px solid #e0b354;
+  border-left: 4px solid #c98a1c;
+  background: #fff6df;
+  color: #5d3e08;
+  font-size: 0.9rem;
+}
+
+.callout-info a {
+  color: #7c4d00;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.participant-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.25rem;
+}
+
+.recommender-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+
 /* ==========================================================================
    Cards, grids & lists
    ========================================================================== */

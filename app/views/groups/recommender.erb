@@ -1,0 +1,117 @@
+<div class="page-header">
+  <div>
+    <h1><%= h(@group.name) %> — Game Recommender</h1>
+    <p class="subtitle">Pick who is joining tonight to combine their preference scores with equal weight.</p>
+  </div>
+  <div class="row-actions">
+    <a class="btn btn-secondary btn-small" href="/groups/<%= @group.id %>">Group details</a>
+    <a class="btn btn-secondary btn-small" href="/groups">Back to groups</a>
+  </div>
+</div>
+
+<section class="card">
+  <form class="form-stack" action="/groups/<%= @group.id %>/recommender" method="get">
+    <input type="hidden" name="submitted" value="1">
+
+    <fieldset class="choice-group">
+      <legend>Participants joining tonight</legend>
+      <div class="participant-list">
+        <% @members.each do |member| %>
+          <label class="checkbox-row">
+            <input
+              type="checkbox"
+              name="participant_ids[]"
+              value="<%= member.id %>"
+              <%= " checked" if @selected_participant_ids.include?(member.id) %>
+            >
+            <span><%= h(member.display_name) %></span>
+          </label>
+        <% end %>
+      </div>
+    </fieldset>
+
+    <div class="filter-bar">
+      <%= erb :_metadata_filters, layout: false %>
+    </div>
+
+    <div class="recommender-footer">
+      <label class="checkbox-row">
+        <input
+          id="recommender-owned-only"
+          type="checkbox"
+          name="owned_only"
+          value="1"
+          <%= " checked" if @owned_only %>
+        >
+        <span>Owned by participants only</span>
+      </label>
+
+      <div class="filter-actions">
+        <button class="btn-small" type="submit">Update recommendations</button>
+        <a class="btn btn-secondary btn-small" href="/groups/<%= @group.id %>/recommender">Reset</a>
+      </div>
+    </div>
+  </form>
+</section>
+
+<% if @owned_only %>
+  <div class="callout-info section-spacer" role="note">
+    <strong>Showing only games owned by selected participants.</strong>
+    Make sure everyone marks the games they own on the <a href="/boardgames">Boardgames catalog</a> — or uncheck
+    <em>Owned by participants only</em> above to see all compared games.
+  </div>
+<% end %>
+
+<section class="section-spacer">
+  <% if @insufficient_games %>
+    <div class="card">
+      <p>Need at least 2 games in the catalog to recommend games.</p>
+    </div>
+  <% elsif @selected_participants.empty? %>
+    <div class="card">
+      <p>Select at least one participant above to see game recommendations.</p>
+    </div>
+  <% elsif @unfiltered_ranked_count.zero? %>
+    <div class="card">
+      <p>None of the selected participants have compared any games yet.</p>
+      <p><a class="btn btn-secondary" href="/votes/new">Compare games</a></p>
+    </div>
+  <% elsif @ranked_games.empty? %>
+    <div class="card">
+      <% if @owned_only %>
+        <p>No compared games match your filters among games marked as owned by the selected participants.</p>
+        <p>
+          <a class="btn btn-secondary btn-small" href="/boardgames">Mark owned games</a>
+        </p>
+      <% else %>
+        <p>No compared games match your current filters.</p>
+      <% end %>
+    </div>
+  <% else %>
+    <ol class="item-list">
+      <% @ranked_games.each_with_index do |entry, index| %>
+        <li class="item-row">
+          <div class="item-main">
+            <span class="rank-num"><%= index + 1 %></span>
+            <% if entry.boardgame.thumbnail_url %>
+              <img
+                class="game-thumb"
+                src="<%= h(entry.boardgame.thumbnail_url) %>"
+                alt="<%= h(entry.boardgame.name) %>"
+              >
+            <% end %>
+            <div>
+              <div class="item-name"><%= h(entry.boardgame.name) %></div>
+              <% metadata_parts = game_metadata_parts(entry.boardgame) %>
+              <div class="item-meta">
+                <%= entry.compared_members_count %> of <%= entry.total_members_count %> participants compared<% if entry.unplayed_members_count.positive? %> · <% if entry.unplayed_members_count == 1 %>1 hasn't played<% else %><%= entry.unplayed_members_count %> haven't played<% end %><% end %><% if metadata_parts.any? %> · <%= h(metadata_parts.join(" · ")) %><% end %> ·
+                <a href="<%= h(entry.boardgame.bgg_url) %>" target="_blank" rel="noopener noreferrer">View on BGG</a>
+              </div>
+            </div>
+          </div>
+          <span class="badge">score: <%= entry.score %></span>
+        </li>
+      <% end %>
+    </ol>
+  <% end %>
+</section>

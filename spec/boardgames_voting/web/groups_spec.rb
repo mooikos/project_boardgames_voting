@@ -72,7 +72,7 @@ RSpec.describe BoardgamesVoting::Web do
   describe "GET /groups/:id" do
     before { sign_in }
 
-    it "renders group members and links to combined rankings and invitations" do
+    it "renders group members and links to the game recommender and invitations" do
       group = app.groups_repo.create(name: "Friday Night", creator_id: default_user.id)
       app.groups_repo.add_member(group_id: group.id, user_id: bob.id)
 
@@ -81,7 +81,7 @@ RSpec.describe BoardgamesVoting::Web do
       expect(last_response.status).to eq(200)
       expect(last_response.body).to include("Friday Night", "Members (2)", "Bob")
       expect(last_response.body).to include(
-        "href=\"/groups/#{group.id}/rankings\"",
+        "href=\"/groups/#{group.id}/recommender\"",
         "href=\"/groups/#{group.id}/invitations\""
       )
     end
