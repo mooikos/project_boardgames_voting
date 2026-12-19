@@ -11,6 +11,8 @@ module BoardgamesVoting
     class CsrfProtection < Rack::Protection::AuthenticityToken
       EXPIRED_SESSION_MESSAGE = "Your session expired. Please log in again."
 
+      default_options reaction: :deny
+
       def deny(env)
         rack_session = env["rack.session"]
         return super if rack_session && rack_session[:user_id]

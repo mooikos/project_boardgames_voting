@@ -43,5 +43,23 @@ RSpec.describe BoardgamesVoting::Web do
       expect(last_response.status).to eq(403)
       expect(app.groups_repo.for_user(default_user.id)).to be_empty
     end
+
+    it "redirects signed-out stale form posts to /sessions/new with an expired-session notice" do
+      header "X-CSRF-Token", nil
+
+      post "/votes", left_id: wingspan.id, right_id: azul.id, outcome: "left"
+      expect(last_response).to be_redirect
+      expect(last_response.location).to end_with("/sessions/new")
+
+      follow_redirect!
+      expect(last_response.body).to include("Your session expired. Please log in again.")
+      expect(votes_repo.for_voter(default_user.id)).to be_empty
+    end
+
+    it "issues persistent session cookies with an explicit expiry date" do
+      get "/sessions/new"
+
+      expect(last_response.headers["set-cookie"]).to match(/expires=/i)
+    end
   end
 end

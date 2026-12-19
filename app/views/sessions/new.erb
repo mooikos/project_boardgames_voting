@@ -2,6 +2,10 @@
   <h1>Log in</h1>
   <p class="subtitle">Sign in to compare games and view your rankings.</p>
 
+  <% if @notice_message %>
+    <p class="notice" role="status"><%= h(@notice_message) %></p>
+  <% end %>
+
   <% if @error_message %>
     <p class="alert" role="alert"><%= h(@error_message) %></p>
   <% end %>
