@@ -34,48 +34,20 @@ module UiPages
       label.find_element(css: 'input[type="checkbox"]')
     end
 
-    def owned_only_checkbox
-      wait.until { driver.find_element(id: "recommender-owned-only") }
-    end
+    def owned_only_checkbox = wait.until { driver.find_element(id: "recommender-owned-only") }
+    def owned_reminder_callout = driver.find_elements(css: "main .callout-info").first
+    def game_filters_summary = collapsible_summary("Game filters")
+    def scoring_weights_summary = collapsible_summary("Scoring weights")
+    def preference_weight_input = wait.until { driver.find_element(id: "weight-preference") }
+    def vote_boost_weight_input = wait.until { driver.find_element(id: "weight-vote-boost") }
+    def unplayed_weight_input = wait.until { driver.find_element(id: "weight-unplayed") }
+    def play_recency_weight_input = wait.until { driver.find_element(id: "weight-play-recency") }
+    def update_button = driver.find_element(css: 'main form button[type="submit"]')
+    def ranking_rows = driver.find_elements(css: "main ol.item-list li")
 
-    def owned_reminder_callout
-      driver.find_elements(css: "main .callout-info").first
-    end
-
-    def game_filters_summary
-      wait.until do
-        driver.find_elements(css: "details.collapsible-section summary").find do |el|
-          el.text.include?("Game filters")
-        end
-      end
-    end
-
-    def scoring_weights_summary
-      wait.until do
-        driver.find_elements(css: "details.collapsible-section summary").find do |el|
-          el.text.include?("Scoring weights")
-        end
-      end
-    end
-
-    def preference_weight_input
-      wait.until { driver.find_element(id: "weight-preference") }
-    end
-
-    def vote_boost_weight_input
-      wait.until { driver.find_element(id: "weight-vote-boost") }
-    end
-
-    def unplayed_weight_input
-      wait.until { driver.find_element(id: "weight-unplayed") }
-    end
-
-    def update_button
-      driver.find_element(css: 'main form button[type="submit"]')
-    end
-
-    def ranking_rows
-      driver.find_elements(css: "main ol.item-list li")
+    def log_play_link(game_name)
+      row = wait.until { ranking_rows.find { |item| item.text.include?(game_name) } }
+      row.find_element(css: 'a[href*="/plays/new"]')
     end
 
     # Actions
@@ -112,6 +84,15 @@ module UiPages
       self
     end
 
+    def enter_play_recency_weight(value)
+      fill_input("weight-play-recency", value)
+      self
+    end
+
+    def click_log_play(game_name)
+      log_play_link(game_name).click
+    end
+
     def submit_filters
       button = update_button
       button.click
@@ -130,6 +111,14 @@ module UiPages
 
     def owned_reminder_visible?
       !owned_reminder_callout.nil?
+    end
+
+    private
+
+    def collapsible_summary(label)
+      wait.until do
+        driver.find_elements(css: "details.collapsible-section summary").find { |el| el.text.include?(label) }
+      end
     end
   end
 end
