@@ -2,7 +2,7 @@
 
 require "date"
 require "sequel"
-require_relative "../bgg"
+require_relative "../bgg/types"
 
 module BoardgamesVoting
   module GroupPlays
