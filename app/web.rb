@@ -14,6 +14,7 @@ require_relative "../lib/boardgames_voting/group_invitations/repository"
 require_relative "../lib/boardgames_voting/group_plays/repository"
 require_relative "../lib/boardgames_voting/groups/ranker"
 require_relative "../lib/boardgames_voting/groups/repository"
+require_relative "../lib/boardgames_voting/security/csrf_protection"
 require_relative "../lib/boardgames_voting/signup_invite_codes/repository"
 require_relative "../lib/boardgames_voting/users/repository"
 require_relative "../lib/boardgames_voting/users_owned/repository"
@@ -207,13 +208,16 @@ module BoardgamesVoting
       @session_secret ||= SecureRandom.hex(64)
     end
 
+    SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60
+
     use Rack::Session::Cookie,
         key: "boardgames_voting.session",
         httponly: true,
         same_site: :lax,
         secure: production?,
+        expire_after: SESSION_MAX_AGE_SECONDS,
         secret: session_secret
-    use Rack::Protection::AuthenticityToken
+    use Security::CsrfProtection
 
     register Routes::Bgg
     register Routes::Boardgames

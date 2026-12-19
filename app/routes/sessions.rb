@@ -33,6 +33,7 @@ module BoardgamesVoting
         end
 
         def sessions_new_get
+          @notice_message = session.delete(:session_notice)
           erb :"sessions/new"
         end
 
