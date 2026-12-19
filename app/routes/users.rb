@@ -8,6 +8,12 @@ module BoardgamesVoting
 
         app.post("/users") { users_post }
         app.get("/users/new") { users_new_get }
+
+        app.before("/users/me") { require_login! }
+        app.patch("/users/me") { users_me_patch }
+
+        app.before("/users/me/edit") { require_login! }
+        app.get("/users/me/edit") { users_me_edit_get }
       end
 
       module Helpers
@@ -25,6 +31,23 @@ module BoardgamesVoting
           redirect "/votes/new"
         rescue BoardgamesVoting::Auth::ValidationError, BoardgamesVoting::Auth::DuplicateEmailError => e
           render_user_error(e.message)
+        end
+
+        def users_me_edit_get
+          @display_name = current_user.display_name
+          @notice_message = session.delete(:account_notice)
+          erb :"users/edit"
+        end
+
+        def users_me_patch
+          settings.authenticator.update_display_name(
+            user_id: current_user.id,
+            display_name: params[:display_name].to_s
+          )
+          session[:account_notice] = "Display name updated."
+          redirect "/users/me/edit"
+        rescue BoardgamesVoting::Auth::ValidationError => e
+          render_profile_error(e.message)
         end
 
         private
@@ -64,6 +87,13 @@ module BoardgamesVoting
           @display_name = params[:display_name].to_s
           @invite_code = params[:invite_code].to_s
           erb :"users/new"
+        end
+
+        def render_profile_error(message)
+          status 422
+          @error_message = message
+          @display_name = params[:display_name].to_s
+          erb :"users/edit"
         end
       end
     end

@@ -42,6 +42,12 @@ module BoardgamesVoting
         @users_repo.find(id)
       end
 
+      def update_display_name(user_id:, display_name:)
+        normalized_name = display_name.to_s.strip
+        validate_display_name!(normalized_name)
+        @users_repo.update_display_name(id: user_id, display_name: normalized_name)
+      end
+
       private
 
       def default_bcrypt_cost

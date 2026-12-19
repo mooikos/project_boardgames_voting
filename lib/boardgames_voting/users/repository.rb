@@ -32,6 +32,13 @@ module BoardgamesVoting
         build_user(row)
       end
 
+      def update_display_name(id:, display_name:)
+        updated = users.where(id:).update(display_name:, updated_at: Time.now.utc)
+        return nil if updated.zero?
+
+        find(id)
+      end
+
       def find_credentials_by_email(email)
         row = users.where(email:).first
         return nil unless row
