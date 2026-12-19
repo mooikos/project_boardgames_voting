@@ -51,6 +51,24 @@ RSpec.describe BoardgamesVoting::UsersOwned::Repository do
     end
   end
 
+  describe "#update_expanded_max_players, #expanded_max_players_for_user, and #max_expanded_players_for_users" do
+    it "stores and clears per-owner overrides and returns the highest max across multiple users" do
+      bob = create_bob
+      repository.mark(user_id: alice.id, boardgame_id: wingspan.id)
+      repository.mark(user_id: bob.id, boardgame_id: wingspan.id)
+
+      expect(repository.update_expanded_max_players(user_id: alice.id, boardgame_id: wingspan.id,
+                                                    expanded_max_players: 7)).to eq(1)
+      expect(repository.update_expanded_max_players(user_id: bob.id, boardgame_id: wingspan.id,
+                                                    expanded_max_players: 8)).to eq(1)
+      expect(repository.expanded_max_players_for_user(alice.id)).to eq(wingspan.id => 7)
+      expect(repository.max_expanded_players_for_users([alice.id, bob.id])).to eq(wingspan.id => 8)
+
+      repository.update_expanded_max_players(user_id: bob.id, boardgame_id: wingspan.id, expanded_max_players: nil)
+      expect(repository.max_expanded_players_for_users([alice.id, bob.id])).to eq(wingspan.id => 7)
+    end
+  end
+
   describe "#unmark" do
     it "removes only the specified user and boardgame pair" do
       repository.mark(user_id: alice.id, boardgame_id: wingspan.id)
