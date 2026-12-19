@@ -35,4 +35,17 @@ RSpec.describe "Page: /groups/:id" do
       expect(show_page.member_entries.join(" ")).not_to include("Bob")
     end
   end
+
+  it "wraps header action buttons cleanly on mobile without horizontal overflow" do
+    with_browser(app) do |driver, base_url, wait|
+      driver.manage.window.resize_to(390, 844)
+      log_in_default_user(driver:, base_url:, wait:)
+      show_page = UiPages::GroupShowPage.new(driver:, base_url:, wait:)
+      show_page.visit_group(group.id)
+      expect(show_page).to be_loaded
+
+      overflow = driver.execute_script("return document.documentElement.scrollWidth > window.innerWidth;")
+      expect(overflow).to be(false)
+    end
+  end
 end

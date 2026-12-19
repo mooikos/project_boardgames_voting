@@ -10,16 +10,13 @@
   >
 </div>
 <div class="field field-narrow">
-  <label for="filter-max-duration">Max duration (min)</label>
-  <input
-    id="filter-max-duration"
-    name="max_duration"
-    type="number"
-    min="1"
-    step="15"
-    value="<%= h(@metadata_filter.max_duration) %>"
-    placeholder="Any"
-  >
+  <label for="filter-max-duration">Max duration</label>
+  <select id="filter-max-duration" name="max_duration">
+    <option value="">Any</option>
+    <% [30, 45, 60, 90, 120, 180].each do |minutes| %>
+      <option value="<%= minutes %>"<%= " selected" if @metadata_filter.max_duration == minutes %>>Up to <%= minutes %> min</option>
+    <% end %>
+  </select>
 </div>
 <div class="field field-narrow">
   <label for="filter-min-complexity">Min complexity</label>
