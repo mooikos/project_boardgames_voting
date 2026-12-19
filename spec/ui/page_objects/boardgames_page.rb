@@ -39,12 +39,23 @@ module UiPages
       row.find_element(css: 'input[type="checkbox"]')
     end
 
+    def expansion_players_select(game_name)
+      row = wait.until { find_row(game_name) }
+      row.find_element(css: 'select[name="expanded_max_players"]')
+    end
+
     # Actions
 
     def toggle_owned(game_name)
       checkbox = owned_checkbox(game_name)
       checkbox.click
       wait_for_reload(checkbox)
+    end
+
+    def select_expanded_max_players(game_name, value)
+      select_el = expansion_players_select(game_name)
+      Selenium::WebDriver::Support::Select.new(select_el).select_by(:value, value.to_s)
+      wait_for_reload(select_el)
     end
 
     def toggle_owned_only

@@ -42,4 +42,22 @@ RSpec.describe "Page: /boardgames" do
       expect(boardgames_page.entries.join(" ")).to include(wingspan.name, azul.name)
     end
   end
+
+  it "lets owners set an expansion max player count and displays the updated chip" do
+    boardgames_repo.update_metadata(
+      bgg_id: wingspan.bgg_id,
+      metadata: BoardgamesVoting::Bgg::Metadata.new(min_players: 1, max_players: 5)
+    )
+
+    with_browser(app) do |driver, base_url, wait|
+      log_in_default_user(driver:, base_url:, wait:)
+      boardgames_page = UiPages::BoardgamesPage.new(driver:, base_url:, wait:)
+      boardgames_page.visit
+      boardgames_page.toggle_owned(wingspan.name)
+
+      boardgames_page.select_expanded_max_players(wingspan.name, 7)
+
+      expect(boardgames_page.entries.join(" ")).to include("1–7 players (w/ expansion)")
+    end
+  end
 end
