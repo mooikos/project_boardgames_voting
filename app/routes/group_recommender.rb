@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
+require "date"
+
 module BoardgamesVoting
   module Routes
     module GroupRecommender
       def self.registered(app)
-        app.helpers Actions, RecommenderHelpers
+        app.helpers Actions, ViewHelpers, RecommenderHelpers
 
         app.before("/groups/:group_id/recommender") { require_login! }
         app.get("/groups/:group_id/recommender") { groups_recommender_get }
@@ -17,6 +19,25 @@ module BoardgamesVoting
 
           assign_recommender_data
           erb :"groups/recommender"
+        end
+      end
+
+      module ViewHelpers
+        def format_last_played(played_on, today: Date.today)
+          return nil unless played_on
+
+          days_ago = (today - played_on).to_i
+          return "Last played today" if days_ago <= 0
+          return "Last played yesterday" if days_ago == 1
+          return "Last played #{days_ago} days ago" if days_ago <= 365
+
+          "Last played #{played_on.iso8601}"
+        end
+
+        def log_play_path(group_id:, boardgame_id:, participant_ids:)
+          pairs = [["boardgame_id", boardgame_id]]
+          participant_ids.each { |id| pairs << ["participant_ids[]", id] }
+          "/groups/#{group_id}/plays/new?#{Rack::Utils.build_query(pairs)}"
         end
       end
 
@@ -96,7 +117,10 @@ module BoardgamesVoting
           member_profiles = participants.map { |member| build_recommender_profile(member:, item_ids:) }
           compared_ids = recommender_compared_game_ids(member_profiles)
           boardgames = settings.boardgames_repo.find_by_ids(compared_ids)
-          active_group_ranker.rank(boardgames:, member_profiles:)
+          last_played_by_game_id = settings.group_plays_repo.last_played_by_boardgame(
+            group_id: @group.id, participant_ids: participants.map(&:id)
+          )
+          active_group_ranker.rank(boardgames:, member_profiles:, last_played_by_game_id:)
         end
 
         def active_group_ranker

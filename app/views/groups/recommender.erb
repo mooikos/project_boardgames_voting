@@ -8,6 +8,7 @@
   </div>
   <div class="row-actions">
     <a class="btn btn-secondary btn-small" href="/groups/<%= @group.id %>">Group details</a>
+    <a class="btn btn-secondary btn-small" href="/groups/<%= @group.id %>/plays">Play history</a>
     <a class="btn btn-secondary btn-small" href="/groups">Back to groups</a>
   </div>
 </div>
@@ -151,6 +152,32 @@
             </div>
             <p class="field-hint">Negative penalizes games participants haven't played; positive boosts them to try something new.</p>
           </div>
+
+          <div class="weight-control">
+            <label for="weight-play-recency">Play rotation weight</label>
+            <div class="weight-inputs">
+              <input
+                type="range"
+                min="0"
+                max="2"
+                step="0.1"
+                value="<%= @scoring_weights.play_recency_weight %>"
+                data-sync-target="weight-play-recency"
+                aria-label="Play rotation weight slider"
+              >
+              <input
+                id="weight-play-recency"
+                name="play_recency_weight"
+                type="number"
+                min="0"
+                max="2"
+                step="0.1"
+                value="<%= @scoring_weights.play_recency_weight %>"
+                data-default-value="0.5"
+              >
+            </div>
+            <p class="field-hint">Cools down recently played games so favorites rotate over time; halves at 14 days (default 0.5, 0 = off).</p>
+          </div>
         </div>
       </div>
     </details>
@@ -216,7 +243,7 @@
                 <a class="item-bgg-link" href="<%= h(entry.boardgame.bgg_url) %>" target="_blank" rel="noopener noreferrer">BGG ↗</a>
               </div>
               <div class="item-meta">
-                <%= entry.compared_members_count %> of <%= entry.total_members_count %> participants compared<% if entry.unplayed_members_count.positive? %> · <% if entry.unplayed_members_count == 1 %>1 hasn't played<% else %><%= entry.unplayed_members_count %> haven't played<% end %><% end %>
+                <%= entry.compared_members_count %> of <%= entry.total_members_count %> participants compared<% if entry.unplayed_members_count.positive? %> · <% if entry.unplayed_members_count == 1 %>1 hasn't played<% else %><%= entry.unplayed_members_count %> haven't played<% end %><% end %><% if entry.last_played_on %> · <%= h(format_last_played(entry.last_played_on)) %><% end %>
               </div>
               <% metadata_parts = game_metadata_parts(entry.boardgame) %>
               <% if metadata_parts.any? %>
@@ -228,7 +255,13 @@
               <% end %>
             </div>
           </div>
-          <span class="badge">score: <%= entry.score %></span>
+          <div class="row-actions">
+            <span class="badge">score: <%= entry.score %></span>
+            <a
+              class="btn btn-secondary btn-small"
+              href="<%= h(log_play_path(group_id: @group.id, boardgame_id: entry.boardgame.id, participant_ids: @selected_participants.map(&:id))) %>"
+            >Log play</a>
+          </div>
         </li>
       <% end %>
     </ol>

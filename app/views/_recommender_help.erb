@@ -8,6 +8,7 @@
       <li><strong>Preference score weight (0.0 to 2.0, default 1.0)</strong>: multiplies the combined normalized preference score.</li>
       <li><strong>More votes boost (0.0 to 2.0, default 0.0)</strong>: rewards participants who have made more comparisons overall, growing each voter's multiplier smoothly from <code>1.0×</code> as <code>1.0 + weight × log10(1 + total_comparisons)</code>.</li>
       <li><strong>Unplayed games weight (-2.0 to +2.0, default 0.0)</strong>: adds <code>weight × min_comparisons</code> for each selected participant who marked the game unplayed. Use a negative value to favor games everyone knows, or a positive value to surface games to try or teach.</li>
+      <li><strong>Play rotation weight (0.0 to 2.0, default 0.5)</strong>: cools down games logged recently for the selected participants using <code>-weight × min_comparisons / (1 + days_since / 14)</code>, halving at 14 days and leaving unlogged games unaffected. Set to <code>0.0</code> for pure preferences.</li>
       <li><strong>Only games owned by selected participants</strong>: filters the list to games owned by at least one selected participant without changing any scores.</li>
     </ul>
   </div>
