@@ -20,8 +20,19 @@ module BoardgamesVoting
         users_owned.where(user_id:, boardgame_id:).delete
       end
 
+      def update_expanded_max_players(user_id:, boardgame_id:, expanded_max_players:)
+        users_owned.where(user_id:, boardgame_id:).update(expanded_max_players:)
+      end
+
       def boardgame_ids_for_user(user_id)
         users_owned.where(user_id:).select_map(:boardgame_id).to_set
+      end
+
+      def expanded_max_players_for_user(user_id)
+        users_owned
+          .where(user_id:)
+          .exclude(expanded_max_players: nil)
+          .select_hash(:boardgame_id, :expanded_max_players)
       end
 
       def boardgame_ids_for_users(user_ids)
@@ -29,6 +40,18 @@ module BoardgamesVoting
         return Set.new if ids.empty?
 
         users_owned.where(user_id: ids).distinct.select_map(:boardgame_id).to_set
+      end
+
+      def max_expanded_players_for_users(user_ids)
+        ids = Array(user_ids).uniq
+        return {} if ids.empty?
+
+        users_owned
+          .where(user_id: ids)
+          .exclude(expanded_max_players: nil)
+          .group(:boardgame_id)
+          .select(:boardgame_id, Sequel.function(:max, :expanded_max_players).as(:max_players))
+          .to_h { |row| [row[:boardgame_id], row[:max_players]] }
       end
 
       private

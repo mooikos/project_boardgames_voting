@@ -35,6 +35,13 @@ module BoardgamesVoting
       def complexity
         metadata.complexity
       end
+
+      def with_expanded_max_players(override_max)
+        return self unless override_max&.positive?
+        return self if max_players && override_max <= max_players
+
+        with(metadata: metadata.with(max_players: override_max))
+      end
     end
   end
 end
