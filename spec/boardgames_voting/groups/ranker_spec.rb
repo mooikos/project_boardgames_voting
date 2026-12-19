@@ -132,17 +132,33 @@ RSpec.describe BoardgamesVoting::Groups::Ranker do
       expect(ranked.map { |entry| [entry.boardgame.name, entry.score] }).to eq([["Azul", 3], ["Catan", 2.3]])
     end
 
+    it "applies PlayRecencyRule cooldown to recently played games while leaving unlogged games unchanged" do
+      today = Date.new(2026, 12, 19)
+      last_played = { azul.id => today, wingspan.id => today - 14 }
+      args = { boardgames: [wingspan, azul], member_profiles: [alice_profile, bob_profile],
+               last_played_by_game_id: last_played, reference_date: today }
+      ranked = ranker.rank(**args)
+      no_cooldown_rules = BoardgamesVoting::Groups::ScoringWeights.new(play_recency_weight: 0.0).build_rules
+      unpenalized = described_class.new(rules: no_cooldown_rules).rank(**args)
+
+      expect(ranked.map { |entry| [entry.boardgame.name, entry.score, entry.last_played_on] })
+        .to eq([["Azul", 2, today], ["Wingspan", 1.5, today - 14]])
+      expect(unpenalized.map { |entry| [entry.boardgame.name, entry.score] }).to eq([["Azul", 3], ["Wingspan", 2]])
+    end
+
     it "parses, clamps, and defaults ScoringWeights safely from query params" do
       defaults = BoardgamesVoting::Groups::ScoringWeights.from_params({})
       custom = BoardgamesVoting::Groups::ScoringWeights.from_params(
-        preference_weight: "5.0", unplayed_weight: "-3.5", vote_boost_weight: "4.0"
+        preference_weight: "5.0", unplayed_weight: "-3.5", vote_boost_weight: "4.0", play_recency_weight: "0"
       )
       invalid = BoardgamesVoting::Groups::ScoringWeights.from_params(
-        preference_weight: "abc", unplayed_weight: "", vote_boost_weight: "bad"
+        preference_weight: "abc", unplayed_weight: "", vote_boost_weight: "bad", play_recency_weight: "nope"
       )
 
       expect(defaults).to be_default
-      expect(custom).to have_attributes(preference_weight: 2.0, unplayed_weight: -2.0, vote_boost_weight: 2.0)
+      expect(custom).to have_attributes(
+        preference_weight: 2.0, unplayed_weight: -2.0, vote_boost_weight: 2.0, play_recency_weight: 0.0
+      )
       expect(custom).not_to be_default
       expect(invalid).to eq(defaults)
     end

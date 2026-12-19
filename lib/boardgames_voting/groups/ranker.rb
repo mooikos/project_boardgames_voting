@@ -5,14 +5,14 @@ require_relative "scoring_rules"
 module BoardgamesVoting
   module Groups
     class Ranker
-      def initialize(rules: [NormalizedPreferenceSumRule.new])
+      def initialize(rules: ScoringWeights.new.build_rules)
         @rules = rules
       end
 
-      def rank(boardgames:, member_profiles:)
+      def rank(boardgames:, member_profiles:, last_played_by_game_id: {}, reference_date: Date.today)
         return [] if member_profiles.empty?
 
-        context = build_context(member_profiles)
+        context = build_context(member_profiles:, last_played_by_game_id:, reference_date:)
         boardgames
           .filter_map { |boardgame| build_ranked_boardgame(boardgame, context) }
           .sort_by { |entry| [-entry.score, -entry.compared_members_count, entry.boardgame.name] }
@@ -20,9 +20,9 @@ module BoardgamesVoting
 
       private
 
-      def build_context(member_profiles)
+      def build_context(member_profiles:, last_played_by_game_id:, reference_date:)
         min_comparisons = find_min_comparisons(member_profiles)
-        RankingContext.new(member_profiles:, min_comparisons:)
+        RankingContext.new(member_profiles:, min_comparisons:, last_played_by_game_id:, reference_date:)
       end
 
       def find_min_comparisons(member_profiles)
@@ -43,7 +43,8 @@ module BoardgamesVoting
           score: calculate_score(boardgame.id, context),
           compared_members_count: compared_count,
           unplayed_members_count: count_unplayed_members(boardgame.id, context.member_profiles),
-          total_members_count: context.member_profiles.size
+          total_members_count: context.member_profiles.size,
+          last_played_on: context.last_played_by_game_id[boardgame.id]
         )
       end
 
