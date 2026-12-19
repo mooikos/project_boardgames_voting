@@ -103,6 +103,24 @@ RSpec.describe BoardgamesVoting::Web do
       expect(last_response.body).to include("score: 1.48", "Custom")
     end
 
+    it "cools down recently played games by default and respects play_recency_weight=0" do
+      group = setup_weighted_friday_group
+      app.group_plays_repo.record(
+        BoardgamesVoting::GroupPlays::NewPlay.new(
+          group_id: group.id, boardgame_id: azul.id, played_on: Date.today,
+          participant_ids: [default_user.id, bob.id], recorded_by_user_id: default_user.id
+        )
+      )
+
+      get "/groups/#{group.id}/recommender"
+      expect(last_response.body.index(wingspan.name)).to be < last_response.body.index(azul.name)
+      expect(last_response.body).to include("Last played today", "score: 0.5")
+
+      get "/groups/#{group.id}/recommender", play_recency_weight: "0"
+      expect(last_response.body.index(azul.name)).to be < last_response.body.index(wingspan.name)
+      expect(last_response.body).to include("Custom")
+    end
+
     it "returns 404 when the signed-in user is not a member of the group" do
       group = app.groups_repo.create(name: "Secret Crew", creator_id: bob.id)
 
