@@ -1,0 +1,71 @@
+<div class="page-header">
+  <div>
+    <h1>Log a Play</h1>
+    <p class="subtitle">Record a game played with <%= h(@group.name) %> to keep recommendations rotating fairly.</p>
+  </div>
+  <a class="btn btn-secondary btn-small" href="/groups/<%= @group.id %>/plays">Back to play history</a>
+</div>
+
+<div class="card">
+  <% if @error %>
+    <p class="alert" role="alert"><%= h(@error) %></p>
+  <% end %>
+
+  <% if @boardgames.empty? %>
+    <p>Add at least one game to the <a href="/boardgames/new">Boardgames catalog</a> before logging a play.</p>
+  <% else %>
+    <form class="form-stack" action="/groups/<%= @group.id %>/plays" method="post">
+      <%= csrf_input %>
+
+      <div class="field">
+        <label for="play-boardgame">Boardgame</label>
+        <select id="play-boardgame" name="boardgame_id" required>
+          <option value="">Choose a game…</option>
+          <% @boardgames.each do |game| %>
+            <option value="<%= game.id %>"<%= " selected" if @selected_boardgame_id == game.id %>><%= h(game.name) %></option>
+          <% end %>
+        </select>
+      </div>
+
+      <div class="field field-narrow">
+        <label for="play-date">Played on</label>
+        <input id="play-date" name="played_on" type="date" value="<%= h(@played_on) %>" required>
+      </div>
+
+      <fieldset class="choice-group">
+        <legend>Who played?</legend>
+        <div class="participant-list">
+          <% @members.each do |member| %>
+            <label class="checkbox-row">
+              <input
+                type="checkbox"
+                name="participant_ids[]"
+                value="<%= member.id %>"
+                <%= " checked" if @selected_participant_ids.include?(member.id) %>
+              >
+              <span><%= h(member.display_name) %></span>
+            </label>
+          <% end %>
+        </div>
+        <p class="field-hint">Logging a play also clears this game from the selected players' Unplayed lists.</p>
+      </fieldset>
+
+      <div class="field">
+        <label for="play-notes">Notes (optional)</label>
+        <input
+          id="play-notes"
+          name="notes"
+          type="text"
+          maxlength="500"
+          value="<%= h(@notes) %>"
+          placeholder="Optional — e.g. close finish, expansion used"
+        >
+      </div>
+
+      <div class="row-actions">
+        <button type="submit">Log play</button>
+        <a class="btn btn-secondary" href="/groups/<%= @group.id %>/plays">Cancel</a>
+      </div>
+    </form>
+  <% end %>
+</div>
