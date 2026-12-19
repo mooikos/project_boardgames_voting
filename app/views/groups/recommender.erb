@@ -33,84 +33,129 @@
       </div>
     </fieldset>
 
-    <div class="filter-bar">
-      <%= erb :_metadata_filters, layout: false %>
-    </div>
-
-    <details class="weights-disclosure"<%= " open" unless @scoring_weights.default? %>>
+    <details class="collapsible-section"<%= " open" if @metadata_filter.active? || !@owned_only %>>
       <summary>
-        <span>Scoring weights</span>
-        <% unless @scoring_weights.default? %>
-          <span class="badge badge-preferred">Custom</span>
-        <% end %>
+        <span class="collapsible-title">Game filters</span>
+        <span class="collapsible-badges">
+          <% if @owned_only %>
+            <span class="badge">Owned only</span>
+          <% end %>
+          <% if @metadata_filter.active? %>
+            <span class="badge badge-preferred">Active</span>
+          <% end %>
+        </span>
       </summary>
-      <div class="weights-grid">
-        <div class="weight-control">
-          <label for="weight-preference">Preference score weight</label>
-          <div class="weight-inputs">
-            <input
-              type="range"
-              min="0"
-              max="2"
-              step="0.1"
-              value="<%= @scoring_weights.preference_weight %>"
-              data-sync-target="weight-preference"
-              aria-label="Preference score weight slider"
-            >
-            <input
-              id="weight-preference"
-              name="preference_weight"
-              type="number"
-              min="0"
-              max="2"
-              step="0.1"
-              value="<%= @scoring_weights.preference_weight %>"
-              data-default-value="1"
-            >
-          </div>
-          <p class="field-hint">Multiplier for combined normalized member preferences (default 1.0).</p>
-        </div>
+      <div class="collapsible-body">
+        <label class="checkbox-row">
+          <input
+            id="recommender-owned-only"
+            type="checkbox"
+            name="owned_only"
+            value="1"
+            <%= " checked" if @owned_only %>
+          >
+          <span>Only games owned by selected participants</span>
+        </label>
 
-        <div class="weight-control">
-          <label for="weight-unplayed">Unplayed games weight</label>
-          <div class="weight-inputs">
-            <input
-              type="range"
-              min="-2"
-              max="2"
-              step="0.1"
-              value="<%= @scoring_weights.unplayed_weight %>"
-              data-sync-target="weight-unplayed"
-              aria-label="Unplayed games weight slider"
-            >
-            <input
-              id="weight-unplayed"
-              name="unplayed_weight"
-              type="number"
-              min="-2"
-              max="2"
-              step="0.1"
-              value="<%= @scoring_weights.unplayed_weight %>"
-              data-default-value="0"
-            >
+        <div class="filter-bar">
+          <%= erb :_metadata_filters, layout: false %>
+        </div>
+      </div>
+    </details>
+
+    <details class="collapsible-section"<%= " open" unless @scoring_weights.default? %>>
+      <summary>
+        <span class="collapsible-title">Scoring weights</span>
+        <span class="collapsible-badges">
+          <% unless @scoring_weights.default? %>
+            <span class="badge badge-preferred">Custom</span>
+          <% end %>
+        </span>
+      </summary>
+      <div class="collapsible-body">
+        <div class="weights-grid">
+          <div class="weight-control">
+            <label for="weight-preference">Preference score weight</label>
+            <div class="weight-inputs">
+              <input
+                type="range"
+                min="0"
+                max="2"
+                step="0.1"
+                value="<%= @scoring_weights.preference_weight %>"
+                data-sync-target="weight-preference"
+                aria-label="Preference score weight slider"
+              >
+              <input
+                id="weight-preference"
+                name="preference_weight"
+                type="number"
+                min="0"
+                max="2"
+                step="0.1"
+                value="<%= @scoring_weights.preference_weight %>"
+                data-default-value="1"
+              >
+            </div>
+            <p class="field-hint">Multiplier for combined normalized member preferences (default 1.0).</p>
           </div>
-          <p class="field-hint">Negative penalizes games participants haven't played; positive boosts them to try something new.</p>
+
+          <div class="weight-control">
+            <label for="weight-vote-boost">More votes boost</label>
+            <div class="weight-inputs">
+              <input
+                type="range"
+                min="0"
+                max="2"
+                step="0.1"
+                value="<%= @scoring_weights.vote_boost_weight %>"
+                data-sync-target="weight-vote-boost"
+                aria-label="More votes boost slider"
+              >
+              <input
+                id="weight-vote-boost"
+                name="vote_boost_weight"
+                type="number"
+                min="0"
+                max="2"
+                step="0.1"
+                value="<%= @scoring_weights.vote_boost_weight %>"
+                data-default-value="0"
+              >
+            </div>
+            <p class="field-hint">Gives active voters a gentle edge starting at 1.0× and growing with total comparisons (default 0.0 = equal weight).</p>
+          </div>
+
+          <div class="weight-control">
+            <label for="weight-unplayed">Unplayed games weight</label>
+            <div class="weight-inputs">
+              <input
+                type="range"
+                min="-2"
+                max="2"
+                step="0.1"
+                value="<%= @scoring_weights.unplayed_weight %>"
+                data-sync-target="weight-unplayed"
+                aria-label="Unplayed games weight slider"
+              >
+              <input
+                id="weight-unplayed"
+                name="unplayed_weight"
+                type="number"
+                min="-2"
+                max="2"
+                step="0.1"
+                value="<%= @scoring_weights.unplayed_weight %>"
+                data-default-value="0"
+              >
+            </div>
+            <p class="field-hint">Negative penalizes games participants haven't played; positive boosts them to try something new.</p>
+          </div>
         </div>
       </div>
     </details>
 
     <div class="recommender-footer">
-      <label class="checkbox-row">
-        <input
-          id="recommender-owned-only"
-          type="checkbox"
-          name="owned_only"
-          value="1"
-          <%= " checked" if @owned_only %>
-        >
-        <span>Owned by participants only</span>
-      </label>
-
       <div class="filter-actions">
         <button class="btn-small" type="submit">Update recommendations</button>
         <a class="btn btn-secondary btn-small" href="/groups/<%= @group.id %>/recommender">Reset</a>
@@ -123,7 +168,7 @@
   <div class="callout-info section-spacer" role="note">
     <strong>Showing only games owned by selected participants.</strong>
     Make sure everyone marks the games they own on the <a href="/boardgames">Boardgames catalog</a> — or uncheck
-    <em>Owned by participants only</em> above to see all compared games.
+    <em>Only games owned by selected participants</em> under <em>Game filters</em> above to see all compared games.
   </div>
 <% end %>
 

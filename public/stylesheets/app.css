@@ -374,33 +374,76 @@ button[type="submit"]:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.collapsible-section {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.collapsible-section > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--border);
-}
-
-.weights-disclosure {
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--border);
-}
-
-.weights-disclosure > summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.88rem;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.9rem;
   font-weight: 600;
   color: var(--text);
   cursor: pointer;
   user-select: none;
 }
 
+.collapsible-section > summary::-webkit-details-marker {
+  display: none;
+}
+
+.collapsible-section > summary:hover {
+  background: var(--surface-subtle);
+}
+
+.collapsible-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.collapsible-title::before {
+  content: "▸";
+  display: inline-block;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  transition: transform 0.15s ease;
+}
+
+.collapsible-section[open] > summary .collapsible-title::before {
+  transform: rotate(90deg);
+}
+
+.collapsible-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.collapsible-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 0.9rem;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
 .weights-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
-  margin-top: 0.85rem;
 }
 
 @media (max-width: 640px) {

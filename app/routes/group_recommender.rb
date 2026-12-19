@@ -114,11 +114,16 @@ module BoardgamesVoting
         def build_recommender_profile(member:, item_ids:)
           votes = settings.votes_repo.for_voter(member.id)
           unplayed_game_ids = settings.users_unplayed_repo.boardgame_ids_for_user(member.id)
-          engine = PairwiseVoting::Engine.new(item_ids:, votes:, excluded_item_ids: unplayed_game_ids)
-          ratings_by_game_id = engine.rankings.to_h { |rating| [rating.item_id, rating] }
+          ratings_by_game_id = build_member_ratings(item_ids:, votes:, unplayed_game_ids:)
+          total_comparisons = votes.count { |vote| vote.outcome != :skip }
           BoardgamesVoting::Groups::MemberProfile.new(
-            user_id: member.id, ratings_by_game_id:, unplayed_game_ids:
+            user_id: member.id, ratings_by_game_id:, unplayed_game_ids:, total_comparisons:
           )
+        end
+
+        def build_member_ratings(item_ids:, votes:, unplayed_game_ids:)
+          engine = PairwiseVoting::Engine.new(item_ids:, votes:, excluded_item_ids: unplayed_game_ids)
+          engine.rankings.to_h { |rating| [rating.item_id, rating] }
         end
 
         def render_invalid_recommender_request
