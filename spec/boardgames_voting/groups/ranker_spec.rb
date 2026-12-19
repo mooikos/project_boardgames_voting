@@ -94,5 +94,32 @@ RSpec.describe BoardgamesVoting::Groups::Ranker do
 
       expect(ranked.first.score).to eq(1.5)
     end
+
+    it "applies UnplayedMembersRule bidirectionally for negative penalty and positive discovery boost" do
+      penalized = described_class.new(
+        rules: BoardgamesVoting::Groups::ScoringWeights.new(unplayed_weight: -0.5).build_rules
+      )
+      boosted = described_class.new(
+        rules: BoardgamesVoting::Groups::ScoringWeights.new(unplayed_weight: 0.5).build_rules
+      )
+
+      penalized_ranked = penalized.rank(boardgames: [wingspan, azul], member_profiles: [alice_profile, bob_profile])
+      boosted_ranked = boosted.rank(boardgames: [wingspan, azul], member_profiles: [alice_profile, bob_profile])
+
+      expect(penalized_ranked.map { |entry| [entry.boardgame.name, entry.score] }).to eq([["Azul", 3], ["Wingspan", 1]])
+      expect(boosted_ranked.map { |entry| [entry.boardgame.name, entry.score] })
+        .to eq([["Azul", 3], ["Wingspan", 3]])
+    end
+
+    it "parses, clamps, and defaults ScoringWeights safely from query params" do
+      defaults = BoardgamesVoting::Groups::ScoringWeights.from_params({})
+      custom = BoardgamesVoting::Groups::ScoringWeights.from_params(preference_weight: "5.0", unplayed_weight: "-3.5")
+      invalid = BoardgamesVoting::Groups::ScoringWeights.from_params(preference_weight: "abc", unplayed_weight: "")
+
+      expect(defaults).to be_default
+      expect(custom).to have_attributes(preference_weight: 2.0, unplayed_weight: -2.0)
+      expect(custom).not_to be_default
+      expect(invalid).to eq(defaults)
+    end
   end
 end
