@@ -43,6 +43,22 @@ RSpec.describe BoardgamesVoting::Web do
       expect(last_response.body).to include("No ranked games match your current filters.")
     end
 
+    it "honors the signed-in user's owned expanded_max_players override when filtering by players" do
+      boardgames_repo.update_metadata(
+        bgg_id: wingspan.bgg_id,
+        metadata: BoardgamesVoting::Bgg::Metadata.new(min_players: 1, max_players: 5)
+      )
+      app.users_owned_repo.mark(user_id: default_user.id, boardgame_id: wingspan.id)
+      app.users_owned_repo.update_expanded_max_players(
+        user_id: default_user.id, boardgame_id: wingspan.id, expanded_max_players: 7
+      )
+
+      get "/rankings", players: "7"
+
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).to include(wingspan.name, "1–7 players (w/ expansion)")
+    end
+
     context "when signed out" do
       before { sign_out }
 

@@ -121,6 +121,23 @@ RSpec.describe BoardgamesVoting::Web do
       expect(last_response.body).to include("Custom")
     end
 
+    it "uses the highest expanded_max_players among selected owners for player filtering" do
+      group = setup_weighted_friday_group
+      boardgames_repo.update_metadata(
+        bgg_id: wingspan.bgg_id,
+        metadata: BoardgamesVoting::Bgg::Metadata.new(min_players: 1, max_players: 5)
+      )
+      app.users_owned_repo.update_expanded_max_players(
+        user_id: default_user.id, boardgame_id: wingspan.id, expanded_max_players: 7
+      )
+
+      get "/groups/#{group.id}/recommender", players: "7"
+      expect(last_response.body).to include(wingspan.name, "1–7 players (w/ expansion)")
+
+      get "/groups/#{group.id}/recommender", participant_ids: [bob.id.to_s], owned_only: "0", players: "7"
+      expect(last_response.body).not_to include("1–7 players (w/ expansion)")
+    end
+
     it "returns 404 when the signed-in user is not a member of the group" do
       group = app.groups_repo.create(name: "Secret Crew", creator_id: bob.id)
 

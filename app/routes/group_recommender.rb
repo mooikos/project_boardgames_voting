@@ -6,7 +6,7 @@ module BoardgamesVoting
   module Routes
     module GroupRecommender
       def self.registered(app)
-        app.helpers Actions, ViewHelpers, RecommenderHelpers
+        app.helpers Actions, ViewHelpers, FilterHelpers, RecommenderHelpers
 
         app.before("/groups/:group_id/recommender") { require_login! }
         app.get("/groups/:group_id/recommender") { groups_recommender_get }
@@ -41,28 +41,8 @@ module BoardgamesVoting
         end
       end
 
-      module RecommenderHelpers
+      module FilterHelpers
         private
-
-        def load_recommender_group(raw_group_id)
-          group_id = parse_positive_int(raw_group_id)
-          unless group_id
-            render_invalid_recommender_request
-            return nil
-          end
-
-          group = settings.groups_repo.find_for_member(group_id:, user_id: current_user.id)
-          render_missing_recommender_group unless group
-          group
-        end
-
-        def assign_recommender_data
-          @members = settings.groups_repo.members(@group.id)
-          assign_recommender_filters(@members)
-          item_ids = settings.boardgames_repo.all_ids
-          @insufficient_games = item_ids.size < 2
-          @ranked_games = compute_recommendations(item_ids:)
-        end
 
         def assign_recommender_filters(members)
           submitted = params[:submitted] == "1"
@@ -86,6 +66,30 @@ module BoardgamesVoting
           return params[:owned_only] == "1" if submitted
 
           true
+        end
+      end
+
+      module RecommenderHelpers
+        private
+
+        def load_recommender_group(raw_group_id)
+          group_id = parse_positive_int(raw_group_id)
+          unless group_id
+            render_invalid_recommender_request
+            return nil
+          end
+
+          group = settings.groups_repo.find_for_member(group_id:, user_id: current_user.id)
+          render_missing_recommender_group unless group
+          group
+        end
+
+        def assign_recommender_data
+          @members = settings.groups_repo.members(@group.id)
+          assign_recommender_filters(@members)
+          item_ids = settings.boardgames_repo.all_ids
+          @insufficient_games = item_ids.size < 2
+          @ranked_games = compute_recommendations(item_ids:)
         end
 
         def compute_recommendations(item_ids:)
@@ -114,13 +118,21 @@ module BoardgamesVoting
         end
 
         def rank_participants_boardgames(item_ids:, participants:)
+          participant_ids = participants.map(&:id)
           member_profiles = participants.map { |member| build_recommender_profile(member:, item_ids:) }
-          compared_ids = recommender_compared_game_ids(member_profiles)
-          boardgames = settings.boardgames_repo.find_by_ids(compared_ids)
+          boardgames = load_recommender_boardgames(member_profiles:, participant_ids:)
           last_played_by_game_id = settings.group_plays_repo.last_played_by_boardgame(
-            group_id: @group.id, participant_ids: participants.map(&:id)
+            group_id: @group.id, participant_ids:
           )
           active_group_ranker.rank(boardgames:, member_profiles:, last_played_by_game_id:)
+        end
+
+        def load_recommender_boardgames(member_profiles:, participant_ids:)
+          compared_ids = recommender_compared_game_ids(member_profiles)
+          expanded = settings.users_owned_repo.max_expanded_players_for_users(participant_ids)
+          settings.boardgames_repo.find_by_ids(compared_ids).map do |game|
+            game.with_expanded_max_players(expanded[game.id])
+          end
         end
 
         def active_group_ranker
