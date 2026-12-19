@@ -31,6 +31,10 @@ module UiPages
       wait.until { driver.find_element(css: 'main a[href$="/invitations"]') }
     end
 
+    def edit_group_link
+      wait.until { driver.find_element(css: 'main a[href$="/edit"]') }
+    end
+
     def member_rows
       driver.find_elements(css: "#group-members ul.item-list li")
     end
@@ -43,6 +47,10 @@ module UiPages
 
     def click_invite_players
       invitations_link.click
+    end
+
+    def click_edit_group
+      edit_group_link.click
     end
 
     def remove_member(display_name, accept: true)
