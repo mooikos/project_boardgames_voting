@@ -577,12 +577,12 @@ button[type="submit"]:hover {
 
 .badge {
   display: inline-block;
-  padding: 0.2rem 0.6rem;
+  padding: 0.2rem 0.65rem;
   border-radius: 999px;
   background: var(--surface-subtle);
-  color: var(--text-muted);
+  color: var(--text);
   font-size: 0.8rem;
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -862,7 +862,7 @@ button[type="submit"]:hover {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.9rem 1.25rem;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid #d5c5ab;
 }
 
 .item-row:last-child {
@@ -931,12 +931,13 @@ button[type="submit"]:hover {
 
 .meta-chip {
   display: inline-block;
-  padding: 0.1rem 0.48rem;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface-subtle);
+  padding: 0.08rem 0.42rem;
+  border-radius: 5px;
+  border: 1px solid rgba(108, 93, 76, 0.22);
+  background: var(--bg);
   color: var(--text-muted);
-  font-size: 0.76rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -988,10 +989,25 @@ button[type="submit"]:hover {
     padding: 0.9rem;
   }
 
-  .item-row {
-    flex-wrap: wrap;
+  .item-list {
+    display: flex;
+    flex-direction: column;
     gap: 0.65rem;
-    padding: 0.75rem 0.9rem;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .item-row,
+  .item-row:last-child {
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    padding: 0.8rem 0.9rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
   }
 
   .item-row > .item-main {
@@ -1001,13 +1017,12 @@ button[type="submit"]:hover {
   .item-row > .row-actions,
   .item-row > .ownership-controls {
     width: 100%;
-    justify-content: space-between;
-    padding-top: 0.5rem;
-    border-top: 1px solid var(--border);
+    justify-content: flex-end;
+    gap: 0.55rem;
+    padding-top: 0.45rem;
+    border-top: 1px dashed rgba(108, 93, 76, 0.22);
   }
 
-  .item-row > .row-actions > :only-child,
-  .item-row > .ownership-controls > :only-child,
   .item-row > .badge {
     margin-left: auto;
   }
