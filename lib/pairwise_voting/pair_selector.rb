@@ -2,6 +2,8 @@
 
 module PairwiseVoting
   class PairSelector
+    DEFAULT_PLACEMENT_THRESHOLD = 5
+
     def initialize(item_ids:, compared_pairs: [], excluded_ids: [])
       sorted_ids = item_ids.uniq.sort
       raise InsufficientItemsError, "At least 2 distinct items are required" if sorted_ids.size < 2
@@ -25,13 +27,13 @@ module PairwiseVoting
       @excluded_ids.add(item_id)
     end
 
-    def select(scores: {})
+    def select(scores: {}, placement_threshold: DEFAULT_PLACEMENT_THRESHOLD)
       active_ids = active_item_ids
       comparison_counts = active_comparison_counts(active_ids)
       eligible_ids = eligible_first_items(active_ids, comparison_counts)
       return nil if eligible_ids.empty?
 
-      first_id = pick_least_compared(eligible_ids, comparison_counts)
+      first_id = pick_first_item(eligible_ids, comparison_counts, placement_threshold)
       partners = uncompared_partners_for(first_id, active_ids)
       second_id = pick_best_partner(first_id, partners, comparison_counts, scores)
       build_matchup(first_id, second_id)
@@ -72,6 +74,13 @@ module PairwiseVoting
       active_ids.reject { |id| id == first_id || compared.include?(id) }
     end
 
+    def pick_first_item(eligible_ids, comparison_counts, placement_threshold)
+      needs_placement = eligible_ids.any? { |id| comparison_counts[id] < placement_threshold }
+      return pick_least_compared(eligible_ids, comparison_counts) if needs_placement
+
+      eligible_ids.sample
+    end
+
     def pick_best_partner(first_id, partners, comparison_counts, scores)
       candidates = filter_closest_by_score(first_id, partners, scores)
       pick_least_compared(candidates, comparison_counts)
@@ -81,8 +90,12 @@ module PairwiseVoting
       return partners if scores.empty?
 
       first_score = scores.fetch(first_id, 0)
-      min_distance = partners.map { |id| (scores.fetch(id, 0) - first_score).abs }.min
-      partners.select { |id| (scores.fetch(id, 0) - first_score).abs == min_distance }
+      min_distance = partners.map { |id| score_distance(first_score, scores.fetch(id, 0)) }.min
+      partners.select { |id| score_distance(first_score, scores.fetch(id, 0)) == min_distance }
+    end
+
+    def score_distance(first_score, partner_score)
+      (partner_score - first_score).abs.round(6)
     end
 
     def pick_least_compared(candidates, comparison_counts)

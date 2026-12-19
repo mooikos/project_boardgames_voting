@@ -120,6 +120,24 @@ RSpec.describe PairwiseVoting::PairSelector do
           expect([matchup.left_id, matchup.right_id]).to include("item_a")
         end
       end
+
+      it "stops locking onto the single least-compared item once all eligible items meet placement_threshold" do
+        selector = described_class.new(
+          item_ids: %w[item_a item_b item_c item_d item_e],
+          compared_pairs: [
+            %w[item_a item_b], %w[item_a item_c],
+            %w[item_b item_c], %w[item_b item_d],
+            %w[item_c item_d], %w[item_d item_e], %w[item_e item_b]
+          ]
+        )
+
+        pairs_without_e = 40.times.count do
+          matchup = selector.select(placement_threshold: 2)
+          ![matchup.left_id, matchup.right_id].include?("item_e")
+        end
+
+        expect(pairs_without_e).to be_positive
+      end
     end
   end
 

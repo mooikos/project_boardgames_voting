@@ -17,7 +17,7 @@ module PairwiseVoting
     end
 
     def next_matchup
-      scores = rankings.to_h { |rating| [rating.item_id, rating.score] }
+      scores = rankings.to_h { |rating| [rating.item_id, placement_rate(rating)] }
       @pair_selector.select(scores:)
     end
 
@@ -45,6 +45,10 @@ module PairwiseVoting
       return if VALID_OUTCOMES.include?(outcome)
 
       raise UnknownOutcomeError, "Unknown outcome: #{outcome.inspect}"
+    end
+
+    def placement_rate(rating)
+      (rating.score + 0.5) / (rating.comparisons + 1.0)
     end
 
     def calculate_results(active_ids)
