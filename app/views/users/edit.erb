@@ -1,0 +1,41 @@
+<div class="page-header">
+  <div>
+    <h1>Account Settings</h1>
+    <p class="subtitle">Update the display name shown across your groups and invitations.</p>
+  </div>
+</div>
+
+<div class="card auth-card">
+  <% if @notice_message %>
+    <p class="notice" role="status"><%= h(@notice_message) %></p>
+  <% end %>
+
+  <% if @error_message %>
+    <p class="alert" role="alert"><%= h(@error_message) %></p>
+  <% end %>
+
+  <form class="form-stack" action="/users/me" method="post">
+    <%= csrf_input %>
+    <input type="hidden" name="_method" value="patch">
+
+    <div class="field">
+      <label for="account-email">Email</label>
+      <input id="account-email" type="email" value="<%= h(current_user.email) %>" disabled>
+      <p class="field-hint">Signed-in email address (read-only).</p>
+    </div>
+
+    <div class="field">
+      <label for="display-name">Display name</label>
+      <input
+        id="display-name"
+        name="display_name"
+        type="text"
+        maxlength="80"
+        value="<%= h(@display_name) %>"
+        required
+      >
+    </div>
+
+    <button type="submit">Save changes</button>
+  </form>
+</div>

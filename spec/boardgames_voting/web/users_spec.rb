@@ -65,6 +65,47 @@ RSpec.describe BoardgamesVoting::Web do
     end
   end
 
+  describe "GET /users/me/edit and PATCH /users/me" do
+    include_context "with sample voting app"
+
+    before { sign_in }
+
+    it "renders the account settings form with read-only email" do
+      get "/users/me/edit"
+
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).to include("Account Settings", default_user.email, default_user.display_name)
+    end
+
+    it "updates the display name and shows a one-time confirmation notice" do
+      patch "/users/me", display_name: "  New Alex  "
+      expect(last_response).to be_redirect
+      expect(last_response.location).to end_with("/users/me/edit")
+      expect(app.authenticator.find_user(default_user.id).display_name).to eq("New Alex")
+
+      get "/users/me/edit"
+      expect(last_response.body).to include("Display name updated.", "New Alex")
+    end
+
+    it "returns 422 when updating to a blank display name" do
+      patch "/users/me", display_name: "   "
+
+      expect(last_response.status).to eq(422)
+      expect(last_response.body).to include("Display name is required.")
+    end
+
+    context "when signed out" do
+      before { sign_out }
+
+      it "redirects to /sessions/new" do
+        get "/users/me/edit"
+
+        expect(last_response).to be_redirect
+        expect(last_response.location).to end_with("/sessions/new")
+      end
+    end
+  end
+
   context "when REQUIRE_SIGNUP_INVITE is enabled" do
     subject(:app) do
       db = TEST_DB
