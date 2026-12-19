@@ -15,12 +15,12 @@ Every voter compares boardgames head-to-head at most once per pair (`allow_repea
   1. Only games with `comparisons > 0` are shown.
   2. Ordered by `score DESC`, then `comparisons DESC`, then game name `ASC`.
 
-### Pair Selection (Swiss-Style Similar-Score Pairing)
+### Pair Selection (Middle-Out Swiss Pairing with Placement Cap)
 
-`PairwiseVoting::PairSelector#select(scores: {})` chooses the next matchup in `O(N)` time:
+`PairwiseVoting::PairSelector#select(scores: {}, placement_threshold: 5)` chooses the next matchup in `O(N)` time using each game's smoothed preference rate `(score + 0.5) / (comparisons + 1.0)`:
 
-1. **First game**: pick the active (non-excluded) game with the **fewest comparisons** (so newly added games surface immediately).
-2. **Partner**: among its uncompared active partners, pick the one with the **closest current score** (`|score(a) - score(b)|` minimized), breaking ties by fewest comparisons.
+1. **First game**: while any active (non-excluded) game has fewer than **`5` comparisons**, pick the least-compared game so newly added games are placed quickly; once every eligible game has reached `5` comparisons, sample freely across eligible games so one new game does not monopolize matchups.
+2. **Partner**: among its uncompared active partners, pick the one with the **closest preference rate** (breaking ties by fewest comparisons). Because a brand-new `0/0` game starts at **`0.50`** (middle of your rankings) instead of `0`, it jumps immediately toward top or bottom tiers in 3–4 votes rather than grinding from the bottom up.
 3. **Display order**: randomize left vs. right placement so position bias does not skew votes.
 
 ---
@@ -124,7 +124,7 @@ Scores are displayed as clean integers when exact, or rounded to 2 decimal place
 ## 3. Score-Neutral Filters & Clean URLs
 
 - **Only games owned by selected participants** (`owned_only`, ON by default inside **Game filters**): keeps only games marked as owned (`users_owned`) by at least one selected participant. Ownership is strictly a filter and **never** changes preference scores.
-- **Metadata filters** (`Boardgames::MetadataFilter`): optional `players`, `max_duration`, `min_complexity`, and `max_complexity` bounds backed by cached BGG `stats=1` metadata (shared with personal `/rankings`).
+- **Metadata filters** (`Boardgames::MetadataFilter`): optional `players`, `max_duration` (fixed select presets: `30`, `45`, `60`, `90`, `120`, `180` min), `min_complexity`, and `max_complexity` bounds backed by cached BGG `stats=1` metadata (shared with personal `/rankings`). When an owner records an `expanded_max_players` override on `/boardgames`, personal `/rankings` honors their override and the Group Game Recommender honors the highest expansion override among tonight's selected participants.
 - **Clean query params** (`clean_filter_forms.js`): blank fields and default values (`preference_weight=1`, `vote_boost_weight=0`, `unplayed_weight=0`, `play_recency_weight=0.5`, `owned_only` checked, all participants checked) are omitted from the URL so customized recommender links stay short and shareable (e.g. `?vote_boost_weight=0.5&play_recency_weight=0` or `?owned_only=0`).
 
 ---
