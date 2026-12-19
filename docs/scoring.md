@@ -58,7 +58,23 @@ Because `min_comparisons` stays constant across every game in the ranking, addin
 - Game compared by all 3 → `1.78 + 1.00 + 2.00 = 4.78`
 - Game compared only by Alice & Bob → `1.78 + 1.00 = 2.78`
 
-### Rule 2: `UnplayedMembersRule` (default weight: `0.0`, range `-2.0..+2.0`)
+### Rule 2: `VoteActivityBoostRule` (default weight: `0.0`, range `0.0..2.0`)
+
+Rewards participants who have made more non-skip comparisons overall so groups can incentivize active voting without letting heavy voters overwhelm newcomers:
+
+```text
+if participant compared G (comparisons > 0):
+  boost_contribution = vote_boost_weight * normalized_member_score * log10(1 + member_total_comparisons)
+else:
+  boost_contribution = 0
+```
+
+Combined with `NormalizedPreferenceSumRule` (default `1.0`), each participant's effective preference multiplier starts at **`1.0×`** and grows smoothly by order of magnitude:
+- **`vote_boost_weight = 0.0` (default)**: `1.0×` for everyone (strict equal weight).
+- **`vote_boost_weight = 0.5`**: `1` comparison → `1.15×`, `9` comparisons → `1.50×`, `99` comparisons → `2.00×`.
+- **`vote_boost_weight = 1.0`**: `1` comparison → `1.30×`, `9` comparisons → `2.00×`, `99` comparisons → `3.00×`.
+
+### Rule 3: `UnplayedMembersRule` (default weight: `0.0`, range `-2.0..+2.0`)
 
 Adjusts a game's score based on how many selected participants marked it unplayed, scaled by the same `min_comparisons` baseline so it remains proportional to `NormalizedPreferenceSumRule` regardless of voting volume:
 
@@ -73,7 +89,9 @@ unplayed_contribution = unplayed_weight * unplayed_participants_count * min_comp
 ### Final Combined Score & Tiebreakers
 
 ```text
-total_score = (preference_weight * normalized_preference_sum) + (unplayed_weight * unplayed_count * min_comparisons)
+total_score = (preference_weight * normalized_preference_sum)
+            + (vote_boost_weight * vote_activity_boost_sum)
+            + (unplayed_weight * unplayed_count * min_comparisons)
 ```
 
 Scores are displayed as clean integers when exact, or rounded to 2 decimal places otherwise. Recommendations are ordered by:
@@ -86,12 +104,12 @@ Scores are displayed as clean integers when exact, or rounded to 2 decimal place
 
 ## 3. Score-Neutral Filters & Clean URLs
 
-- **Owned by participants only** (`owned_only`, ON by default): keeps only games marked as owned (`users_owned`) by at least one selected participant. Ownership is strictly a filter and **never** changes preference scores.
+- **Only games owned by selected participants** (`owned_only`, ON by default inside **Game filters**): keeps only games marked as owned (`users_owned`) by at least one selected participant. Ownership is strictly a filter and **never** changes preference scores.
 - **Metadata filters** (`Boardgames::MetadataFilter`): optional `players`, `max_duration`, `min_complexity`, and `max_complexity` bounds backed by cached BGG `stats=1` metadata (shared with personal `/rankings`).
-- **Clean query params** (`clean_filter_forms.js`): blank fields and default values (`preference_weight=1`, `unplayed_weight=0`, `owned_only` checked, all participants checked) are omitted from the URL so customized recommender links stay short and shareable (e.g. `?unplayed_weight=0.5` or `?owned_only=0`).
+- **Clean query params** (`clean_filter_forms.js`): blank fields and default values (`preference_weight=1`, `vote_boost_weight=0`, `unplayed_weight=0`, `owned_only` checked, all participants checked) are omitted from the URL so customized recommender links stay short and shareable (e.g. `?vote_boost_weight=0.5&unplayed_weight=0.5` or `?owned_only=0`).
 
 ---
 
 ## 4. Extensibility (Future Rules)
 
-`Groups::Ranker` evaluates an ordered array of rules implementing `#weight` and `#score_for(boardgame_id:, context:)` against a frozen `RankingContext(member_profiles:, min_comparisons:)`. Future Phase 5 rules—such as a small `more_votes_bonus`, complexity preference weight, or play-history rotation boost—plug directly into `Groups::Ranker` without changing the core engine.
+`Groups::Ranker` evaluates an ordered array of rules implementing `#weight` and `#score_for(boardgame_id:, context:)` against a frozen `RankingContext(member_profiles:, min_comparisons:)`. Future Phase 5 rules—such as a complexity preference weight or play-history rotation boost—plug directly into `Groups::Ranker` without changing the core engine.

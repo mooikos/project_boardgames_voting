@@ -6,8 +6,9 @@
       <li><strong>Equal weight per participant</strong>: only the selected participants are included. Each player's score on a game is scaled down to the group's lowest comparison count (<code>min_comparisons</code>) using <code>(score / comparisons) × min_comparisons</code>, so heavy voters do not drown out lighter voters.</li>
       <li><strong>Example</strong>: with <code>min_comparisons = 2</code>, scores of <code>8/9</code>, <code>3/6</code>, and <code>2/2</code> contribute <code>1.78 + 1.0 + 2.0 = 4.78</code>. Games a participant has not compared contribute <code>0</code>.</li>
       <li><strong>Preference score weight (0.0 to 2.0, default 1.0)</strong>: multiplies the combined normalized preference score.</li>
+      <li><strong>More votes boost (0.0 to 2.0, default 0.0)</strong>: rewards participants who have made more comparisons overall, growing each voter's multiplier smoothly from <code>1.0×</code> as <code>1.0 + weight × log10(1 + total_comparisons)</code>.</li>
       <li><strong>Unplayed games weight (-2.0 to +2.0, default 0.0)</strong>: adds <code>weight × min_comparisons</code> for each selected participant who marked the game unplayed. Use a negative value to favor games everyone knows, or a positive value to surface games to try or teach.</li>
-      <li><strong>Owned by participants only</strong>: filters the list to games owned by at least one selected participant without changing any scores.</li>
+      <li><strong>Only games owned by selected participants</strong>: filters the list to games owned by at least one selected participant without changing any scores.</li>
     </ul>
   </div>
 </details>
