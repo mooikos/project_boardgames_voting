@@ -994,6 +994,24 @@ button[type="submit"]:hover {
     padding: 0.75rem 0.9rem;
   }
 
+  .item-row > .item-main {
+    flex: 1 1 100%;
+  }
+
+  .item-row > .row-actions,
+  .item-row > .ownership-controls {
+    width: 100%;
+    justify-content: space-between;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .item-row > .row-actions > :only-child,
+  .item-row > .ownership-controls > :only-child,
+  .item-row > .badge {
+    margin-left: auto;
+  }
+
   .section-spacer {
     margin-top: 1rem;
   }
