@@ -57,6 +57,25 @@ RSpec.describe BoardgamesVoting::Web do
       expect(last_response.body).not_to include(azul.name, "Showing only games owned")
     end
 
+    it "applies configurable preference and unplayed scoring weights from query params" do
+      brass = boardgames_repo.create(bgg_id: 224_517, name: "Brass: Birmingham")
+      group = create_friday_group_with_bob
+      record_vote(wingspan, azul, outcome: :left)
+      record_vote(wingspan, brass, outcome: :left)
+      record_vote(azul, brass, outcome: :left, voter: bob)
+      app.users_unplayed_repo.mark(user_id: bob.id, boardgame_id: wingspan.id)
+      app.users_owned_repo.mark(user_id: default_user.id, boardgame_id: wingspan.id)
+      app.users_owned_repo.mark(user_id: bob.id, boardgame_id: azul.id)
+
+      get "/groups/#{group.id}/recommender", unplayed_weight: "0.5"
+      expect(last_response.status).to eq(200)
+      expect(last_response.body.index(wingspan.name)).to be < last_response.body.index(azul.name)
+      expect(last_response.body).to include("score: 1.5", "Custom")
+
+      get "/groups/#{group.id}/recommender", unplayed_weight: "-0.5"
+      expect(last_response.body).to include("score: 0.5")
+    end
+
     it "returns 404 when the signed-in user is not a member of the group" do
       group = app.groups_repo.create(name: "Secret Crew", creator_id: bob.id)
 

@@ -34,6 +34,68 @@
       <%= erb :_metadata_filters, layout: false %>
     </div>
 
+    <details class="weights-disclosure"<%= " open" unless @scoring_weights.default? %>>
+      <summary>
+        <span>Scoring weights</span>
+        <% unless @scoring_weights.default? %>
+          <span class="badge badge-preferred">Custom</span>
+        <% end %>
+      </summary>
+      <div class="weights-grid">
+        <div class="weight-control">
+          <label for="weight-preference">Preference score weight</label>
+          <div class="weight-inputs">
+            <input
+              type="range"
+              min="0"
+              max="2"
+              step="0.1"
+              value="<%= @scoring_weights.preference_weight %>"
+              data-sync-target="weight-preference"
+              aria-label="Preference score weight slider"
+            >
+            <input
+              id="weight-preference"
+              name="preference_weight"
+              type="number"
+              min="0"
+              max="2"
+              step="0.1"
+              value="<%= @scoring_weights.preference_weight %>"
+              data-default-value="1"
+            >
+          </div>
+          <p class="field-hint">Multiplier for combined normalized member preferences (default 1.0).</p>
+        </div>
+
+        <div class="weight-control">
+          <label for="weight-unplayed">Unplayed games weight</label>
+          <div class="weight-inputs">
+            <input
+              type="range"
+              min="-2"
+              max="2"
+              step="0.1"
+              value="<%= @scoring_weights.unplayed_weight %>"
+              data-sync-target="weight-unplayed"
+              aria-label="Unplayed games weight slider"
+            >
+            <input
+              id="weight-unplayed"
+              name="unplayed_weight"
+              type="number"
+              min="-2"
+              max="2"
+              step="0.1"
+              value="<%= @scoring_weights.unplayed_weight %>"
+              data-default-value="0"
+            >
+          </div>
+          <p class="field-hint">Negative penalizes games participants haven't played; positive boosts them to try something new.</p>
+        </div>
+      </div>
+    </details>
+
     <div class="recommender-footer">
       <label class="checkbox-row">
         <input

@@ -1,4 +1,22 @@
 (() => {
+  document.addEventListener("input", (event) => {
+    const field = event.target;
+    if (field?.dataset?.syncTarget) {
+      const target = document.getElementById(field.dataset.syncTarget);
+      if (target) {
+        target.value = field.value;
+      }
+      return;
+    }
+
+    if (field?.id) {
+      const slider = document.querySelector(`input[type="range"][data-sync-target="${field.id}"]`);
+      if (slider && field.value.trim() !== "") {
+        slider.value = field.value;
+      }
+    }
+  });
+
   document.addEventListener("submit", (event) => {
     const form = event.target;
     if (!form?.hasAttribute("data-clean-query") || form.method.toLowerCase() !== "get") {
@@ -35,9 +53,14 @@
       }
 
       const trimmed = field.value.trim();
-      if (trimmed !== "") {
-        params.append(field.name, trimmed);
+      if (trimmed === "") {
+        return;
       }
+      if (field.hasAttribute("data-default-value") && Number(trimmed) === Number(field.dataset.defaultValue)) {
+        return;
+      }
+
+      params.append(field.name, trimmed);
     });
 
     const query = params.toString();

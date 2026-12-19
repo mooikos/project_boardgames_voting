@@ -49,6 +49,7 @@ module BoardgamesVoting
           @selected_participant_ids = @selected_participants.to_set(&:id)
           @owned_only = owned_only_selected?(submitted:)
           @metadata_filter = BoardgamesVoting::Boardgames::MetadataFilter.from_params(params)
+          @scoring_weights = BoardgamesVoting::Groups::ScoringWeights.from_params(params)
         end
 
         def select_participants(members:, submitted:)
@@ -95,7 +96,13 @@ module BoardgamesVoting
           member_profiles = participants.map { |member| build_recommender_profile(member:, item_ids:) }
           compared_ids = recommender_compared_game_ids(member_profiles)
           boardgames = settings.boardgames_repo.find_by_ids(compared_ids)
-          settings.group_ranker.rank(boardgames:, member_profiles:)
+          active_group_ranker.rank(boardgames:, member_profiles:)
+        end
+
+        def active_group_ranker
+          return settings.group_ranker if @scoring_weights.default?
+
+          BoardgamesVoting::Groups::Ranker.new(rules: @scoring_weights.build_rules)
         end
 
         def recommender_compared_game_ids(member_profiles)
