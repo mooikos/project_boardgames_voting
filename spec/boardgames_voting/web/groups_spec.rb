@@ -27,7 +27,21 @@ RSpec.describe BoardgamesVoting::Web do
       expect(last_response.body).to include("Game Groups")
       expect(last_response.body).to include("Friday Night")
       expect(last_response.body).not_to include("Sunday Crew")
-      expect(last_response.body).to include("Pending invitations (1)")
+      expect(last_response.body).to include("Pending invitations (1)", 'class="nav-badge"')
+    end
+
+    it "shows a navbar invitation badge on other pages only when pending invitations exist" do
+      other_group = app.groups_repo.create(name: "Sunday Crew", creator_id: bob.id)
+
+      get "/boardgames"
+      expect(last_response.body).not_to include('class="nav-badge"')
+
+      app.group_invitations_repo.invite(group_id: other_group.id, inviter_id: bob.id, invitee_id: default_user.id)
+
+      get "/boardgames"
+      expect(last_response.body).to include(
+        '<span class="nav-badge" aria-label="1 pending group invitation(s)">1</span>'
+      )
     end
 
     context "when signed out" do

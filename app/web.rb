@@ -174,6 +174,13 @@ module BoardgamesVoting
 
       "Complexity #{format('%.1f', complexity)}/5"
     end
+
+    def pending_invitations_count
+      return 0 unless current_user
+      return @pending_invitations_count unless @pending_invitations_count.nil?
+
+      @pending_invitations_count = settings.group_invitations_repo.count_for_invitee(current_user.id)
+    end
   end
 
   class Web < Sinatra::Base

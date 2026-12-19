@@ -32,7 +32,9 @@ module UiPages
     # Elements
 
     def nav_link(label)
-      wait.until { driver.find_element(link_text: label) }
+      wait.until do
+        driver.find_elements(css: "nav a").find { |link| link.text.strip.start_with?(label) }
+      end
     end
 
     def log_out_button
