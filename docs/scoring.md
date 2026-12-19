@@ -86,12 +86,31 @@ unplayed_contribution = unplayed_weight * unplayed_participants_count * min_comp
 - **Negative (`-0.1` to `-2.0`)**: penalizes games that participants haven't played, favoring games everyone already knows.
 - **Positive (`+0.1` to `+2.0`)**: boosts games that participants haven't played yet, helping groups surface games to teach or try.
 
+### Rule 4: `PlayRecencyRule` (default weight: `0.5`, range `0.0..2.0`)
+
+Applies a smooth recency cooldown to games logged recently in the group for any of the selected participants (`group_plays`), scaled by `min_comparisons` so rotation stays proportional to preferences:
+
+```text
+if game has a logged play for at least one selected participant:
+  recency_contribution = -play_recency_weight * min_comparisons / (1 + days_since / 14.0)
+else:
+  recency_contribution = 0
+```
+
+- **Unlogged games**: `0.0` (zero effect until plays are logged).
+- **Played today (`0` days ago)**: `-1.0 × weight × min_comparisons` (`-0.5 × min_comparisons` at default `0.5`).
+- **Played 7 days ago**: `-0.67 × weight × min_comparisons`.
+- **Played 14 days ago (half-life)**: `-0.50 × weight × min_comparisons`.
+- **Played 30 days ago**: `-0.32 × weight × min_comparisons`, fading smoothly toward `0` over time.
+- **`play_recency_weight = 0.0`**: turns rotation off for pure preference scoring.
+
 ### Final Combined Score & Tiebreakers
 
 ```text
 total_score = (preference_weight * normalized_preference_sum)
             + (vote_boost_weight * vote_activity_boost_sum)
             + (unplayed_weight * unplayed_count * min_comparisons)
+            + (play_recency_weight * play_recency_cooldown)
 ```
 
 Scores are displayed as clean integers when exact, or rounded to 2 decimal places otherwise. Recommendations are ordered by:
@@ -106,10 +125,10 @@ Scores are displayed as clean integers when exact, or rounded to 2 decimal place
 
 - **Only games owned by selected participants** (`owned_only`, ON by default inside **Game filters**): keeps only games marked as owned (`users_owned`) by at least one selected participant. Ownership is strictly a filter and **never** changes preference scores.
 - **Metadata filters** (`Boardgames::MetadataFilter`): optional `players`, `max_duration`, `min_complexity`, and `max_complexity` bounds backed by cached BGG `stats=1` metadata (shared with personal `/rankings`).
-- **Clean query params** (`clean_filter_forms.js`): blank fields and default values (`preference_weight=1`, `vote_boost_weight=0`, `unplayed_weight=0`, `owned_only` checked, all participants checked) are omitted from the URL so customized recommender links stay short and shareable (e.g. `?vote_boost_weight=0.5&unplayed_weight=0.5` or `?owned_only=0`).
+- **Clean query params** (`clean_filter_forms.js`): blank fields and default values (`preference_weight=1`, `vote_boost_weight=0`, `unplayed_weight=0`, `play_recency_weight=0.5`, `owned_only` checked, all participants checked) are omitted from the URL so customized recommender links stay short and shareable (e.g. `?vote_boost_weight=0.5&play_recency_weight=0` or `?owned_only=0`).
 
 ---
 
 ## 4. Extensibility (Future Rules)
 
-`Groups::Ranker` evaluates an ordered array of rules implementing `#weight` and `#score_for(boardgame_id:, context:)` against a frozen `RankingContext(member_profiles:, min_comparisons:)`. Future Phase 5 rules—such as a complexity preference weight or play-history rotation boost—plug directly into `Groups::Ranker` without changing the core engine.
+`Groups::Ranker` evaluates an ordered array of rules implementing `#weight` and `#score_for(boardgame_id:, context:)` against a frozen `RankingContext(member_profiles:, min_comparisons:, last_played_by_game_id:, reference_date:)`. Future rules—such as a complexity preference weight—plug directly into `Groups::Ranker` without changing the core engine.

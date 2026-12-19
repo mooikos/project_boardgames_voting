@@ -71,6 +71,20 @@ Living documentation of every index in **Boardgames Voting** and the concrete qu
 | Primary key | `id` | `008_create_group_invitation_events.rb` (renamed in `010_rename_group_invitation_events_to_group_events.rb`) | Row identity |
 | Composite index | `(group_id, occurred_at, id)` | `008_create_group_invitation_events.rb` (renamed in `010_rename_group_invitation_events_to_group_events.rb`) | Backs newest-first bounded group activity history (invitations and membership changes) per group (`WHERE group_id = ? ORDER BY occurred_at DESC, id DESC LIMIT ?`) |
 
+## `group_plays`
+
+| Index / Constraint | Columns | Source Migration | Query / Purpose |
+| --- | --- | --- | --- |
+| Primary key | `id` | `013_create_group_plays.rb` | Row identity and scoped deletion (`DELETE /groups/:group_id/plays/:id`) |
+| Composite index | `(group_id, played_on, id)` | `013_create_group_plays.rb` | Backs newest-first paginated play logs (`WHERE group_id = ? ORDER BY played_on DESC, id DESC LIMIT ? OFFSET ?`) and per-group recency lookups (`MAX(played_on)` per `boardgame_id`) |
+
+## `group_play_participants`
+
+| Index / Constraint | Columns | Source Migration | Query / Purpose |
+| --- | --- | --- | --- |
+| Primary key | `id` | `013_create_group_plays.rb` | Row identity |
+| Unique constraint | `(group_play_id, user_id)` | `013_create_group_plays.rb` | Prevents duplicate participant entries per logged play and backs joining participants for paginated play logs (`WHERE group_play_id IN (...)`) and recency lookups |
+
 ## `signup_invite_codes`
 
 | Index / Constraint | Columns | Source Migration | Query / Purpose |
