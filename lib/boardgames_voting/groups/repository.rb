@@ -9,11 +9,7 @@ module BoardgamesVoting
     class Repository
       DEFAULT_LIMIT = 50
       MAX_NAME_LENGTH = 100
-      USER_COLUMNS = [
-        Sequel[:users][:id],
-        Sequel[:users][:email],
-        Sequel[:users][:display_name]
-      ].freeze
+      USER_COLUMNS = [Sequel[:users][:id], Sequel[:users][:email], Sequel[:users][:display_name]].freeze
 
       def initialize(db, events_repo: GroupInvitations::EventsRepository.new(db))
         @db = db
@@ -21,14 +17,17 @@ module BoardgamesVoting
       end
 
       def create(name:, creator_id:)
-        cleaned_name = name.to_s.strip
-        raise ArgumentError, "Group name cannot be blank." if cleaned_name.empty?
-        if cleaned_name.length > MAX_NAME_LENGTH
-          raise ArgumentError, "Group name must be at most #{MAX_NAME_LENGTH} characters."
-        end
-
+        cleaned_name = validate_name!(name)
         now = Time.now.utc
         group_id = insert_group_with_creator(name: cleaned_name, creator_id:, now:)
+        Group.new(id: group_id, name: cleaned_name)
+      end
+
+      def rename(group_id:, name:)
+        cleaned_name = validate_name!(name)
+        updated = groups.where(id: group_id).update(name: cleaned_name, updated_at: Time.now.utc)
+        return nil if updated.zero?
+
         Group.new(id: group_id, name: cleaned_name)
       end
 
@@ -87,6 +86,16 @@ module BoardgamesVoting
 
       private
 
+      def validate_name!(name)
+        cleaned_name = name.to_s.strip
+        raise ArgumentError, "Group name cannot be blank." if cleaned_name.empty?
+        if cleaned_name.length > MAX_NAME_LENGTH
+          raise ArgumentError, "Group name must be at most #{MAX_NAME_LENGTH} characters."
+        end
+
+        cleaned_name
+      end
+
       def finalize_member_removal(group_id:, user_id:, actor_id:)
         if memberships.where(group_id:).empty?
           groups.where(id: group_id).delete
@@ -97,20 +106,13 @@ module BoardgamesVoting
       end
 
       def removal_action(actor_id:, user_id:)
-        if actor_id == user_id
-          "left"
-        else
-          "removed"
-        end
+        return "left" if actor_id == user_id
+
+        "removed"
       end
 
-      def groups
-        @db[:groups]
-      end
-
-      def memberships
-        @db[:group_memberships]
-      end
+      def groups = @db[:groups]
+      def memberships = @db[:group_memberships]
 
       def insert_group_with_creator(name:, creator_id:, now:)
         @db.transaction do
@@ -120,13 +122,8 @@ module BoardgamesVoting
         end
       end
 
-      def hydrate_group(row)
-        Group.new(id: row[:id], name: row[:name])
-      end
-
-      def hydrate_user(row)
-        Auth::User.new(id: row[:id], email: row[:email], display_name: row[:display_name])
-      end
+      def hydrate_group(row) = Group.new(id: row[:id], name: row[:name])
+      def hydrate_user(row) = Auth::User.new(id: row[:id], email: row[:email], display_name: row[:display_name])
     end
   end
 end

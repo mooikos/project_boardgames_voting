@@ -1,0 +1,33 @@
+<div class="page-header">
+  <div>
+    <h1>Edit Group</h1>
+    <p class="subtitle">Update the name of your playgroup.</p>
+  </div>
+  <a class="btn btn-secondary btn-small" href="/groups/<%= @group.id %>">Back to group</a>
+</div>
+
+<div class="card auth-card">
+  <% if @error %>
+    <p class="alert" role="alert"><%= h(@error) %></p>
+  <% end %>
+
+  <form class="form-stack" action="/groups/<%= @group.id %>" method="post">
+    <%= csrf_input %>
+    <input type="hidden" name="_method" value="patch">
+    <div class="field">
+      <label for="group-name">Group name</label>
+      <input
+        id="group-name"
+        name="name"
+        type="text"
+        maxlength="100"
+        value="<%= h(@name) %>"
+        required
+      >
+    </div>
+    <div class="row-actions">
+      <button type="submit">Save changes</button>
+      <a class="btn btn-secondary" href="/groups/<%= @group.id %>">Cancel</a>
+    </div>
+  </form>
+</div>
