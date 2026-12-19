@@ -31,6 +31,14 @@ module UiPages
 
     # Elements
 
+    def mobile_menu_toggle
+      wait.until { driver.find_element(css: "nav button.nav-toggle") }
+    end
+
+    def account_menu_trigger
+      wait.until { driver.find_element(css: "nav summary.nav-account-trigger") }
+    end
+
     def nav_link(label)
       wait.until do
         driver.find_elements(css: "nav a").find { |link| link.text.strip.start_with?(label) }
@@ -51,11 +59,31 @@ module UiPages
 
     # Actions
 
+    def open_mobile_menu
+      mobile_menu_toggle.click
+      wait.until { driver.find_element(css: "nav.app-nav.is-open .nav-panel").displayed? }
+      self
+    end
+
+    def open_account_menu
+      return self if log_out_button.displayed?
+
+      account_menu_trigger.click
+      wait.until { log_out_button.displayed? }
+      self
+    end
+
     def click_nav(label)
       nav_link(label).click
     end
 
+    def click_account_link(label)
+      open_account_menu
+      nav_link(label).click
+    end
+
     def click_log_out
+      open_account_menu
       log_out_button.click
     end
 

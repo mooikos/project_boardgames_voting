@@ -56,7 +56,7 @@ module UiPages
     end
 
     def go_to_rankings
-      click_nav("My Rankings")
+      click_nav("Rankings")
       wait.until { driver.current_url.end_with?(RankingsPage::PATH) }
       RankingsPage.new(driver:, base_url:, wait:)
     end
