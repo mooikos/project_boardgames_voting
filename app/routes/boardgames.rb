@@ -18,6 +18,7 @@ module BoardgamesVoting
 
       module Helpers
         PAGE_SIZE = BoardgamesVoting::Boardgames::Repository::DEFAULT_LIMIT
+        EXPANSION_PLAYER_PRESETS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 12].freeze
 
         def boardgames_get
           assign_ownership_context
@@ -29,6 +30,13 @@ module BoardgamesVoting
           query = { page: page_number }
           query[:owned_only] = "1" if @owned_only
           "/boardgames?#{URI.encode_www_form(query)}"
+        end
+
+        def expansion_player_options(game, current_override: nil)
+          base_max = game.max_players || 1
+          options = EXPANSION_PLAYER_PRESETS.select { |count| count > base_max }
+          options << current_override if current_override && current_override > base_max
+          options.uniq.sort
         end
 
         def boardgames_new_get
@@ -79,9 +87,11 @@ module BoardgamesVoting
         def assign_ownership_context
           if current_user
             @owned_ids = settings.users_owned_repo.boardgame_ids_for_user(current_user.id)
+            @expanded_max_players = settings.users_owned_repo.expanded_max_players_for_user(current_user.id)
             @owned_only = params[:owned_only] == "1"
           else
             @owned_ids = Set.new
+            @expanded_max_players = {}
             @owned_only = false
           end
           @owned_count = @owned_ids.size

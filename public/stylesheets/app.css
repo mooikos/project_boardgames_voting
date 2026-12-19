@@ -1075,6 +1075,22 @@ button[type="submit"]:hover {
   padding: 0 1.25rem;
 }
 
+.ownership-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.expansion-select {
+  width: auto;
+  min-height: 2rem;
+  padding: 0.2rem 1.85rem 0.2rem 0.55rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
 .ownership-toggle {
   font-size: 0.85rem;
   color: var(--text-muted);

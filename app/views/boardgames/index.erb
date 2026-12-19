@@ -46,7 +46,9 @@
               <div class="item-name"><%= h(game.name) %></div>
               <a class="item-bgg-link" href="<%= h(game.bgg_url) %>" target="_blank" rel="noopener noreferrer">BGG ↗</a>
             </div>
-            <% metadata_parts = game_metadata_parts(game) %>
+            <% expanded_max = @expanded_max_players[game.id] %>
+            <% effective_game = game.with_expanded_max_players(expanded_max) %>
+            <% metadata_parts = game_metadata_parts(effective_game) %>
             <% if metadata_parts.any? %>
               <div class="meta-chips">
                 <% metadata_parts.each do |part| %>
@@ -60,32 +62,60 @@
           <% owned = @owned_ids.include?(game.id) %>
           <% owned_action = "/users/me/owned" %>
           <% owned_action = "/users/me/owned/#{game.id}" if owned %>
-          <form
-            class="inline-form"
-            action="<%= owned_action %>"
-            method="post"
-            data-preserve-scroll
-          >
-            <%= csrf_input %>
+          <div class="ownership-controls">
             <% if owned %>
-              <input type="hidden" name="_method" value="delete">
-            <% else %>
-              <input type="hidden" name="boardgame_id" value="<%= game.id %>">
-            <% end %>
-            <input type="hidden" name="page" value="<%= @page %>">
-            <% if @owned_only %>
-              <input type="hidden" name="owned_only" value="1">
-            <% end %>
-            <label class="checkbox-row ownership-toggle<%= " ownership-toggle-checked" if owned %>">
-              <input
-                type="checkbox"
-                data-auto-submit
-                aria-label="Owned <%= h(game.name) %>"
-                <%= " checked" if owned %>
+              <form
+                class="inline-form"
+                action="/users/me/owned/<%= game.id %>"
+                method="post"
+                data-preserve-scroll
               >
-              <span>Owned</span>
-            </label>
-          </form>
+                <%= csrf_input %>
+                <input type="hidden" name="_method" value="patch">
+                <input type="hidden" name="page" value="<%= @page %>">
+                <% if @owned_only %>
+                  <input type="hidden" name="owned_only" value="1">
+                <% end %>
+                <select
+                  class="expansion-select"
+                  name="expanded_max_players"
+                  data-auto-submit
+                  aria-label="Max players with expansion for <%= h(game.name) %>"
+                >
+                  <option value=""><%= game.max_players ? "Base (#{game.max_players}p)" : "Base players" %></option>
+                  <% expansion_player_options(game, current_override: expanded_max).each do |count| %>
+                    <option value="<%= count %>"<%= " selected" if expanded_max == count %>>Up to <%= count %>p (exp.)</option>
+                  <% end %>
+                </select>
+              </form>
+            <% end %>
+            <form
+              class="inline-form"
+              action="<%= owned_action %>"
+              method="post"
+              data-preserve-scroll
+            >
+              <%= csrf_input %>
+              <% if owned %>
+                <input type="hidden" name="_method" value="delete">
+              <% else %>
+                <input type="hidden" name="boardgame_id" value="<%= game.id %>">
+              <% end %>
+              <input type="hidden" name="page" value="<%= @page %>">
+              <% if @owned_only %>
+                <input type="hidden" name="owned_only" value="1">
+              <% end %>
+              <label class="checkbox-row ownership-toggle<%= " ownership-toggle-checked" if owned %>">
+                <input
+                  type="checkbox"
+                  data-auto-submit
+                  aria-label="Owned <%= h(game.name) %>"
+                  <%= " checked" if owned %>
+                >
+                <span>Owned</span>
+              </label>
+            </form>
+          </div>
         <% end %>
       </li>
     <% end %>
