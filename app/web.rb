@@ -11,6 +11,7 @@ require_relative "../lib/boardgames_voting/bgg/rate_limiter"
 require_relative "../lib/boardgames_voting/boardgames/metadata_filter"
 require_relative "../lib/boardgames_voting/boardgames/repository"
 require_relative "../lib/boardgames_voting/group_invitations/repository"
+require_relative "../lib/boardgames_voting/group_plays/repository"
 require_relative "../lib/boardgames_voting/groups/ranker"
 require_relative "../lib/boardgames_voting/groups/repository"
 require_relative "../lib/boardgames_voting/signup_invite_codes/repository"
@@ -23,6 +24,7 @@ require_relative "routes/bgg"
 require_relative "routes/boardgames"
 require_relative "routes/group_invitations"
 require_relative "routes/group_memberships"
+require_relative "routes/group_plays"
 require_relative "routes/group_recommender"
 require_relative "routes/groups"
 require_relative "routes/rankings"
@@ -49,6 +51,10 @@ module BoardgamesVoting
 
     def group_invitations_repo
       @group_invitations_repo ||= BoardgamesVoting::GroupInvitations::Repository.new(db)
+    end
+
+    def group_plays_repo
+      @group_plays_repo ||= BoardgamesVoting::GroupPlays::Repository.new(db)
     end
 
     def group_ranker
@@ -213,6 +219,7 @@ module BoardgamesVoting
     register Routes::Boardgames
     register Routes::GroupInvitations
     register Routes::GroupMemberships
+    register Routes::GroupPlays
     register Routes::GroupRecommender
     register Routes::Groups
     register Routes::Rankings

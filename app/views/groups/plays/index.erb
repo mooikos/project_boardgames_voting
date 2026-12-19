@@ -1,0 +1,74 @@
+<div class="page-header">
+  <div>
+    <h1><%= h(@group.name) %> — Play History</h1>
+    <p class="subtitle">Track games played together so the recommender rotates favorites fairly.</p>
+  </div>
+  <div class="row-actions">
+    <a class="btn btn-small" href="/groups/<%= @group.id %>/plays/new">Log a play</a>
+    <a class="btn btn-secondary btn-small" href="/groups/<%= @group.id %>/recommender">Game recommender</a>
+    <a class="btn btn-secondary btn-small" href="/groups/<%= @group.id %>">Group details</a>
+  </div>
+</div>
+
+<% if @notice_message %>
+  <p class="notice" role="status"><%= h(@notice_message) %></p>
+<% end %>
+
+<% if @plays.empty? %>
+  <div class="card">
+    <p>No plays logged yet for <%= h(@group.name) %>.</p>
+    <p><a class="btn btn-small" href="/groups/<%= @group.id %>/plays/new">Log your first play</a></p>
+  </div>
+<% else %>
+  <ul class="item-list">
+    <% @plays.each do |play| %>
+      <li class="item-row">
+        <div class="item-main">
+          <% if play.boardgame_thumbnail_url %>
+            <img
+              class="game-thumb"
+              src="<%= h(play.boardgame_thumbnail_url) %>"
+              alt="<%= h(play.boardgame_name) %>"
+            >
+          <% end %>
+          <div>
+            <div class="item-title-row">
+              <div class="item-name"><%= h(play.boardgame_name) %></div>
+              <a class="item-bgg-link" href="<%= h(play.bgg_url) %>" target="_blank" rel="noopener noreferrer">BGG ↗</a>
+            </div>
+            <div class="item-meta">
+              Played on <%= h(play.played_on.iso8601) %> · <%= h(play.participant_names.join(", ")) %>
+            </div>
+            <% if play.notes %>
+              <div class="item-meta"><%= h(play.notes) %></div>
+            <% end %>
+          </div>
+        </div>
+        <div class="row-actions">
+          <form
+            class="inline-form"
+            action="/groups/<%= @group.id %>/plays/<%= play.id %>"
+            method="post"
+            data-confirm="Delete this play of <%= h(play.boardgame_name) %> on <%= h(play.played_on.iso8601) %>?"
+          >
+            <%= csrf_input %>
+            <input type="hidden" name="_method" value="delete">
+            <button class="btn-secondary btn-danger btn-small" type="submit">Delete</button>
+          </form>
+        </div>
+      </li>
+    <% end %>
+  </ul>
+
+  <% if @total_pages > 1 %>
+    <nav class="pagination" aria-label="Play history pages">
+      <% if @page > 1 %>
+        <a class="btn btn-secondary btn-small" href="/groups/<%= @group.id %>/plays?page=<%= @page - 1 %>">Previous</a>
+      <% end %>
+      <span class="item-meta">Page <%= @page %> of <%= @total_pages %> (<%= @total_plays %> plays)</span>
+      <% if @page < @total_pages %>
+        <a class="btn btn-secondary btn-small" href="/groups/<%= @group.id %>/plays?page=<%= @page + 1 %>">Next</a>
+      <% end %>
+    </nav>
+  <% end %>
+<% end %>
