@@ -19,11 +19,12 @@ RSpec.describe BoardgamesVoting::Groups::Ranker do
     PairwiseVoting::Rating.new(item_id:, score:, comparisons:)
   end
 
-  def build_profile(user_id:, ratings: {}, unplayed: [])
+  def build_profile(user_id:, ratings: {}, unplayed: [], total_comparisons: nil)
     BoardgamesVoting::Groups::MemberProfile.new(
       user_id:,
       ratings_by_game_id: ratings,
-      unplayed_game_ids: unplayed.to_set
+      unplayed_game_ids: unplayed.to_set,
+      total_comparisons:
     )
   end
 
@@ -111,13 +112,37 @@ RSpec.describe BoardgamesVoting::Groups::Ranker do
         .to eq([["Azul", 3], ["Wingspan", 3]])
     end
 
+    it "boosts participants with more total comparisons smoothly when VoteActivityBoostRule is enabled" do
+      active = build_profile(
+        user_id: 1,
+        ratings: { azul.id => build_rating(azul.id, score: 2, comparisons: 2) },
+        total_comparisons: 9
+      )
+      newcomer = build_profile(
+        user_id: 2,
+        ratings: { catan.id => build_rating(catan.id, score: 2, comparisons: 2) },
+        total_comparisons: 1
+      )
+      boosted = described_class.new(
+        rules: BoardgamesVoting::Groups::ScoringWeights.new(vote_boost_weight: 0.5).build_rules
+      )
+
+      ranked = boosted.rank(boardgames: [azul, catan], member_profiles: [active, newcomer])
+
+      expect(ranked.map { |entry| [entry.boardgame.name, entry.score] }).to eq([["Azul", 3], ["Catan", 2.3]])
+    end
+
     it "parses, clamps, and defaults ScoringWeights safely from query params" do
       defaults = BoardgamesVoting::Groups::ScoringWeights.from_params({})
-      custom = BoardgamesVoting::Groups::ScoringWeights.from_params(preference_weight: "5.0", unplayed_weight: "-3.5")
-      invalid = BoardgamesVoting::Groups::ScoringWeights.from_params(preference_weight: "abc", unplayed_weight: "")
+      custom = BoardgamesVoting::Groups::ScoringWeights.from_params(
+        preference_weight: "5.0", unplayed_weight: "-3.5", vote_boost_weight: "4.0"
+      )
+      invalid = BoardgamesVoting::Groups::ScoringWeights.from_params(
+        preference_weight: "abc", unplayed_weight: "", vote_boost_weight: "bad"
+      )
 
       expect(defaults).to be_default
-      expect(custom).to have_attributes(preference_weight: 2.0, unplayed_weight: -2.0)
+      expect(custom).to have_attributes(preference_weight: 2.0, unplayed_weight: -2.0, vote_boost_weight: 2.0)
       expect(custom).not_to be_default
       expect(invalid).to eq(defaults)
     end
