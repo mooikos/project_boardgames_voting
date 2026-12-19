@@ -39,6 +39,24 @@ RSpec.describe BoardgamesVoting::Groups::Repository do
     end
   end
 
+  describe "#rename" do
+    it "updates the trimmed group name and returns nil when missing" do
+      group = repository.create(name: "Friday Night", creator_id: alice.id)
+
+      renamed = repository.rename(group_id: group.id, name: "  Saturday Strategy  ")
+
+      expect(renamed).to eq(BoardgamesVoting::Groups::Group.new(id: group.id, name: "Saturday Strategy"))
+      expect(repository.find_for_member(group_id: group.id, user_id: alice.id).name).to eq("Saturday Strategy")
+      expect(repository.rename(group_id: 999_999, name: "Ghost")).to be_nil
+    end
+
+    it "raises ArgumentError when the new name is blank" do
+      group = repository.create(name: "Friday Night", creator_id: alice.id)
+
+      expect { repository.rename(group_id: group.id, name: "   ") }.to raise_error(ArgumentError)
+    end
+  end
+
   describe "#remove_member" do
     it "removes a member and logs a left event when the member leaves voluntarily" do
       group = repository.create(name: "Friday Night", creator_id: alice.id)
