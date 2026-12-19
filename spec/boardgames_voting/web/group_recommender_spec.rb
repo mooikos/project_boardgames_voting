@@ -15,6 +15,30 @@ RSpec.describe BoardgamesVoting::Web do
     group
   end
 
+  def seed_friday_group_votes(brass)
+    record_vote(wingspan, azul, outcome: :left)
+    record_vote(wingspan, brass, outcome: :left)
+    record_vote(azul, brass, outcome: :left, voter: bob)
+  end
+
+  def mark_owned(user, boardgame)
+    app.users_owned_repo.mark(user_id: user.id, boardgame_id: boardgame.id)
+  end
+
+  def mark_unplayed(user, boardgame)
+    app.users_unplayed_repo.mark(user_id: user.id, boardgame_id: boardgame.id)
+  end
+
+  def setup_weighted_friday_group
+    brass = boardgames_repo.create(bgg_id: 224_517, name: "Brass: Birmingham")
+    group = create_friday_group_with_bob
+    seed_friday_group_votes(brass)
+    mark_unplayed(bob, wingspan)
+    mark_owned(default_user, wingspan)
+    mark_owned(bob, azul)
+    group
+  end
+
   describe "GET /groups/:group_id/recommender" do
     before { sign_in }
 
@@ -58,14 +82,7 @@ RSpec.describe BoardgamesVoting::Web do
     end
 
     it "applies configurable preference and unplayed scoring weights from query params" do
-      brass = boardgames_repo.create(bgg_id: 224_517, name: "Brass: Birmingham")
-      group = create_friday_group_with_bob
-      record_vote(wingspan, azul, outcome: :left)
-      record_vote(wingspan, brass, outcome: :left)
-      record_vote(azul, brass, outcome: :left, voter: bob)
-      app.users_unplayed_repo.mark(user_id: bob.id, boardgame_id: wingspan.id)
-      app.users_owned_repo.mark(user_id: default_user.id, boardgame_id: wingspan.id)
-      app.users_owned_repo.mark(user_id: bob.id, boardgame_id: azul.id)
+      group = setup_weighted_friday_group
 
       get "/groups/#{group.id}/recommender", unplayed_weight: "0.5"
       expect(last_response.status).to eq(200)
@@ -74,6 +91,16 @@ RSpec.describe BoardgamesVoting::Web do
 
       get "/groups/#{group.id}/recommender", unplayed_weight: "-0.5"
       expect(last_response.body).to include("score: 0.5")
+    end
+
+    it "applies vote_boost_weight to reward participants with more total comparisons" do
+      group = setup_weighted_friday_group
+
+      get "/groups/#{group.id}/recommender", vote_boost_weight: "1.0"
+
+      expect(last_response.status).to eq(200)
+      expect(last_response.body.index(wingspan.name)).to be < last_response.body.index(azul.name)
+      expect(last_response.body).to include("score: 1.48", "Custom")
     end
 
     it "returns 404 when the signed-in user is not a member of the group" do

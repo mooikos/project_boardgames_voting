@@ -41,7 +41,7 @@ RSpec.describe "Page: /groups/:group_id/recommender" do
       expect(recommender_page).to be_owned_reminder_visible
       expect(recommender_page.ranking_entries.first).to include(azul.name, "2 of 2 participants compared", "score: 1")
 
-      recommender_page.toggle_participant("Bob").toggle_owned_only.submit_filters
+      recommender_page.toggle_participant("Bob").open_game_filters.toggle_owned_only.submit_filters
 
       expect(recommender_page).not_to be_owned_reminder_visible
       expect(recommender_page.current_url).to end_with("participant_ids%5B%5D=#{default_user.id}&owned_only=0")
@@ -49,7 +49,7 @@ RSpec.describe "Page: /groups/:group_id/recommender" do
     end
   end
 
-  it "applies custom unplayed scoring weights with clean query params and shows scoring help" do
+  it "applies custom scoring weights with clean query params and shows scoring help" do
     with_browser(app) do |driver, base_url, wait|
       recommender_page = visit_recommender_page(driver:, base_url:, wait:)
 
@@ -57,10 +57,10 @@ RSpec.describe "Page: /groups/:group_id/recommender" do
       expect(recommender_page.help_panel.text).to include("How group recommendations are scored")
       recommender_page.help_toggle.click
 
-      recommender_page.open_scoring_weights.enter_unplayed_weight("0.5").submit_filters
+      recommender_page.open_scoring_weights.enter_vote_boost_weight("1").enter_unplayed_weight("0.5").submit_filters
 
-      expect(recommender_page.current_url).to end_with("/recommender?unplayed_weight=0.5")
-      expect(recommender_page.ranking_entries.first).to include(wingspan.name, "score: 1.5")
+      expect(recommender_page.current_url).to end_with("/recommender?vote_boost_weight=1&unplayed_weight=0.5")
+      expect(recommender_page.ranking_entries.first).to include(wingspan.name, "score: 1.98")
     end
   end
 end

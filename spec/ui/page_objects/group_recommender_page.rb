@@ -42,12 +42,28 @@ module UiPages
       driver.find_elements(css: "main .callout-info").first
     end
 
+    def game_filters_summary
+      wait.until do
+        driver.find_elements(css: "details.collapsible-section summary").find do |el|
+          el.text.include?("Game filters")
+        end
+      end
+    end
+
     def scoring_weights_summary
-      wait.until { driver.find_element(css: "details.weights-disclosure summary") }
+      wait.until do
+        driver.find_elements(css: "details.collapsible-section summary").find do |el|
+          el.text.include?("Scoring weights")
+        end
+      end
     end
 
     def preference_weight_input
       wait.until { driver.find_element(id: "weight-preference") }
+    end
+
+    def vote_boost_weight_input
+      wait.until { driver.find_element(id: "weight-vote-boost") }
     end
 
     def unplayed_weight_input
@@ -74,9 +90,20 @@ module UiPages
       self
     end
 
+    def open_game_filters
+      game_filters_summary.click
+      wait.until { owned_only_checkbox.displayed? }
+      self
+    end
+
     def open_scoring_weights
       scoring_weights_summary.click
       wait.until { unplayed_weight_input.displayed? }
+      self
+    end
+
+    def enter_vote_boost_weight(value)
+      fill_input("weight-vote-boost", value)
       self
     end
 
