@@ -153,8 +153,10 @@ module BoardgamesVoting
     end
 
     def game_metadata_parts(game)
+      players_label = format_players_range(game.min_players, game.max_players)
+      players_label = "#{players_label} (w/ expansion)" if players_label && game.expanded_players
       [
-        format_players_range(game.min_players, game.max_players),
+        players_label,
         format_playtime_range(game.min_playtime, game.max_playtime),
         format_complexity_label(game.complexity)
       ].compact

@@ -43,7 +43,11 @@ module BoardgamesVoting
 
         def load_rankings_games(compared_ratings, unplayed_ids)
           ids = compared_ratings.map(&:item_id) + unplayed_ids
-          games_by_id(settings.boardgames_repo.find_by_ids(ids))
+          expanded = settings.users_owned_repo.expanded_max_players_for_user(current_user.id)
+          games = settings.boardgames_repo.find_by_ids(ids).map do |game|
+            game.with_expanded_max_players(expanded[game.id])
+          end
+          games_by_id(games)
         end
 
         def build_ranked_entries(ratings, by_id)
