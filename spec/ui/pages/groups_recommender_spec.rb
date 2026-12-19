@@ -48,4 +48,19 @@ RSpec.describe "Page: /groups/:group_id/recommender" do
       expect(recommender_page.ranking_entries.first).to include(wingspan.name, "1 of 1 participants compared")
     end
   end
+
+  it "applies custom unplayed scoring weights with clean query params and shows scoring help" do
+    with_browser(app) do |driver, base_url, wait|
+      recommender_page = visit_recommender_page(driver:, base_url:, wait:)
+
+      recommender_page.open_help
+      expect(recommender_page.help_panel.text).to include("How group recommendations are scored")
+      recommender_page.help_toggle.click
+
+      recommender_page.open_scoring_weights.enter_unplayed_weight("0.5").submit_filters
+
+      expect(recommender_page.current_url).to end_with("/recommender?unplayed_weight=0.5")
+      expect(recommender_page.ranking_entries.first).to include(wingspan.name, "score: 1.5")
+    end
+  end
 end

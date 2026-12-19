@@ -42,6 +42,18 @@ module UiPages
       driver.find_elements(css: "main .callout-info").first
     end
 
+    def scoring_weights_summary
+      wait.until { driver.find_element(css: "details.weights-disclosure summary") }
+    end
+
+    def preference_weight_input
+      wait.until { driver.find_element(id: "weight-preference") }
+    end
+
+    def unplayed_weight_input
+      wait.until { driver.find_element(id: "weight-unplayed") }
+    end
+
     def update_button
       driver.find_element(css: 'main form button[type="submit"]')
     end
@@ -59,6 +71,17 @@ module UiPages
 
     def toggle_owned_only
       owned_only_checkbox.click
+      self
+    end
+
+    def open_scoring_weights
+      scoring_weights_summary.click
+      wait.until { unplayed_weight_input.displayed? }
+      self
+    end
+
+    def enter_unplayed_weight(value)
+      fill_input("weight-unplayed", value)
       self
     end
 

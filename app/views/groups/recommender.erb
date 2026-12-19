@@ -1,6 +1,9 @@
 <div class="page-header">
   <div>
-    <h1><%= h(@group.name) %> — Game Recommender</h1>
+    <div class="heading-with-help">
+      <h1><%= h(@group.name) %> — Game Recommender</h1>
+      <%= erb :_recommender_help, layout: false %>
+    </div>
     <p class="subtitle">Pick who is joining tonight to combine their preference scores with equal weight.</p>
   </div>
   <div class="row-actions">
