@@ -9,33 +9,63 @@
   <script src="/javascripts/auto_submit.js" defer></script>
   <script src="/javascripts/clean_filter_forms.js" defer></script>
   <script src="/javascripts/confirm_forms.js" defer></script>
+  <script src="/javascripts/nav_menu.js" defer></script>
   <script src="/javascripts/preserve_scroll.js" defer></script>
 </head>
 <body>
   <header class="app-header">
+    <% account_active = request.path_info == "/votes" || request.path_info.end_with?("/edit") %>
     <nav class="app-nav" aria-label="Primary">
-      <div class="nav-links">
+      <div class="nav-bar">
         <a class="brand" href="/boardgames">Boardgames Voting</a>
-        <a href="/votes/new"<%= ' aria-current="page"' if request.path_info == "/votes/new" %>>Compare</a>
-        <a href="/votes"<%= ' aria-current="page"' if request.path_info == "/votes" || request.path_info.end_with?("/edit") %>>My Comparisons</a>
-        <a href="/rankings"<%= ' aria-current="page"' if request.path_info == "/rankings" %>>My Rankings</a>
-        <a href="/groups"<%= ' aria-current="page"' if request.path_info.start_with?("/groups") || request.path_info.start_with?("/users/me/group_invitations") %>>
-          Groups<% if pending_invitations_count.positive? %><span class="nav-badge" aria-label="<%= pending_invitations_count %> pending group invitation(s)"><%= pending_invitations_count %></span><% end %>
-        </a>
-        <a href="/boardgames"<%= ' aria-current="page"' if request.path_info.start_with?("/boardgames") %>>Boardgames</a>
+        <button
+          class="nav-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="primary-nav-panel"
+          aria-label="Toggle navigation menu"
+        >
+          <span class="nav-toggle-icon" aria-hidden="true">☰</span>
+          <span>Menu</span>
+          <% if pending_invitations_count.positive? %>
+            <span class="nav-badge" aria-label="<%= pending_invitations_count %> pending group invitation(s)"><%= pending_invitations_count %></span>
+          <% end %>
+        </button>
       </div>
-      <div class="nav-user">
-        <% if current_user %>
-          <span>Signed in as <%= h(current_user.display_name) %></span>
-          <form class="inline-form" action="/sessions" method="post">
-            <%= csrf_input %>
-            <input type="hidden" name="_method" value="delete">
-            <button class="btn-secondary btn-small" type="submit">Log out</button>
-          </form>
-        <% else %>
-          <a href="/sessions/new"<%= ' aria-current="page"' if request.path_info == "/sessions/new" %>>Log in</a>
-          <a class="btn btn-small" href="/users/new">Sign up</a>
-        <% end %>
+
+      <div id="primary-nav-panel" class="nav-panel">
+        <div class="nav-links">
+          <a href="/votes/new"<%= ' aria-current="page"' if request.path_info == "/votes/new" %>>Compare</a>
+          <a href="/rankings"<%= ' aria-current="page"' if request.path_info == "/rankings" %>>Rankings</a>
+          <a href="/groups"<%= ' aria-current="page"' if request.path_info.start_with?("/groups") || request.path_info.start_with?("/users/me/group_invitations") %>>
+            Groups<% if pending_invitations_count.positive? %><span class="nav-badge" aria-label="<%= pending_invitations_count %> pending group invitation(s)"><%= pending_invitations_count %></span><% end %>
+          </a>
+          <a href="/boardgames"<%= ' aria-current="page"' if request.path_info.start_with?("/boardgames") %>>Boardgames</a>
+        </div>
+
+        <div class="nav-user">
+          <% if current_user %>
+            <details class="nav-account<%= " nav-account-active" if account_active %>">
+              <summary class="nav-account-trigger" aria-label="Account menu for <%= h(current_user.display_name) %>">
+                <span><%= h(current_user.display_name) %></span>
+              </summary>
+              <div class="nav-account-menu">
+                <a class="nav-menu-item" href="/votes"<%= ' aria-current="page"' if account_active %>>My Comparisons</a>
+                <hr class="nav-menu-divider">
+                <form class="nav-menu-form" action="/sessions" method="post">
+                  <%= csrf_input %>
+                  <input type="hidden" name="_method" value="delete">
+                  <button class="nav-menu-item nav-menu-danger" type="submit">Log out</button>
+                </form>
+              </div>
+            </details>
+          <% else %>
+            <div class="nav-auth-actions">
+              <a class="nav-auth-link" href="/sessions/new"<%= ' aria-current="page"' if request.path_info == "/sessions/new" %>>Log in</a>
+              <a class="btn btn-small" href="/users/new">Sign up</a>
+            </div>
+          <% end %>
+        </div>
       </div>
     </nav>
   </header>
