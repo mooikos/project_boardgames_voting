@@ -15,11 +15,27 @@ RSpec.describe BoardgamesVoting::Web do
   end
 
   describe "GET /" do
-    it "redirects to /boardgames" do
+    it "renders the logged-out comparison showcase when signed out" do
+      get "/"
+
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).to include(
+        "Which would you rather play?",
+        "Meadows &amp; Mills",
+        "Harbor Traders",
+        "How it works",
+        'href="/sessions/new"',
+        'href="/boardgames"'
+      )
+    end
+
+    it "redirects signed-in users directly to /votes/new" do
+      sign_in
+
       get "/"
 
       expect(last_response).to be_redirect
-      expect(last_response.location).to end_with("/boardgames")
+      expect(last_response.location).to end_with("/votes/new")
     end
   end
 
