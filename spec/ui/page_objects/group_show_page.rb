@@ -10,13 +10,13 @@ module UiPages
     # Navigation
 
     def visit_group(group_id)
-      driver.navigate.to("#{base_url}#{PATH}#{group_id}")
+      driver.navigate.to("#{base_url}#{PATH}#{group_id}/members")
       self
     end
 
     def loaded?
       wait.until do
-        driver.current_url.match?(%r{/groups/\d+\z}) &&
+        driver.current_url.match?(%r{/groups/\d+/members\z}) &&
           driver.find_element(css: "#group-members h2").text.strip.start_with?(HEADING)
       end
     end

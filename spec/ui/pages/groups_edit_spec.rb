@@ -13,7 +13,7 @@ RSpec.describe "Page: /groups/:id/edit" do
 
   let!(:group) { app.groups_repo.create(name: "Friday Night", creator_id: default_user.id) }
 
-  it "lets a group member rename the group and returns to the group details page" do
+  it "lets a group member rename the group inside the Settings tab" do
     with_browser(app) do |driver, base_url, wait|
       log_in_default_user(driver:, base_url:, wait:)
       show_page = UiPages::GroupShowPage.new(driver:, base_url:, wait:)
@@ -25,8 +25,9 @@ RSpec.describe "Page: /groups/:id/edit" do
       expect(edit_page).to be_loaded
 
       edit_page.rename_group(name: "Saturday Strategy")
-      expect(show_page).to be_loaded
-      expect(show_page.group_name).to eq("Saturday Strategy")
+      expect(edit_page).to be_loaded
+      expect(edit_page.notice_text).to eq("Group name updated.")
+      expect(edit_page.group_name).to eq("Saturday Strategy")
     end
   end
 end

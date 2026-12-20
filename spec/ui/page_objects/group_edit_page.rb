@@ -5,7 +5,7 @@ require_relative "base_page"
 module UiPages
   class GroupEditPage < BasePage
     PATH = "/groups/"
-    HEADING = "Edit Group"
+    HEADING = "Settings"
 
     # Navigation
 
@@ -17,7 +17,7 @@ module UiPages
     def loaded?
       wait.until do
         driver.current_url.match?(%r{/groups/\d+/edit\z}) &&
-          driver.find_element(css: "main h1").text.strip == HEADING
+          driver.find_element(css: 'nav.group-tabs a[aria-current="page"]').text.strip == HEADING
       end
     end
 
@@ -35,7 +35,19 @@ module UiPages
 
     def rename_group(name:)
       fill_input("group-name", name)
-      save_button.click
+      button = save_button
+      button.click
+      wait_for_reload(button)
+    end
+
+    # Queries
+
+    def group_name
+      wait.until { driver.find_element(css: "main h1") }.text.strip
+    end
+
+    def notice_text
+      wait.until { driver.find_element(css: 'main p.notice[role="status"]') }.text.strip
     end
   end
 end
