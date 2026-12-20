@@ -5,7 +5,7 @@ require_relative "base_page"
 module UiPages
   class GroupRecommenderPage < BasePage
     PATH = "/groups/"
-    HEADING = "Game Recommender"
+    HEADING = "Recommender"
 
     # Navigation
 
@@ -17,14 +17,16 @@ module UiPages
     def loaded?
       wait.until do
         driver.current_url.match?(%r{/groups/\d+/recommender(\?.*)?\z}) &&
-          driver.find_element(css: "main h1").text.include?(HEADING)
+          driver.find_element(css: 'nav.group-tabs a[aria-current="page"]').text.strip == HEADING
       end
     end
 
     # Elements
 
     def group_details_link
-      wait.until { driver.find_element(css: 'main a[href^="/groups/"]') }
+      wait.until do
+        driver.find_elements(css: "nav.group-tabs a").find { |link| link.text.strip == "Members" }
+      end
     end
 
     def participant_checkbox(display_name)

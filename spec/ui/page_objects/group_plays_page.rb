@@ -5,7 +5,7 @@ require_relative "base_page"
 module UiPages
   class GroupPlaysPage < BasePage
     PATH = "/groups/"
-    HEADING = "Play History"
+    HEADING = "Play history"
 
     # Navigation
 
@@ -17,7 +17,7 @@ module UiPages
     def loaded?
       wait.until do
         driver.current_url.match?(%r{/groups/\d+/plays(\?.*)?\z}) &&
-          driver.find_element(css: "main h1").text.include?(HEADING)
+          driver.find_element(css: 'nav.group-tabs a[aria-current="page"]').text.strip == HEADING
       end
     end
 
