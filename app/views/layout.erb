@@ -15,8 +15,9 @@
 <body>
   <header class="app-header">
     <% comparisons_active = request.path_info == "/votes" || (request.path_info.start_with?("/votes/") && request.path_info.end_with?("/edit")) %>
+    <% unplayed_active = request.path_info == "/users/me/unplayed" %>
     <% profile_active = request.path_info == "/users/me/edit" %>
-    <% account_active = comparisons_active || profile_active %>
+    <% account_active = comparisons_active || unplayed_active || profile_active %>
     <nav class="app-nav" aria-label="Primary">
       <div class="nav-bar">
         <a class="brand" href="/boardgames">Boardgames Voting</a>
@@ -53,6 +54,7 @@
               </summary>
               <div class="nav-account-menu">
                 <a class="nav-menu-item" href="/votes"<%= ' aria-current="page"' if comparisons_active %>>My Comparisons</a>
+                <a class="nav-menu-item" href="/users/me/unplayed"<%= ' aria-current="page"' if unplayed_active %>>Unplayed games</a>
                 <a class="nav-menu-item" href="/users/me/edit"<%= ' aria-current="page"' if profile_active %>>Account settings</a>
                 <hr class="nav-menu-divider">
                 <form class="nav-menu-form" action="/sessions" method="post">

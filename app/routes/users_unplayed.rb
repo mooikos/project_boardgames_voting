@@ -7,6 +7,7 @@ module BoardgamesVoting
         app.helpers Helpers
 
         app.before("/users/me/unplayed") { require_login! }
+        app.get("/users/me/unplayed") { users_me_unplayed_get }
         app.post("/users/me/unplayed") { users_me_unplayed_post }
 
         app.before("/users/me/unplayed/:boardgame_id") { require_login! }
@@ -14,6 +15,13 @@ module BoardgamesVoting
       end
 
       module Helpers
+        def users_me_unplayed_get
+          @unplayed_notice = session.delete(:unplayed_notice)
+          unplayed_ids = settings.users_unplayed_repo.boardgame_ids_for_user(current_user.id).to_a
+          @unplayed_games = settings.boardgames_repo.find_by_ids(unplayed_ids)
+          erb :"users/unplayed"
+        end
+
         def users_me_unplayed_post
           boardgame_id = parse_boardgame_id(params[:boardgame_id])
           return render_invalid_boardgame_id unless boardgame_id
@@ -30,7 +38,7 @@ module BoardgamesVoting
           game = settings.boardgames_repo.find(boardgame_id)
           settings.users_unplayed_repo.unmark(user_id: current_user.id, boardgame_id:)
           session[:unplayed_notice] = "#{game.name} is available for comparisons again." if game
-          redirect "/rankings"
+          redirect "/users/me/unplayed"
         end
 
         private
