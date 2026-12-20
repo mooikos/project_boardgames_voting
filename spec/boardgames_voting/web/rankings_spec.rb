@@ -78,25 +78,14 @@ RSpec.describe BoardgamesVoting::Web do
         app.users_unplayed_repo.mark(user_id: default_user.id, boardgame_id: brass.id)
       end
 
-      it "lists unplayed games separately with a jump button and Include again restore form" do
+      it "links to /users/me/unplayed with the unplayed count and keeps unplayed games off the ranked list" do
         get "/rankings"
 
         expect(last_response.status).to eq(200)
         expect(last_response.body).to include(
-          "How choices shape your rankings", "Unplayed games (1)", "#unplayed-games"
+          "How choices shape your rankings", "Unplayed games (1)", 'href="/users/me/unplayed"'
         )
-        expect(last_response.body).to include("<h2>Unplayed games</h2>", brass.name, "Include again")
-        expect(last_response.body).to include("action=\"/users/me/unplayed/#{brass.id}\"")
-      end
-
-      it "shows a one-time notice after restoring an unplayed game" do
-        delete "/users/me/unplayed/#{brass.id}"
-        follow_redirect!
-
-        expect(last_response.body).to include("#{brass.name} is available for comparisons again.")
-
-        get "/rankings"
-        expect(last_response.body).not_to include("#{brass.name} is available for comparisons again.")
+        expect(last_response.body).not_to include(brass.name)
       end
     end
 
