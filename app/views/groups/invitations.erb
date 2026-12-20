@@ -1,13 +1,9 @@
-<div class="page-header">
-  <div>
-    <h1><%= h(@group.name) %> — Invitations &amp; Activity</h1>
-    <p class="subtitle">Manage pending invitations and review recent group activity.</p>
-  </div>
-  <div class="row-actions">
-    <a class="btn btn-small" href="/groups/<%= @group.id %>/invitations/new">Invite players</a>
-    <a class="btn btn-secondary btn-small" href="/groups/<%= @group.id %>">Back to group</a>
-  </div>
-</div>
+<%= erb :"groups/_header", layout: false, locals: {
+      active_tab: :invitations,
+      subtitle: "Manage pending invitations and review recent group activity.",
+      action_href: "/groups/#{@group.id}/invitations/new",
+      action_label: "+ Invite players"
+    } %>
 
 <section id="pending-invitations">
   <h2>Pending invitations</h2>
