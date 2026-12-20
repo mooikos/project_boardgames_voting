@@ -66,12 +66,12 @@ RSpec.describe BoardgamesVoting::Web do
       expect(last_response.body).to include("Create a Group")
     end
 
-    it "creates a group, adds the creator, and redirects to the group page" do
+    it "creates a group, adds the creator, and redirects to the members tab" do
       post "/groups", name: "  Friday Night  "
 
       group = app.groups_repo.for_user(default_user.id).first
       expect(last_response).to be_redirect
-      expect(last_response.location).to end_with("/groups/#{group.id}")
+      expect(last_response.location).to end_with("/groups/#{group.id}/members")
       expect(group.name).to eq("Friday Night")
     end
 
@@ -86,19 +86,13 @@ RSpec.describe BoardgamesVoting::Web do
   describe "GET /groups/:id" do
     before { sign_in }
 
-    it "renders group members and links to the game recommender and invitations" do
+    it "redirects members to the group's recommender tab" do
       group = app.groups_repo.create(name: "Friday Night", creator_id: default_user.id)
-      app.groups_repo.add_member(group_id: group.id, user_id: bob.id)
 
       get "/groups/#{group.id}"
 
-      expect(last_response.status).to eq(200)
-      expect(last_response.body).to include("Friday Night", "Members (2)", "Bob")
-      expect(last_response.body).to include(
-        "href=\"/groups/#{group.id}/recommender\"",
-        "href=\"/groups/#{group.id}/invitations\"",
-        "href=\"/groups/#{group.id}/edit\""
-      )
+      expect(last_response).to be_redirect
+      expect(last_response.location).to end_with("/groups/#{group.id}/recommender")
     end
 
     it "returns 404 when the signed-in user is not a member of the group" do
@@ -130,17 +124,17 @@ RSpec.describe BoardgamesVoting::Web do
   describe "GET /groups/:id/edit and PATCH /groups/:id" do
     before { sign_in }
 
-    it "renders the edit form and lets any member rename the group" do
+    it "renders the Settings tab form and lets any member rename the group" do
       group = app.groups_repo.create(name: "Friday Night", creator_id: bob.id)
       app.groups_repo.add_member(group_id: group.id, user_id: default_user.id)
 
       get "/groups/#{group.id}/edit"
       expect(last_response.status).to eq(200)
-      expect(last_response.body).to include("Edit Group", "Friday Night")
+      expect(last_response.body).to include('aria-current="page">Settings</a>', "Friday Night")
 
       patch "/groups/#{group.id}", name: "  Saturday Strategy  "
       expect(last_response).to be_redirect
-      expect(last_response.location).to end_with("/groups/#{group.id}")
+      expect(last_response.location).to end_with("/groups/#{group.id}/edit")
       expect(app.groups_repo.find_for_member(group_id: group.id, user_id: default_user.id).name)
         .to eq("Saturday Strategy")
     end

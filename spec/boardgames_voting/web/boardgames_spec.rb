@@ -57,7 +57,7 @@ RSpec.describe BoardgamesVoting::Web do
       expect(last_response.status).to eq(200)
       expect(last_response.body).to include("Zeta Game", "Page 2 of 2")
 
-      %W[/votes/new /votes /rankings /groups/#{group.id}].each do |path|
+      %W[/votes/new /votes /rankings /groups/#{group.id}/recommender].each do |path|
         get path
         expect(last_response.status).to eq(200)
       end

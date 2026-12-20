@@ -9,6 +9,46 @@ RSpec.describe BoardgamesVoting::Web do
     app.authenticator.register(email: "bob@example.test", password: default_user_password, display_name: "Bob")
   end
 
+  describe "GET /groups/:group_id/members" do
+    before { sign_in }
+
+    it "renders group members inside the 5-tab group layout" do
+      group = app.groups_repo.create(name: "Friday Night", creator_id: default_user.id)
+      app.groups_repo.add_member(group_id: group.id, user_id: other_user.id)
+
+      get "/groups/#{group.id}/members"
+
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).to include("Friday Night", "Members (2)", "Bob", 'aria-current="page">Members</a>')
+      expect(last_response.body).to include(
+        "href=\"/groups/#{group.id}/recommender\"",
+        "href=\"/groups/#{group.id}/plays\"",
+        "href=\"/groups/#{group.id}/invitations\"",
+        "href=\"/groups/#{group.id}/edit\""
+      )
+    end
+
+    it "returns 404 for non-members and 400 for invalid group IDs" do
+      secret = app.groups_repo.create(name: "Secret Crew", creator_id: other_user.id)
+      get "/groups/#{secret.id}/members"
+      expect(last_response.status).to eq(404)
+
+      get "/groups/not-an-id/members"
+      expect(last_response.status).to eq(400)
+    end
+
+    context "when signed out" do
+      before { sign_out }
+
+      it "redirects to /sessions/new" do
+        get "/groups/1/members"
+
+        expect(last_response).to be_redirect
+        expect(last_response.location).to end_with("/sessions/new")
+      end
+    end
+  end
+
   describe "POST /groups/:group_id/memberships" do
     before { sign_in }
 
@@ -54,14 +94,14 @@ RSpec.describe BoardgamesVoting::Web do
   describe "DELETE /groups/:group_id/memberships/:user_id" do
     before { sign_in }
 
-    it "allows a member to remove another member and redirects back to the group page" do
+    it "allows a member to remove another member and redirects back to the members tab" do
       group = app.groups_repo.create(name: "Friday Night", creator_id: default_user.id)
       app.groups_repo.add_member(group_id: group.id, user_id: other_user.id)
 
       delete "/groups/#{group.id}/memberships/#{other_user.id}"
 
       expect(last_response).to be_redirect
-      expect(last_response.location).to end_with("/groups/#{group.id}")
+      expect(last_response.location).to end_with("/groups/#{group.id}/members")
       expect(app.groups_repo.member?(group_id: group.id, user_id: other_user.id)).to be(false)
     end
 
