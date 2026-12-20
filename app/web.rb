@@ -250,7 +250,9 @@ module BoardgamesVoting
     end
 
     get "/" do
-      redirect "/boardgames"
+      redirect "/votes/new" if current_user
+
+      erb :home
     end
 
     not_found do

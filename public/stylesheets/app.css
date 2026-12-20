@@ -851,10 +851,37 @@ button[type="submit"]:hover {
   width: 100%;
 }
 
-.vote-card .vote-primary-form button[type="submit"] {
+.vote-card .vote-primary-form button[type="submit"],
+.vote-card .vote-primary-link {
   width: 100%;
   min-height: 2.85rem;
   font-size: 1rem;
+}
+
+.landing-preview-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.landing-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin-top: 0.65rem;
+}
+
+.landing-steps h3 {
+  font-family: var(--font-heading);
+  font-size: 1.02rem;
+  margin: 0 0 0.35rem;
+}
+
+@media (max-width: 720px) {
+  .landing-steps {
+    grid-template-columns: 1fr;
+  }
 }
 
 .vote-card-utility {
