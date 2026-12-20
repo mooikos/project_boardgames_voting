@@ -3,7 +3,9 @@
     <h1>Boardgames</h1>
     <p class="subtitle">Shared boardgame catalog available for comparisons (<%= @total_count %> total).</p>
   </div>
-  <a class="btn" href="/boardgames/new">Add a boardgame</a>
+  <div class="row-actions">
+    <a class="btn btn-small" href="/boardgames/new">+ Add boardgame</a>
+  </div>
 </div>
 
 <% if current_user %>
