@@ -141,11 +141,20 @@ main {
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   font-family: var(--font-heading);
   font-weight: 700;
   color: var(--text);
   font-size: 1.05rem;
   white-space: nowrap;
+}
+
+.brand-icon {
+  display: block;
+  border-radius: 6px;
+  flex-shrink: 0;
 }
 
 .brand:hover {

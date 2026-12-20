@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="<%= h(csrf_token) %>">
   <title>Boardgames Voting</title>
+  <link rel="icon" type="image/png" href="/images/favicon.png">
+  <link rel="apple-touch-icon" href="/images/favicon.png">
   <link rel="stylesheet" href="/stylesheets/app.css">
   <script src="/javascripts/auto_submit.js" defer></script>
   <script src="/javascripts/clean_filter_forms.js" defer></script>
@@ -20,7 +22,10 @@
     <% account_active = comparisons_active || unplayed_active || profile_active %>
     <nav class="app-nav" aria-label="Primary">
       <div class="nav-bar">
-        <a class="brand" href="/boardgames">Boardgames Voting</a>
+        <a class="brand" href="/">
+          <img class="brand-icon" src="/images/favicon.png" alt="" width="26" height="26">
+          <span>Boardgames Voting</span>
+        </a>
         <button
           class="nav-toggle"
           type="button"
