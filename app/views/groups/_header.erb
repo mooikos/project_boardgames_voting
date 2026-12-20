@@ -29,6 +29,7 @@
 <nav class="group-tabs" aria-label="<%= h(@group.name) %> sections">
   <a href="/groups/<%= @group.id %>/recommender"<%= ' aria-current="page"' if active_tab == :recommender %>>Recommender</a>
   <a href="/groups/<%= @group.id %>/plays"<%= ' aria-current="page"' if active_tab == :plays %>>Play history</a>
-  <a href="/groups/<%= @group.id %>"<%= ' aria-current="page"' if active_tab == :members %>>Members</a>
+  <a href="/groups/<%= @group.id %>/members"<%= ' aria-current="page"' if active_tab == :members %>>Members</a>
   <a href="/groups/<%= @group.id %>/invitations"<%= ' aria-current="page"' if active_tab == :invitations %>>Invitations</a>
+  <a href="/groups/<%= @group.id %>/edit"<%= ' aria-current="page"' if active_tab == :settings %>>Settings</a>
 </nav>

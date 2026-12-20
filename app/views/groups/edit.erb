@@ -1,12 +1,13 @@
-<div class="page-header">
-  <div>
-    <a class="breadcrumb-link" href="/groups/<%= @group.id %>">← <%= h(@group.name) %></a>
-    <h1>Edit Group</h1>
-    <p class="subtitle">Update the name of your playgroup.</p>
-  </div>
-</div>
+<%= erb :"groups/_header", layout: false, locals: {
+      active_tab: :settings,
+      subtitle: "Update your playgroup's settings."
+    } %>
 
 <div class="card auth-card">
+  <% if @notice_message %>
+    <p class="notice" role="status"><%= h(@notice_message) %></p>
+  <% end %>
+
   <% if @error %>
     <p class="alert" role="alert"><%= h(@error) %></p>
   <% end %>
@@ -27,7 +28,6 @@
     </div>
     <div class="row-actions">
       <button type="submit">Save changes</button>
-      <a class="btn btn-secondary" href="/groups/<%= @group.id %>">Cancel</a>
     </div>
   </form>
 </div>
