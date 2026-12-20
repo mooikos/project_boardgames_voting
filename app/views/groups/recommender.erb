@@ -1,17 +1,8 @@
-<div class="page-header">
-  <div>
-    <div class="heading-with-help">
-      <h1><%= h(@group.name) %> — Game Recommender</h1>
-      <%= erb :_recommender_help, layout: false %>
-    </div>
-    <p class="subtitle">Pick who is joining tonight to combine their preference scores with equal weight.</p>
-  </div>
-  <div class="row-actions">
-    <a class="btn btn-secondary btn-small" href="/groups/<%= @group.id %>">Group details</a>
-    <a class="btn btn-secondary btn-small" href="/groups/<%= @group.id %>/plays">Play history</a>
-    <a class="btn btn-secondary btn-small" href="/groups">Back to groups</a>
-  </div>
-</div>
+<%= erb :"groups/_header", layout: false, locals: {
+      active_tab: :recommender,
+      subtitle: "Pick who is joining tonight to combine their preference scores with equal weight.",
+      help_partial: :_recommender_help
+    } %>
 
 <section class="card">
   <form class="form-stack" action="/groups/<%= @group.id %>/recommender" method="get" data-clean-query>

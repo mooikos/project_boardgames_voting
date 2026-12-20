@@ -1,14 +1,9 @@
-<div class="page-header">
-  <div>
-    <h1><%= h(@group.name) %> — Play History</h1>
-    <p class="subtitle">Track games played together so the recommender rotates favorites fairly.</p>
-  </div>
-  <div class="row-actions">
-    <a class="btn btn-small" href="/groups/<%= @group.id %>/plays/new">Log a play</a>
-    <a class="btn btn-secondary btn-small" href="/groups/<%= @group.id %>/recommender">Game recommender</a>
-    <a class="btn btn-secondary btn-small" href="/groups/<%= @group.id %>">Group details</a>
-  </div>
-</div>
+<%= erb :"groups/_header", layout: false, locals: {
+      active_tab: :plays,
+      subtitle: "Track games played together so the recommender rotates favorites fairly.",
+      action_href: "/groups/#{@group.id}/plays/new",
+      action_label: "+ Log a play"
+    } %>
 
 <% if @notice_message %>
   <p class="notice" role="status"><%= h(@notice_message) %></p>

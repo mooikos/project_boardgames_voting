@@ -1,16 +1,10 @@
-<div class="page-header">
-  <div>
-    <h1><%= h(@group.name) %></h1>
-    <p class="subtitle">Manage group members and invitations, or view the group's combined rankings.</p>
-  </div>
-  <div class="row-actions">
-    <a class="btn btn-small" href="/groups/<%= @group.id %>/recommender">Game recommender</a>
-    <a class="btn btn-secondary btn-small" href="/groups/<%= @group.id %>/plays">Play history</a>
-    <a class="btn btn-secondary btn-small" href="/groups/<%= @group.id %>/invitations">Invitations &amp; activity</a>
-    <a class="btn btn-secondary btn-small" href="/groups/<%= @group.id %>/edit">Edit group</a>
-    <a class="btn btn-secondary btn-small" href="/groups">Back to groups</a>
-  </div>
-</div>
+<%= erb :"groups/_header", layout: false, locals: {
+      active_tab: :members,
+      subtitle: "Manage members or rename your playgroup.",
+      action_href: "/groups/#{@group.id}/edit",
+      action_label: "Edit group",
+      action_variant: :secondary
+    } %>
 
 <section id="group-members">
   <h2>Members (<%= @members.size %>)</h2>
