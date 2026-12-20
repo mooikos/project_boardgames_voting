@@ -1,0 +1,34 @@
+<% subtitle_text = defined?(subtitle) ? subtitle : nil %>
+<% help_template = defined?(help_partial) ? help_partial : nil %>
+<% cta_href = defined?(action_href) ? action_href : nil %>
+<% cta_label = defined?(action_label) ? action_label : nil %>
+<% cta_class = defined?(action_variant) && action_variant == :secondary ? "btn btn-secondary btn-small" : "btn btn-small" %>
+
+<div class="page-header">
+  <div>
+    <a class="breadcrumb-link" href="/groups">← Groups</a>
+    <% if help_template %>
+      <div class="heading-with-help">
+        <h1><%= h(@group.name) %></h1>
+        <%= erb help_template, layout: false %>
+      </div>
+    <% else %>
+      <h1><%= h(@group.name) %></h1>
+    <% end %>
+    <% if subtitle_text %>
+      <p class="subtitle"><%= h(subtitle_text) %></p>
+    <% end %>
+  </div>
+  <% if cta_href && cta_label %>
+    <div class="row-actions">
+      <a class="<%= cta_class %>" href="<%= h(cta_href) %>"><%= h(cta_label) %></a>
+    </div>
+  <% end %>
+</div>
+
+<nav class="group-tabs" aria-label="<%= h(@group.name) %> sections">
+  <a href="/groups/<%= @group.id %>/recommender"<%= ' aria-current="page"' if active_tab == :recommender %>>Recommender</a>
+  <a href="/groups/<%= @group.id %>/plays"<%= ' aria-current="page"' if active_tab == :plays %>>Play history</a>
+  <a href="/groups/<%= @group.id %>"<%= ' aria-current="page"' if active_tab == :members %>>Members</a>
+  <a href="/groups/<%= @group.id %>/invitations"<%= ' aria-current="page"' if active_tab == :invitations %>>Invitations</a>
+</nav>
