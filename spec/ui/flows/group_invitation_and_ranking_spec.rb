@@ -80,8 +80,7 @@ RSpec.describe "Flow: Group invitation and combined rankings" do
     inbox_page.accept("Friday Night")
   end
 
-  def verify_game_recommender_and_return(show_page:, driver:, base_url:, wait:)
-    show_page.click_game_recommender
+  def verify_game_recommender_and_open_members(driver:, base_url:, wait:)
     recommender_page = UiPages::GroupRecommenderPage.new(driver:, base_url:, wait:)
     expect(recommender_page).to be_loaded
     expect(recommender_page.ranking_entries.first).to include(wingspan.name, "2 of 2 participants compared", "score: 2")
@@ -94,10 +93,9 @@ RSpec.describe "Flow: Group invitation and combined rankings" do
       invite_bob_and_log_out(driver:, base_url:, wait:)
       sign_in_as_bob(driver:, base_url:, wait:)
       accept_invitation_as_bob(driver:, base_url:, wait:)
+      verify_game_recommender_and_open_members(driver:, base_url:, wait:)
 
       show_page = UiPages::GroupShowPage.new(driver:, base_url:, wait:)
-      expect(show_page).to be_loaded
-      verify_game_recommender_and_return(show_page:, driver:, base_url:, wait:)
       expect(show_page).to be_loaded
       show_page.leave_group
 
