@@ -7,14 +7,14 @@
     <a class="btn btn-secondary btn-small" href="/users/me/group_invitations">
       Pending invitations (<%= @pending_invitations_count %>)
     </a>
-    <a class="btn btn-small" href="/groups/new">New group</a>
+    <a class="btn btn-small" href="/groups/new">+ New group</a>
   </div>
 </div>
 
 <% if @groups.empty? %>
   <div class="card">
     <p>You are not in any game groups yet.</p>
-    <p><a class="btn btn-secondary" href="/groups/new">Create a group</a></p>
+    <p><a class="btn btn-secondary btn-small" href="/groups/new">+ New group</a></p>
   </div>
 <% else %>
   <ul class="item-list">
@@ -23,7 +23,9 @@
         <div class="item-main">
           <a class="item-name" href="/groups/<%= group.id %>"><%= h(group.name) %></a>
         </div>
-        <a class="btn btn-secondary btn-small" href="/groups/<%= group.id %>/recommender">Game recommender</a>
+        <div class="row-actions">
+          <a class="btn btn-secondary btn-small" href="/groups/<%= group.id %>/recommender">Recommender</a>
+        </div>
       </li>
     <% end %>
   </ul>
