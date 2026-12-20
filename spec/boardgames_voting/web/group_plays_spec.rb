@@ -30,7 +30,9 @@ RSpec.describe BoardgamesVoting::Web do
       get "/groups/#{group.id}/plays"
 
       expect(last_response.status).to eq(200)
-      expect(last_response.body).to include("Friday Night — Play History", "Wingspan", "2026-12-10", "Great game")
+      expect(last_response.body).to include(
+        "Friday Night", 'aria-current="page">Play history</a>', "Wingspan", "2026-12-10", "Great game"
+      )
       expect(last_response.body).to include("Bob", default_user.display_name)
     end
 

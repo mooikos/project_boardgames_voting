@@ -25,7 +25,8 @@ RSpec.describe BoardgamesVoting::Web do
 
       expect(last_response.status).to eq(200)
       expect(last_response.body).to include(
-        "Friday Night — Invitations &amp; Activity",
+        "Friday Night",
+        'aria-current="page">Invitations</a>',
         "Invited by #{default_user.display_name}"
       )
       expect(last_response.body).to include("Recent group activity", "#{default_user.display_name} invited Bob")

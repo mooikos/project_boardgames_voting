@@ -43,22 +43,17 @@ RSpec.describe BoardgamesVoting::Web do
     before { sign_in }
 
     it "defaults owned-only to ON with a reminder callout and shows owned recommended games" do
-      brass = boardgames_repo.create(bgg_id: 224_517, name: "Brass: Birmingham")
-      group = create_friday_group_with_bob
-      record_vote(wingspan, azul, outcome: :left)
-      record_vote(wingspan, brass, outcome: :left)
-      record_vote(azul, brass, outcome: :left, voter: bob)
-      app.users_unplayed_repo.mark(user_id: bob.id, boardgame_id: wingspan.id)
-      app.users_owned_repo.mark(user_id: default_user.id, boardgame_id: wingspan.id)
-      app.users_owned_repo.mark(user_id: bob.id, boardgame_id: azul.id)
+      group = setup_weighted_friday_group
 
       get "/groups/#{group.id}/recommender"
 
       expect(last_response.status).to eq(200)
       expect(last_response.body.index("Azul")).to be < last_response.body.index("Wingspan")
-      expect(last_response.body).to include("Friday Night — Game Recommender", "Showing only games owned")
+      expect(last_response.body).to include(
+        "Friday Night", 'aria-current="page">Recommender</a>', "Showing only games owned"
+      )
       expect(last_response.body).to include("1 of 2 participants compared", "1 hasn't played", "score: 1")
-      expect(last_response.body).not_to include(brass.name)
+      expect(last_response.body).not_to include("Brass: Birmingham")
     end
 
     it "scores only selected participants and allows turning owned-only off with metadata filters" do
