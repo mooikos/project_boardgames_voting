@@ -6,6 +6,9 @@ module BoardgamesVoting
       def self.registered(app)
         app.helpers Helpers
 
+        app.before("/groups/:group_id/members") { require_login! }
+        app.get("/groups/:group_id/members") { groups_members_get }
+
         app.before("/groups/:group_id/memberships") { require_login! }
         app.post("/groups/:group_id/memberships") { groups_memberships_post }
 
@@ -14,6 +17,17 @@ module BoardgamesVoting
       end
 
       module Helpers
+        def groups_members_get
+          group_id = parse_positive_int(params[:group_id])
+          return render_invalid_membership_request unless group_id
+
+          @group = settings.groups_repo.find_for_member(group_id:, user_id: current_user.id)
+          return render_missing_group unless @group
+
+          @members = settings.groups_repo.members(@group.id)
+          erb :"groups/members"
+        end
+
         def groups_memberships_post
           group_id = parse_positive_int(params[:group_id])
           return render_invalid_membership_request unless group_id
@@ -47,7 +61,7 @@ module BoardgamesVoting
           if target_user_id == current_user.id
             "/groups"
           else
-            "/groups/#{group_id}"
+            "/groups/#{group_id}/members"
           end
         end
 

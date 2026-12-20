@@ -43,7 +43,7 @@ module BoardgamesVoting
         def groups_post
           @name = params[:name].to_s.strip
           group = settings.groups_repo.create(name: @name, creator_id: current_user.id)
-          redirect "/groups/#{group.id}"
+          redirect "/groups/#{group.id}/members"
         rescue ArgumentError => e
           status 422
           @error = e.message
@@ -54,8 +54,7 @@ module BoardgamesVoting
           @group = load_member_group(params[:id])
           return unless @group
 
-          @members = settings.groups_repo.members(@group.id)
-          erb :"groups/show"
+          redirect "/groups/#{@group.id}/recommender"
         end
 
         def groups_edit_get
@@ -63,6 +62,7 @@ module BoardgamesVoting
           return unless @group
 
           @name = @group.name
+          @notice_message = session.delete(:group_notice)
           @error = nil
           erb :"groups/edit"
         end
@@ -71,16 +71,25 @@ module BoardgamesVoting
           @group = load_member_group(params[:id])
           return unless @group
 
-          @name = params[:name].to_s.strip
-          settings.groups_repo.rename(group_id: @group.id, name: @name)
-          redirect "/groups/#{@group.id}"
+          apply_group_rename
         rescue ArgumentError => e
-          status 422
-          @error = e.message
-          erb :"groups/edit"
+          render_group_edit_error(e.message)
         end
 
         private
+
+        def apply_group_rename
+          @name = params[:name].to_s.strip
+          settings.groups_repo.rename(group_id: @group.id, name: @name)
+          session[:group_notice] = "Group name updated."
+          redirect "/groups/#{@group.id}/edit"
+        end
+
+        def render_group_edit_error(message)
+          status 422
+          @error = message
+          erb :"groups/edit"
+        end
 
         def load_member_group(raw_id)
           group_id = parse_positive_int(raw_id)
