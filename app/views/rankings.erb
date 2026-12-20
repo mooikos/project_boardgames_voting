@@ -6,16 +6,14 @@
     </div>
     <p class="subtitle">Ordered by your personal preference score across completed comparisons.</p>
   </div>
-  <% if @unplayed_games.any? %>
-    <a class="btn btn-secondary btn-small" href="#unplayed-games">
-      Unplayed games (<%= @unplayed_games.size %>)
-    </a>
+  <% if @unplayed_count.positive? %>
+    <div class="row-actions">
+      <a class="btn btn-secondary btn-small" href="/users/me/unplayed">
+        Unplayed games (<%= @unplayed_count %>)
+      </a>
+    </div>
   <% end %>
 </div>
-
-<% if @unplayed_notice && @unplayed_games.empty? %>
-  <p class="notice" role="status"><%= h(@unplayed_notice) %></p>
-<% end %>
 
 <% if @insufficient_games %>
   <div class="card">
@@ -80,43 +78,4 @@
       </ol>
     <% end %>
   </div>
-<% end %>
-
-<% if @unplayed_games.any? %>
-  <section id="unplayed-games" class="section-spacer">
-    <h2>Unplayed games</h2>
-    <p class="subtitle">Hidden from your comparisons and rankings until you include them again.</p>
-    <% if @unplayed_notice %>
-      <p class="notice" role="status"><%= h(@unplayed_notice) %></p>
-    <% end %>
-    <ul class="item-list">
-      <% @unplayed_games.each do |game| %>
-        <li class="item-row">
-          <div class="item-main">
-            <% if game.thumbnail_url %>
-              <img class="game-thumb" src="<%= h(game.thumbnail_url) %>" alt="<%= h(game.name) %>">
-            <% end %>
-            <div>
-              <div class="item-name"><%= h(game.name) %></div>
-              <div class="item-meta">
-                <a href="<%= h(game.bgg_url) %>" target="_blank" rel="noopener noreferrer">View on BGG</a>
-              </div>
-            </div>
-          </div>
-          <div class="row-actions">
-            <form
-              class="inline-form"
-              action="/users/me/unplayed/<%= game.id %>"
-              method="post"
-              data-preserve-scroll
-            >
-              <%= csrf_input %>
-              <input type="hidden" name="_method" value="delete">
-              <button class="btn-secondary btn-small" type="submit">Include again</button>
-            </form>
-          </div>
-        </li>
-      <% end %>
-    </ul>
-  </section>
 <% end %>
