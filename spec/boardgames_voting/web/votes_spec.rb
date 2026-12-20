@@ -122,11 +122,11 @@ RSpec.describe BoardgamesVoting::Web do
     context "when all pairs have been compared" do
       before { record_vote(wingspan, azul, outcome: :left) }
 
-      it "displays a completion message" do
+      it "displays a completion message with links to rankings and comparisons" do
         get "/votes/new"
 
         expect(last_response.status).to eq(200)
-        expect(last_response.body).to include("All pairs compared!")
+        expect(last_response.body).to include("All pairs compared!", 'href="/rankings"', 'href="/votes"')
       end
     end
 
