@@ -10,6 +10,9 @@ module BoardgamesVoting
 
         app.before("/groups/:group_id/recommender") { require_login! }
         app.get("/groups/:group_id/recommender") { groups_recommender_get }
+
+        app.before("/groups/:group_id/recommender/guide") { require_login! }
+        app.get("/groups/:group_id/recommender/guide") { groups_recommender_guide_get }
       end
 
       module Actions
@@ -18,7 +21,15 @@ module BoardgamesVoting
           return unless @group
 
           assign_recommender_data
-          erb :"groups/recommender"
+          erb :"groups/recommender/index"
+        end
+
+        def groups_recommender_guide_get
+          @group = load_recommender_group(params[:group_id])
+          return unless @group
+
+          @sandbox = evaluate_guide_sandbox
+          erb :"groups/recommender/guide"
         end
       end
 
@@ -38,6 +49,19 @@ module BoardgamesVoting
           pairs = [["boardgame_id", boardgame_id]]
           participant_ids.each { |id| pairs << ["participant_ids[]", id] }
           "/groups/#{group_id}/plays/new?#{Rack::Utils.build_query(pairs)}"
+        end
+
+        def format_signed_score(value)
+          return "+#{value}" if value.positive?
+
+          value.to_s
+        end
+
+        def format_sample_last_played(game)
+          return "Never logged" unless game.last_played_days_ago
+          return "Yesterday" if game.last_played_days_ago == 1
+
+          "#{game.last_played_days_ago} days ago"
         end
       end
 
@@ -66,6 +90,19 @@ module BoardgamesVoting
           return params[:owned_only] == "1" if submitted
 
           true
+        end
+
+        def evaluate_guide_sandbox
+          participant_ids = requested_sandbox_participant_ids
+          scoring_weights = BoardgamesVoting::Groups::ScoringWeights.from_params(params)
+          BoardgamesVoting::Groups::RecommenderGuideSandbox.evaluate(participant_ids:, scoring_weights:)
+        end
+
+        def requested_sandbox_participant_ids
+          return [] if params[:participants] == "none"
+          return nil unless params[:submitted] == "1" || params.key?("participant_ids")
+
+          Array(params[:participant_ids]).filter_map { |raw| parse_positive_int(raw) }
         end
       end
 

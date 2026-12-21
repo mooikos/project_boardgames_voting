@@ -1283,3 +1283,83 @@ select {
   color: var(--text-muted);
   margin: 1rem 0;
 }
+
+.guide-section h2 {
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  margin: 0 0 0.55rem;
+}
+
+.guide-section h3 {
+  font-family: var(--font-heading);
+  font-size: 1.02rem;
+  margin: 1rem 0 0.35rem;
+}
+
+.guide-section p {
+  margin: 0 0 0.65rem;
+}
+
+.guide-section ul,
+.guide-section ol {
+  margin: 0 0 0.65rem;
+  padding-left: 1.25rem;
+}
+
+.guide-section li + li {
+  margin-top: 0.35rem;
+}
+
+.formula-block {
+  margin: 0.45rem 0 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.84rem;
+  overflow-x: auto;
+}
+
+.sandbox-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.sandbox-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+
+.guide-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.guide-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.guide-table th,
+.guide-table td {
+  padding: 0.5rem 0.65rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.guide-table th {
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--surface-subtle);
+}

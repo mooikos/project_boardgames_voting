@@ -1,0 +1,301 @@
+<div class="page-header">
+  <div>
+    <a class="breadcrumb-link" href="/groups/<%= @group.id %>/recommender">← Recommender</a>
+    <h1>How Recommendations Are Scored</h1>
+    <p class="subtitle">A plain-English guide, an interactive 4-player sandbox, and the exact math behind every weight.</p>
+  </div>
+</div>
+
+<section class="card guide-section">
+  <h2>The big picture</h2>
+  <ul>
+    <li><strong>Only tonight's players count</strong>: unchecking a group member removes their votes, unplayed flags, ownership, and play history from the list.</li>
+    <li><strong>Everyone starts with an equal voice</strong>: scores are balanced so a heavy voter with 100 comparisons does not drown out a newer player with 5.</li>
+    <li><strong>Filters never alter scores</strong>: toggling <em>Owned only</em> or player-count, duration, and complexity filters only hides games that do not fit tonight's table.</li>
+  </ul>
+</section>
+
+<section id="sandbox" class="card guide-section section-spacer">
+  <h2>Try it yourself: 4-player, 6-game sandbox</h2>
+  <p>
+    Toggle players or adjust the weights below to feel how the list reacts. Nothing here is saved to your group — it runs
+    the exact same scoring engine on 6 fictional games and 4 fictional players with different voting habits.
+  </p>
+
+  <form class="form-stack" action="/groups/<%= @group.id %>/recommender/guide#sandbox" method="get" data-clean-query>
+    <input type="hidden" name="submitted" value="1">
+
+    <fieldset class="choice-group">
+      <legend>Sample players joining tonight</legend>
+      <div class="participant-list">
+        <% @sandbox.players.each do |player| %>
+          <label class="checkbox-row">
+            <input
+              type="checkbox"
+              name="participant_ids[]"
+              value="<%= player.id %>"
+              <%= " checked" if @sandbox.selected_player_ids.include?(player.id) %>
+            >
+            <span><%= h(player.display_name) %> (<%= player.total_comparisons %> comparisons)</span>
+          </label>
+        <% end %>
+      </div>
+    </fieldset>
+
+    <div class="weights-grid">
+      <div class="weight-control">
+        <label for="weight-preference">Preference score weight</label>
+        <div class="weight-inputs">
+          <input
+            type="range"
+            min="0"
+            max="2"
+            step="0.1"
+            value="<%= @sandbox.scoring_weights.preference_weight %>"
+            data-sync-target="weight-preference"
+            aria-label="Preference score weight slider"
+          >
+          <input
+            id="weight-preference"
+            name="preference_weight"
+            type="number"
+            min="0"
+            max="2"
+            step="0.1"
+            value="<%= @sandbox.scoring_weights.preference_weight %>"
+            data-default-value="1"
+          >
+        </div>
+        <p class="field-hint">How strongly the group's favorite games drive the list (default 1.0).</p>
+      </div>
+
+      <div class="weight-control">
+        <label for="weight-vote-boost">More votes boost</label>
+        <div class="weight-inputs">
+          <input
+            type="range"
+            min="0"
+            max="2"
+            step="0.1"
+            value="<%= @sandbox.scoring_weights.vote_boost_weight %>"
+            data-sync-target="weight-vote-boost"
+            aria-label="More votes boost slider"
+          >
+          <input
+            id="weight-vote-boost"
+            name="vote_boost_weight"
+            type="number"
+            min="0"
+            max="2"
+            step="0.1"
+            value="<%= @sandbox.scoring_weights.vote_boost_weight %>"
+            data-default-value="0"
+          >
+        </div>
+        <p class="field-hint">Try 0.5 or 1.0 to see heavy-voter favorite <em>Clockwork Guild</em> climb.</p>
+      </div>
+
+      <div class="weight-control">
+        <label for="weight-unplayed">Unplayed games weight</label>
+        <div class="weight-inputs">
+          <input
+            type="range"
+            min="-2"
+            max="2"
+            step="0.1"
+            value="<%= @sandbox.scoring_weights.unplayed_weight %>"
+            data-sync-target="weight-unplayed"
+            aria-label="Unplayed games weight slider"
+          >
+          <input
+            id="weight-unplayed"
+            name="unplayed_weight"
+            type="number"
+            min="-2"
+            max="2"
+            step="0.1"
+            value="<%= @sandbox.scoring_weights.unplayed_weight %>"
+            data-default-value="0"
+          >
+        </div>
+        <p class="field-hint">Try +1.0 or -1.0 to watch <em>Starlight Express</em> jump up or drop down.</p>
+      </div>
+
+      <div class="weight-control">
+        <label for="weight-play-recency">Play rotation weight</label>
+        <div class="weight-inputs">
+          <input
+            type="range"
+            min="0"
+            max="2"
+            step="0.1"
+            value="<%= @sandbox.scoring_weights.play_recency_weight %>"
+            data-sync-target="weight-play-recency"
+            aria-label="Play rotation weight slider"
+          >
+          <input
+            id="weight-play-recency"
+            name="play_recency_weight"
+            type="number"
+            min="0"
+            max="2"
+            step="0.1"
+            value="<%= @sandbox.scoring_weights.play_recency_weight %>"
+            data-default-value="0.5"
+          >
+        </div>
+        <p class="field-hint">Set to 0 to watch recently played <em>Meadows &amp; Mills</em> take #1.</p>
+      </div>
+    </div>
+
+    <div class="filter-actions">
+      <button class="btn-small" type="submit">Update example</button>
+      <a class="btn btn-secondary btn-small" href="/groups/<%= @group.id %>/recommender/guide#sandbox">Reset</a>
+    </div>
+  </form>
+
+  <details class="collapsible-section section-spacer">
+    <summary>
+      <span class="collapsible-title">Sample players, votes &amp; play history</span>
+      <span class="collapsible-badges"><span class="badge">4 players · 6 games</span></span>
+    </summary>
+    <div class="collapsible-body">
+      <div class="guide-table-wrap">
+        <table class="guide-table">
+          <thead>
+            <tr>
+              <th>Game</th>
+              <% @sandbox.players.each do |player| %>
+                <th><%= h(player.display_name) %> (<%= player.total_comparisons %>)</th>
+              <% end %>
+              <th>Last played</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @sandbox.games.each do |game| %>
+              <tr>
+                <td><strong><%= h(game.name) %></strong></td>
+                <% @sandbox.players.each do |player| %>
+                  <% rating = @sandbox.ratings_by_player.fetch(player.id)[game.id] %>
+                  <% if @sandbox.unplayed_by_player.fetch(player.id).include?(game.id) %>
+                    <td>Unplayed</td>
+                  <% elsif rating %>
+                    <td><%= rating.score %> / <%= rating.comparisons %></td>
+                  <% else %>
+                    <td>—</td>
+                  <% end %>
+                <% end %>
+                <td><%= h(format_sample_last_played(game)) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </details>
+
+  <div class="section-spacer">
+    <div class="sandbox-summary">
+      <span><strong>Sandbox ranking</strong> (<%= @sandbox.selected_player_ids.size %> of <%= @sandbox.players.size %> players selected)</span>
+      <span>Active baseline (<code>min_comparisons</code>): <strong><%= @sandbox.min_comparisons %></strong></span>
+    </div>
+
+    <% if @sandbox.entries.empty? %>
+      <p class="status-message">Select at least one sample player above to calculate scores.</p>
+    <% else %>
+      <ol class="item-list">
+        <% @sandbox.entries.each_with_index do |entry, index| %>
+          <% ranked = entry.ranked %>
+          <% breakdown = entry.breakdown %>
+          <li class="item-row">
+            <div class="item-main">
+              <span class="rank-num"><%= index + 1 %></span>
+              <div>
+                <div class="item-name"><%= h(ranked.boardgame.name) %></div>
+                <div class="item-meta">
+                  <%= h(ranked.boardgame.summary) %> · <%= ranked.compared_members_count %> of <%= ranked.total_members_count %> compared<% if ranked.unplayed_members_count.positive? %> · <%= ranked.unplayed_members_count %> unplayed<% end %><% if ranked.last_played_on %> · <%= h(format_last_played(ranked.last_played_on, today: @sandbox.reference_date)) %><% end %>
+                </div>
+                <div class="sandbox-breakdown">
+                  <span class="meta-chip">Preferences: <%= format_signed_score(breakdown.preference) %></span>
+                  <span class="meta-chip">Votes boost: <%= format_signed_score(breakdown.vote_boost) %></span>
+                  <span class="meta-chip">Unplayed: <%= format_signed_score(breakdown.unplayed) %></span>
+                  <span class="meta-chip">Play rotation: <%= format_signed_score(breakdown.play_recency) %></span>
+                </div>
+              </div>
+            </div>
+            <div class="row-actions">
+              <span class="badge">score: <%= ranked.score %></span>
+            </div>
+          </li>
+        <% end %>
+      </ol>
+    <% end %>
+  </div>
+</section>
+
+<section class="card guide-section section-spacer">
+  <h2>How the math works</h2>
+
+  <h3>1. Balancing heavy and light voters (<code>min_comparisons</code>)</h3>
+  <p>
+    First, the recommender finds the smallest positive comparison count on any single game among tonight's selected
+    participants. This shared baseline is called <code>min_comparisons</code> (in the sandbox above, it is <strong>2</strong>
+    when Dave is checked, and jumps to <strong>4</strong> when you uncheck Dave).
+  </p>
+  <p>
+    Every player who compared a game contributes their preference rate scaled to that shared baseline. Players who have not
+    compared a game contribute <code>0</code>.
+  </p>
+  <div class="formula-block">member_contribution = (score / comparisons) × min_comparisons</div>
+  <p>
+    Because <code>min_comparisons</code> is shared across the whole list instead of recalculated per game, adding a lighter
+    voter's preference can never shrink a game's score relative to games they have not compared.
+  </p>
+
+  <h3>2. Preference score weight (0.0 to 2.0, default 1.0)</h3>
+  <p>Multiplies the sum of all selected players' balanced preference scores.</p>
+  <div class="formula-block">preference_part = preference_weight × sum(member_contribution)</div>
+
+  <h3>3. More votes boost (0.0 to 2.0, default 0.0)</h3>
+  <p>
+    At <code>0.0</code>, every player has strictly equal weight (<code>1.0×</code>). Raising this slider rewards players who
+    have completed more non-skip comparisons overall using a gentle logarithmic curve so active voters get a small edge
+    without overwhelming newcomers:
+  </p>
+  <div class="formula-block">vote_boost_part = vote_boost_weight × sum(member_contribution × log10(1 + total_comparisons))</div>
+  <ul>
+    <li>At weight <strong>0.5</strong>: 1 comparison → <code>1.15×</code>, 9 comparisons → <code>1.50×</code>, 99 comparisons → <code>2.00×</code>.</li>
+    <li>At weight <strong>1.0</strong>: 1 comparison → <code>1.30×</code>, 9 comparisons → <code>2.00×</code>, 99 comparisons → <code>3.00×</code>.</li>
+  </ul>
+
+  <h3>4. Unplayed games weight (-2.0 to +2.0, default 0.0)</h3>
+  <p>
+    Adjusts a game's score for each selected participant who marked it unplayed, scaled by <code>min_comparisons</code> so it
+    stays proportional to preferences:
+  </p>
+  <div class="formula-block">unplayed_part = unplayed_weight × unplayed_participants_count × min_comparisons</div>
+  <ul>
+    <li><strong>Negative values</strong> penalize unplayed games, favoring games everyone already knows.</li>
+    <li><strong>Positive values</strong> boost unplayed games, surfacing games someone hasn't tried yet.</li>
+  </ul>
+
+  <h3>5. Play rotation weight (0.0 to 2.0, default 0.5)</h3>
+  <p>
+    Applies a smooth cooldown to games recently logged in your group for at least one selected participant. Unlogged games
+    are unaffected (<code>0</code>). Set this weight to <code>0.0</code> for pure preference scoring.
+  </p>
+  <div class="formula-block">play_recency_part = -play_recency_weight × min_comparisons / (1 + days_since / 14)</div>
+  <ul>
+    <li><strong>Played today (0 days)</strong>: full cooldown (<code>-1.0 × weight × min_comparisons</code>).</li>
+    <li><strong>7 days ago</strong>: two-thirds strength (<code>-0.67×</code>).</li>
+    <li><strong>14 days ago (half-life)</strong>: half strength (<code>-0.50×</code>).</li>
+    <li><strong>30 days ago</strong>: under one-third strength (<code>-0.32×</code>), fading smoothly toward <code>0</code>.</li>
+  </ul>
+
+  <h3>6. Final score &amp; tie-breakers</h3>
+  <div class="formula-block">total_score = preference_part + vote_boost_part + unplayed_part + play_recency_part</div>
+  <p>
+    Games with zero comparisons across all selected participants are hidden. Ties are broken by most selected participants
+    compared, then alphabetically by game name.
+  </p>
+</section>

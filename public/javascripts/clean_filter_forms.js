@@ -64,7 +64,10 @@
     });
 
     const query = params.toString();
-    const action = form.getAttribute("action") || window.location.pathname;
-    window.location.assign(query ? `${action}?${query}` : action);
+    const rawAction = form.getAttribute("action") || window.location.pathname;
+    const [baseAction, hash] = rawAction.split("#");
+    const querySuffix = query ? `?${query}` : "";
+    const hashSuffix = hash ? `#${hash}` : "";
+    window.location.assign(`${baseAction}${querySuffix}${hashSuffix}`);
   });
 })();

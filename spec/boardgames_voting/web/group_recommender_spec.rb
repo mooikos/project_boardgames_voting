@@ -158,4 +158,55 @@ RSpec.describe BoardgamesVoting::Web do
       end
     end
   end
+
+  describe "GET /groups/:group_id/recommender/guide" do
+    before { sign_in }
+
+    it "renders the scoring guide and interactive 4-player, 6-game sandbox for group members" do
+      group = create_friday_group_with_bob
+
+      get "/groups/#{group.id}/recommender/guide"
+
+      ranked_html = last_response.body.split('<ol class="item-list">', 2).last
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).to include(
+        "How Recommendations Are Scored",
+        "href=\"/groups/#{group.id}/recommender\"",
+        "Active baseline (<code>min_comparisons</code>): <strong>2</strong>"
+      )
+      expect(ranked_html.index("Harbor Traders")).to be < ranked_html.index("Meadows &amp; Mills")
+    end
+
+    it "updates sandbox rankings and min_comparisons from query parameters" do
+      group = create_friday_group_with_bob
+
+      get "/groups/#{group.id}/recommender/guide", play_recency_weight: "0", participant_ids: %w[1 2 3]
+
+      ranked_html = last_response.body.split('<ol class="item-list">', 2).last
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).to include("Active baseline (<code>min_comparisons</code>): <strong>4</strong>")
+      expect(ranked_html.index("Meadows &amp; Mills")).to be < ranked_html.index("Harbor Traders")
+    end
+
+    it "returns 404 for non-members and 400 for invalid group IDs" do
+      other_group = app.groups_repo.create(name: "Secret Crew", creator_id: bob.id)
+
+      get "/groups/#{other_group.id}/recommender/guide"
+      expect(last_response.status).to eq(404)
+
+      get "/groups/not-an-id/recommender/guide"
+      expect(last_response.status).to eq(400)
+    end
+
+    context "when signed out" do
+      before { sign_out }
+
+      it "redirects to /sessions/new" do
+        get "/groups/1/recommender/guide"
+
+        expect(last_response).to be_redirect
+        expect(last_response.location).to end_with("/sessions/new")
+      end
+    end
+  end
 end
