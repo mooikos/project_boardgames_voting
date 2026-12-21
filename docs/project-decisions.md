@@ -15,7 +15,7 @@ Last updated: 2026-12-15
 - **Explain design rationale & confirm before editing**: State the design idea and class responsibilities, list planned files, and wait for explicit approval before modifying files.
 - **Diff & commit cadence**: Show the exact diff and explain each change after every micro-step, verify tests, and make a small, focused git commit.
 - **Commented configuration**: Keep config/setup files cleanly commented with concise, generic category headers.
-- Maintain living documentation (`AGENTS.md`, `docs/project-decisions.md`, `docs/setup-history.md`, `docs/database-indexes.md`, `docs/domain-entities.md`, and project-agnostic `docs/playbook/`) so work can always be resumed cleanly.
+- Maintain living documentation (`AGENTS.md`, `docs/project-decisions.md`, `docs/setup-history.md`, `docs/database-indexes.md`, `docs/domain-entities.md`) and loop reusable methodology/Ruby learnings back to the centralized playbook (`/Users/massimiliano.devivo/projects/_me/project_personal_ruby_playbook`) so work can always be resumed cleanly.
 
 ### Stack & Infrastructure
 - **Ruby**: `3.4.13` via `asdf` (`.tool-versions`).
