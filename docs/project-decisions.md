@@ -11,26 +11,14 @@ Last updated: 2026-12-15
 ## 2. Recorded Decisions
 
 ### Working Process
-- Build in **micro-steps (1–3 small files at a time)** so every single change is easy to follow.
-- **Explain design rationale & confirm before editing**: State the design idea and class responsibilities, list planned files, and wait for explicit approval before modifying files.
-- **Diff & commit cadence**: Show the exact diff and explain each change after every micro-step, verify tests, and make a small, focused git commit.
-- **Commented configuration**: Keep config/setup files cleanly commented with concise, generic category headers.
-- Maintain living documentation (`AGENTS.md`, `docs/project-decisions.md`, `docs/setup-history.md`, `docs/database-indexes.md`, `docs/domain-entities.md`) and loop reusable methodology/Ruby learnings back to the centralized playbook (`/Users/massimiliano.devivo/projects/_me/project_personal_ruby_playbook`) so work can always be resumed cleanly.
+- Follows the centralized personal Ruby playbook at `/Users/massimiliano.devivo/projects/_me/project_personal_ruby_playbook` (workflow, coding style, testing, security, UI, and deployment standards), looping reusable learnings back there while maintaining this repo's living project docs (`AGENTS.md`, `docs/project-decisions.md`, `docs/setup-history.md`, `docs/database-indexes.md`, `docs/domain-entities.md`, `docs/scoring.md`).
 
 ### Stack & Infrastructure
 - **Ruby**: `3.4.13` via `asdf` (`.tool-versions`).
-- **Web Framework**: Modular Sinatra (`sinatra` 4 + `puma`, server-rendered ERB, minimal bespoke CSS & vanilla JS, zero Node build pipeline). Route groups live in Sinatra `register` extension modules under `app/routes/*.rb` (`bgg`, `boardgames`, `rankings`, `sessions`, `users`, `votes`), registered alphabetically in `app/web.rb` (with `enable :method_override` for `DELETE` / `PATCH` forms), with `<path>_<verb>` route helper names (`boardgames_get`, `boardgames_new_get`, `bgg_search_get`, `votes_new_get`, `sessions_delete`, etc.). See `docs/domain-entities.md` for the complete resource and projection map.
-- **Database**: Local PostgreSQL 19 via Docker Compose (`postgres:19`, port `5432`), accessed via **Sequel** (`sequel` + `pg`).
-- **Primary Keys**: Standard PostgreSQL `BIGSERIAL` (`bigint`) primary keys with foreign keys.
-- **Database Schema & Indexing**: Keep migrations and repository operations **database-agnostic** (standard Sequel types like `DateTime` rather than vendor-specific `"timestamptz"`, simple `#create` inserts rather than vendor-specific `ON CONFLICT` upserts, standard portable indexes without PostgreSQL-only `CONCURRENTLY`). Always bound repository list queries with sensible `limit:` / `offset:` defaults instead of unbounded `.all` calls. Keep initial tables minimal/YAGNI (`boardgames`: `id`, `bgg_id`, `name`, `thumbnail_url`, `image_url`, timestamps; `votes`: `voter_id`, `left_id`, `right_id`, `outcome`, `recorded_at`). Follow YAGNI on indexes (never add speculative or test-driven indexes) and maintain `docs/database-indexes.md` whenever queries or indexes change.
-- **Deployment Target**: Fly.io (planned in Phase 4C, using `ENV["DATABASE_URL"]` and `GET /up` health check).
-- **Testing**:
-  - RSpec split into `spec:fast` (`rack-test` + unit specs), `spec:ui` (pure Selenium WebDriver + Chrome + lightweight Page Objects), and `spec:all`.
-  - Endpoint specs split by route group (`spec/boardgames_voting/web/*_spec.rb`).
-  - External boundaries mocked with verified `instance_double`s and single-step `expect(...).to receive(...).and_return(...)` (`EnforcedStyle: receive`).
-  - External network calls blocked globally via `WebMock` (`allow_localhost: true`).
-  - Test DB rows cleaned uniformly in `spec/support/database_helper.rb`.
-- **Static Analysis & Debugging**: `rubocop` (+ `rubocop-rspec`, `rubocop-performance`, `rubocop-rake`, `rubocop-sequel`), `bundler-audit` (`rake quality:all`), and Ruby's `debug` gem. *(Skip `brakeman` since it is Rails-specific and does not apply to Sinatra; rely on RuboCop `Security/*` cops, `bundler-audit`, and Sinatra's `Rack::Protection`.)*
+- **Web Framework**: Modular Sinatra (`sinatra` 4 + `puma`, server-rendered ERB, **Tabletop Warm** CSS, minimal vanilla JS). Route modules live under `app/routes/*.rb`, registered alphabetically in `app/web.rb`; see `docs/domain-entities.md` for the complete resource and projection map.
+- **Database**: Local PostgreSQL 19 via Docker Compose (`postgres:19`, port `5432`) and production **Neon PostgreSQL**, accessed via **Sequel** (`sequel` + `pg`) with `BIGSERIAL` PKs and query indexes tracked in `docs/database-indexes.md`.
+- **Deployment Target**: Fly.io (`boardgames-voting.fly.dev`, `fra`, `256mb` VM) + Neon Free Plan (`eu-central-1`).
+- **Testing & Quality**: RSpec (`spec:fast` + pure Selenium Chrome `spec:ui` + `spec:all`), `WebMock`, RuboCop (`performance`, `rake`, `rspec`, `sequel`), `bundler-audit` (`rake quality:all`), and Ruby's `debug` gem (conventions in the central playbook).
 
 ### Reusable `PairwiseVoting` Module (`lib/pairwise_voting/`)
 - Kept as a clean, framework-agnostic plain Ruby module inside `lib/pairwise_voting/` + anonymized `spec/pairwise_voting/` (YAGNI: no `.gemspec` or separate local gem runner until a second project actually needs it).
@@ -80,7 +68,6 @@ Last updated: 2026-12-15
   - Game ownership (`users_owned`, `POST /users/me/owned`, `DELETE /users/me/owned/:boardgame_id`) toggled via lightweight auto-submitting checkboxes on `/boardgames` (hidden when signed out) with a right-aligned `"Show only owned by me (N)"` filter; ownership is strictly a filter and never alters preference scores.
   - Cached BGG `/xmlapi2/thing?stats=1` gameplay metadata (`min_players`, `max_players`, `min_playtime`, `max_playtime`, `complexity`) stored on `boardgames` on import, backfillable in batches of 20 via `bundle exec rake bgg:backfill_metadata`, displayed as calm `.meta-chip` pills, and powering `Boardgames::MetadataFilter` on both `/rankings` and `/groups/:group_id/recommender`.
   - Fair, composable weighted `Groups::Ranker` (`NormalizedPreferenceSumRule`, `UnplayedMembersRule`, `ScoringWeights`): full scoring formulas, worked examples, and extension hooks live in [docs/scoring.md](scoring.md).
-- **Page Objects as Living Design Documentation**: Structure `spec/ui/page_objects/*.rb` with clear `# Elements`, `# Actions`, and `# Queries` sections using plain domain-level element/action names so each Page Object documents the screen's UI contract.
 - **Pair Selection (Swiss-Style Similar-Score Pairing)**: `PairwiseVoting::PairSelector` picks the least-compared active item first (so new/uncompared items surface immediately), then picks its uncompared partner with the closest current score (ties broken by fewest comparisons), helping rankings converge faster.
 - **Production Database & Hosting**:
   - External **Neon PostgreSQL Free Plan** (AWS `eu-central-1` Frankfurt, direct `DATABASE_URL` stored as a Fly secret, automatic scale-to-zero after 5 minutes idle) with Sequel `:connection_validator` (`30s` timeout) for seamless reconnects on cold wakeups.
