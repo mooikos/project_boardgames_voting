@@ -24,7 +24,7 @@ module BoardgamesVoting
 
           @pending_invitations = settings.group_invitations_repo.for_group(@group.id)
           @recent_events = settings.group_invitations_repo.events_for_group(@group.id)
-          erb :"groups/invitations"
+          erb :"groups/invitations/index"
         end
 
         def groups_invitations_new_get
@@ -33,7 +33,7 @@ module BoardgamesVoting
 
           @query = params[:query].to_s.strip
           @search_results = search_invite_candidates(group_id: @group.id, query: @query)
-          erb :"groups/invitations_new"
+          erb :"groups/invitations/new"
         end
 
         def groups_invitations_post

@@ -16,7 +16,7 @@ module BoardgamesVoting
       module Helpers
         def users_me_group_invitations_get
           @invitations = settings.group_invitations_repo.for_invitee(current_user.id)
-          erb :users_group_invitations
+          erb :"users/group_invitations"
         end
 
         def users_me_group_invitations_delete
