@@ -68,12 +68,14 @@ RSpec.describe "Page: /groups/:group_id/recommender" do
     end
   end
 
-  it "links from the ? help popover to the full scoring guide" do
+  it "opens the full scoring guide in a new tab from the ? help popover" do
     with_browser(app) do |driver, base_url, wait|
       recommender_page = visit_recommender_page(driver:, base_url:, wait:)
       guide_page = UiPages::GroupRecommenderGuidePage.new(driver:, base_url:, wait:)
 
       recommender_page.open_help.click_help_guide_link
+      wait.until { driver.window_handles.size == 2 }
+      driver.switch_to.window(driver.window_handles.last)
       expect(guide_page).to be_loaded
 
       guide_page.click_back_to_recommender

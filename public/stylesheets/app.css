@@ -434,11 +434,31 @@ button.nav-menu-danger[type="submit"]:hover {
   padding: 1.25rem;
   border-top: 1px solid var(--border);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
   font-size: 0.85rem;
   color: var(--text-muted);
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.footer-links a {
+  color: var(--text-muted);
+}
+
+.footer-links a:hover {
+  color: var(--accent);
+}
+
+.footer-attribution {
+  margin-left: auto;
 }
 
 .app-footer img {
@@ -1164,6 +1184,15 @@ button[type="submit"]:hover {
 .field-narrow {
   flex: 0 0 8.5rem;
   min-width: 7.5rem;
+}
+
+.form-stack > .field {
+  flex: 0 0 auto;
+}
+
+.form-stack > .field-narrow {
+  flex: 0 0 auto;
+  max-width: 14rem;
 }
 
 .checkbox-row {
