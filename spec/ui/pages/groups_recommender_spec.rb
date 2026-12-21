@@ -2,6 +2,7 @@
 
 require_relative "../../support/selenium_server"
 require_relative "../../support/ui_login_helper"
+require_relative "../page_objects/group_recommender_guide_page"
 require_relative "../page_objects/group_recommender_page"
 
 RSpec.describe "Page: /groups/:group_id/recommender" do
@@ -54,13 +55,29 @@ RSpec.describe "Page: /groups/:group_id/recommender" do
       recommender_page = visit_recommender_page(driver:, base_url:, wait:)
 
       recommender_page.open_help
-      expect(recommender_page.help_panel.text).to include("How group recommendations are scored")
+      expect(recommender_page.help_panel.text).to include(
+        "How group recommendations are scored", "Everyone gets an equal voice"
+      )
+      expect(recommender_page.help_panel.text).not_to include("min_comparisons", "log10")
       recommender_page.help_toggle.click
 
       recommender_page.open_scoring_weights.enter_vote_boost_weight("1").enter_unplayed_weight("0.5").submit_filters
 
       expect(recommender_page.current_url).to end_with("/recommender?vote_boost_weight=1&unplayed_weight=0.5")
       expect(recommender_page.ranking_entries.first).to include(wingspan.name, "score: 1.98")
+    end
+  end
+
+  it "links from the ? help popover to the full scoring guide" do
+    with_browser(app) do |driver, base_url, wait|
+      recommender_page = visit_recommender_page(driver:, base_url:, wait:)
+      guide_page = UiPages::GroupRecommenderGuidePage.new(driver:, base_url:, wait:)
+
+      recommender_page.open_help.click_help_guide_link
+      expect(guide_page).to be_loaded
+
+      guide_page.click_back_to_recommender
+      expect(recommender_page).to be_loaded
     end
   end
 end

@@ -1,7 +1,7 @@
 <%= erb :"groups/_header", layout: false, locals: {
       active_tab: :recommender,
       subtitle: "Find the best game for tonight's players.",
-      help_partial: :_recommender_help
+      help_partial: :"groups/recommender/_help"
     } %>
 
 <section class="card">
@@ -89,7 +89,7 @@
                 data-default-value="1"
               >
             </div>
-            <p class="field-hint">Multiplier for combined normalized member preferences (default 1.0).</p>
+            <p class="field-hint">How strongly the group's favorite games drive the list (default 1.0).</p>
           </div>
 
           <div class="weight-control">
@@ -115,7 +115,7 @@
                 data-default-value="0"
               >
             </div>
-            <p class="field-hint">Gives active voters a gentle edge starting at 1.0× and growing with total comparisons (default 0.0 = equal weight).</p>
+            <p class="field-hint">At 0.0 everyone gets an equal voice; raise it to give a gentle edge to players who have compared more games.</p>
           </div>
 
           <div class="weight-control">
@@ -141,7 +141,7 @@
                 data-default-value="0"
               >
             </div>
-            <p class="field-hint">Negative penalizes games participants haven't played; positive boosts them to try something new.</p>
+            <p class="field-hint">Negative favors games everyone has played; positive boosts games someone hasn't tried yet (default 0.0).</p>
           </div>
 
           <div class="weight-control">
@@ -167,9 +167,13 @@
                 data-default-value="0.5"
               >
             </div>
-            <p class="field-hint">Cools down recently played games so favorites rotate over time; halves at 14 days (default 0.5, 0 = off).</p>
+            <p class="field-hint">Gently cools down recently logged games so favorites rotate over time, fading over a few weeks (default 0.5, 0 = off).</p>
           </div>
         </div>
+        <p class="field-hint">
+          Want to see how these weights combine?
+          <a href="/groups/<%= @group.id %>/recommender/guide">Open the scoring guide &amp; interactive sandbox →</a>
+        </p>
       </div>
     </details>
 

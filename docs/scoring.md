@@ -2,6 +2,8 @@
 
 How **Boardgames Voting** turns individual pairwise comparisons into personal rankings and fair, customizable group game recommendations.
 
+> **Maintenance rule**: Whenever recommender scoring rules, weights, defaults, or formulas change, update `app/views/groups/recommender/guide.erb`, `app/views/groups/recommender/_help.erb`, `lib/boardgames_voting/groups/recommender_guide_sandbox.rb`, and this document together so players always see accurate explanations and sandbox results.
+
 ---
 
 ## 1. Personal Pairwise Scoring (`PairwiseVoting`)

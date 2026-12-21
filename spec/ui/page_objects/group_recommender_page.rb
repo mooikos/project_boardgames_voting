@@ -46,6 +46,11 @@ module UiPages
     def play_recency_weight_input = wait.until { driver.find_element(id: "weight-play-recency") }
     def update_button = driver.find_element(css: 'main form button[type="submit"]')
     def ranking_rows = driver.find_elements(css: "main ol.item-list li")
+    def help_guide_link = wait.until { help_panel.find_element(css: 'a[href$="/recommender/guide"]') }
+
+    def weights_guide_link
+      wait.until { driver.find_element(css: 'details.collapsible-section a[href$="/recommender/guide"]') }
+    end
 
     def log_play_link(game_name)
       row = wait.until { ranking_rows.find { |item| item.text.include?(game_name) } }
@@ -103,6 +108,14 @@ module UiPages
 
     def click_group_details
       group_details_link.click
+    end
+
+    def click_help_guide_link
+      help_guide_link.click
+    end
+
+    def click_weights_guide_link
+      weights_guide_link.click
     end
 
     # Queries

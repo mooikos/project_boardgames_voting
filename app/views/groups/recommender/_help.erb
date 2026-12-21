@@ -1,0 +1,18 @@
+<details class="help-disclosure">
+  <summary class="help-trigger" aria-label="How group recommendations are scored" title="How group recommendations are scored">?</summary>
+  <div class="help-panel">
+    <p><strong>How group recommendations are scored</strong></p>
+    <p>Recommendations are built only from the players checked above, using their personal game comparisons.</p>
+    <ul>
+      <li><strong>Everyone gets an equal voice</strong>: each player's votes are balanced so someone who compared 100 games does not drown out someone who compared 5. Games a player has not compared yet simply add no points from them.</li>
+      <li><strong>Preference score</strong> (default 1.0): how strongly the group's favorite games drive the list.</li>
+      <li><strong>More votes boost</strong> (default 0.0): at 0, everyone has equal say; turn it up to give a gentle extra voice to players who have compared more games.</li>
+      <li><strong>Unplayed games</strong> (default 0.0): slide negative to stick to games everyone knows, or positive to bring up games someone at the table has not tried yet.</li>
+      <li><strong>Play rotation</strong> (default 0.5): gently bumps down games logged recently so favorites rotate across game nights, fading over a few weeks (set to 0 to ignore play history).</li>
+      <li><strong>Owned-only filter</strong>: hides games nobody in tonight's group owns — it only filters the list and never changes scores.</li>
+    </ul>
+    <p>
+      <a href="/groups/<%= @group.id %>/recommender/guide">Read the full scoring guide &amp; try an interactive example →</a>
+    </p>
+  </div>
+</details>
