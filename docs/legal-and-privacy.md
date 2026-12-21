@@ -57,8 +57,8 @@ All legal and privacy pages must be **publicly accessible without logging in** a
    - Operator contact details (injected via `OPERATOR_NAME` / `OPERATOR_CONTACT_EMAIL` ENV secrets, never hardcoded in git).
    - Data inventory, legal basis, retention, 30-day DSR workflow, cookie disclosure, sub-processors (including `cf.geekdo-images.com`), and GDPR rights (access, rectification, erasure, restriction, portability, objection, right to lodge a complaint with a supervisory authority).
 2. **Legal Notice / Imprint (`GET /legal`, German DDG §5 & MStV §18)**:
-   - Purely private, invite-only friends/family sites with zero monetization and no public editorial content are generally exempt.
-   - **Mandatory as soon as ads, PayPal donations, public registration, or public editorial content exist**: full name (`OPERATOR_NAME`), summonable postal address (`OPERATOR_ADDRESS`), and fast electronic contact (`OPERATOR_CONTACT_EMAIL`), plus tax/VAT ID if applicable.
+   - Purely private, invite-only friends/family sites with zero monetization and no public editorial content are generally exempt; setting only a secondary `OPERATOR_CONTACT_EMAIL` is sufficient while private and non-commercial.
+   - **Mandatory as soon as ads, PayPal donations, public registration, or public editorial content exist**: full name (`OPERATOR_NAME`), summonable postal address (`OPERATOR_ADDRESS`, *ladungsfähige Anschrift* — a plain PO Box / *Postfach* is not accepted), and fast electronic contact (`OPERATOR_CONTACT_EMAIL`), plus tax/VAT ID if applicable. To keep a personal residential address private, solo developers can rent a compliant virtual business address / *Impressum-Service* authorized to accept legal mail.
 3. **BoardGameGeek XML API Terms of Use (Contractual)**:
    - Keep the official **"Powered by BoardGameGeek"** logo (`public/images/powered-by-bgg-rgb.svg`) linked to `https://boardgamegeek.com` in the global footer.
    - Cache game metadata locally in PostgreSQL and never use BGG data for AI/LLM training.

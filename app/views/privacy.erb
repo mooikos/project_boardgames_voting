@@ -7,10 +7,14 @@
 
 <section class="card guide-section">
   <h2>1. Operator &amp; contact</h2>
-  <% if @operator.any_configured? %>
+  <% if !@operator.name.empty? %>
     <p>
-      This application is operated by
-      <% unless @operator.name.empty? %><strong><%= h(@operator.name) %></strong><% end %><% unless @operator.contact_email.empty? %><% unless @operator.name.empty? %> (<% end %><a href="mailto:<%= h(@operator.contact_email) %>"><%= h(@operator.contact_email) %></a><% unless @operator.name.empty? %>)<% end %><% end %>.
+      This application is operated by <strong><%= h(@operator.name) %></strong><% unless @operator.contact_email.empty? %> (<a href="mailto:<%= h(@operator.contact_email) %>"><%= h(@operator.contact_email) %></a>)<% end %>.
+    </p>
+  <% elsif !@operator.contact_email.empty? %>
+    <p>
+      For privacy questions or data requests, contact
+      <a href="mailto:<%= h(@operator.contact_email) %>"><%= h(@operator.contact_email) %></a>.
     </p>
   <% else %>
     <p>Operator contact details are configured via server environment variables in production deployments.</p>
