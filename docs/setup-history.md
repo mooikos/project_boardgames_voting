@@ -45,9 +45,12 @@ fly apps create <your-app-name>
 # 3. Create a Neon project in AWS eu-central-1 (Frankfurt) and copy the direct DATABASE_URL,
 #    then set all required production secrets on Fly.io
 fly secrets set \
+  BGG_API_TOKEN="<your-bgg-api-token>" \
   DATABASE_URL="postgres://<neon-direct-connection-string>" \
-  SESSION_SECRET="$(ruby -rsecurerandom -e 'puts SecureRandom.hex(64)')" \
-  BGG_API_TOKEN="<your-bgg-api-token>"
+  OPERATOR_ADDRESS="<your-postal-address>" \
+  OPERATOR_CONTACT_EMAIL="<your-contact-email>" \
+  OPERATOR_NAME="<your-full-name>" \
+  SESSION_SECRET="$(ruby -rsecurerandom -e 'puts SecureRandom.hex(64)')"
 
 # 4. Deploy a single machine (runs `bundle exec rake db:migrate` via release_command first)
 fly deploy --ha=false

@@ -44,6 +44,8 @@ Living documentation of every domain entity, derived projection, and external in
 | Route | Access | Purpose |
 | --- | --- | --- |
 | `GET /` | Public | Redirects signed-in users to `/votes/new`; renders the logged-out comparison showcase (`home.erb`) with mockup matchups and *How it works* for signed-out visitors. |
+| `GET /privacy` | Public | GDPR Privacy Notice (`app/views/privacy.erb`) detailing data inventory, strictly necessary cookies, sub-processors, retention, 30-day DSR rights, and operator contact (`OPERATOR_*` ENV secrets). |
+| `GET /legal` | Public | Legal Notice / Imprint (`app/views/legal.erb`) displaying provider details (`OPERATOR_*` ENV secrets), disclaimer, and BGG attributions. |
 | `GET /up` | Public | Health check verifying database connectivity (`200 ok`). |
 
 ## Planned Future Entities & Projections

@@ -1,0 +1,79 @@
+<div class="page-header">
+  <div>
+    <h1>Privacy Notice</h1>
+    <p class="subtitle">How Boardgames Voting handles your personal data, cookies, and privacy rights (GDPR).</p>
+  </div>
+</div>
+
+<section class="card guide-section">
+  <h2>1. Operator &amp; contact</h2>
+  <% if @operator.any_configured? %>
+    <p>
+      This application is operated by
+      <% unless @operator.name.empty? %><strong><%= h(@operator.name) %></strong><% end %><% unless @operator.contact_email.empty? %><% unless @operator.name.empty? %> (<% end %><a href="mailto:<%= h(@operator.contact_email) %>"><%= h(@operator.contact_email) %></a><% unless @operator.name.empty? %>)<% end %><% end %>.
+    </p>
+  <% else %>
+    <p>Operator contact details are configured via server environment variables in production deployments.</p>
+  <% end %>
+  <p>
+    For full provider identification, see our <a href="/legal">Legal notice</a>.
+  </p>
+</section>
+
+<section class="card guide-section section-spacer">
+  <h2>2. Personal data we store &amp; why</h2>
+  <ul>
+    <li><strong>Account data</strong> (email address, display name, and salted <code>bcrypt</code> password hash): used to authenticate your account and display your name inside groups you join (GDPR Art. 6(1)(b)).</li>
+    <li><strong>Gameplay preferences &amp; library</strong> (pairwise game comparisons, owned-game flags, expansion player counts, and unplayed markers): used to build your personal rankings and group game recommendations (GDPR Art. 6(1)(b)).</li>
+    <li><strong>Playgroup collaboration</strong> (groups, memberships, invitations, membership/invitation event log, and logged group plays): used to run shared group recommendations and play-history rotation (GDPR Art. 6(1)(b)).</li>
+    <li><strong>Signup invite usage</strong> (SHA-256 hash of a consumed invite code and redemption timestamp): used to prevent invite abuse (GDPR Art. 6(1)(f)).</li>
+    <li><strong>Security rate-limiting</strong> (client IP address kept briefly in RAM for 60-second request windows and short-lived hosting logs): used to protect against brute-force and abuse (GDPR Art. 6(1)(f)).</li>
+  </ul>
+  <p>We do <strong>not</strong> sell your data and we do <strong>not</strong> send marketing or newsletter emails.</p>
+</section>
+
+<section class="card guide-section section-spacer">
+  <h2>3. Cookies &amp; browser storage</h2>
+  <p>
+    Boardgames Voting uses <strong>no analytics, no advertising scripts, and no third-party tracking cookies</strong>.
+    Because we only use strictly necessary storage, no cookie consent banner is required (EU ePrivacy Art. 5(3) / TDDDG §25):
+  </p>
+  <ul>
+    <li><strong><code>boardgames_voting.session</code></strong> (signed <code>HttpOnly</code>, <code>SameSite=Lax</code>, <code>Secure</code> cookie, 30-day expiry): keeps you signed in, carries CSRF protection tokens, and displays one-time status notices.</li>
+    <li><strong>Browser <code>sessionStorage</code></strong> (<code>bgv:scroll:*</code>): temporarily remembers scroll position across form reloads and is cleared immediately after scrolling back.</li>
+  </ul>
+</section>
+
+<section class="card guide-section section-spacer">
+  <h2>4. Hosting &amp; external services</h2>
+  <ul>
+    <li><strong>Fly.io (Frankfurt, EU — <code>fra</code>)</strong>: application hosting and HTTPS edge termination.</li>
+    <li><strong>Neon PostgreSQL (Frankfurt, EU — <code>eu-central-1</code>)</strong>: managed PostgreSQL database hosting.</li>
+    <li><strong>BoardGameGeek (<code>boardgamegeek.com</code> &amp; <code>cf.geekdo-images.com</code>)</strong>: game metadata is fetched server-side without sending user data. Game cover images load directly from <code>cf.geekdo-images.com</code> in your browser, which transmits your IP address and browser User-Agent to BoardGameGeek's image CDN.</li>
+  </ul>
+</section>
+
+<section class="card guide-section section-spacer">
+  <h2>5. Retention &amp; your GDPR rights</h2>
+  <p>
+    Your account and gameplay data are kept only as long as your account remains active. You can update your display name
+    anytime under <a href="/users/me/edit">Account settings</a>, delete individual comparisons or plays directly in the app,
+    or leave groups at any time.
+  </p>
+  <p>
+    Under the GDPR, you have the right to request <strong>access</strong>, <strong>rectification</strong>,
+    <strong>erasure (account deletion)</strong>, <strong>restriction of processing</strong>, <strong>data portability</strong>,
+    and to <strong>object</strong> to processing, as well as the right to lodge a complaint with a data protection
+    supervisory authority.
+  </p>
+  <p>
+    To request an export or full deletion of your account, contact
+    <% if @operator.contact_email.empty? %>
+      the site operator.
+    <% else %>
+      <a href="mailto:<%= h(@operator.contact_email) %>"><%= h(@operator.contact_email) %></a>.
+    <% end %>
+    Requests are handled within 30 days.
+  </p>
+  <p class="field-hint">Last updated: 2026-12-21</p>
+</section>

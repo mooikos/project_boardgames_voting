@@ -1392,3 +1392,9 @@ select {
   color: var(--text-muted);
   background: var(--surface-subtle);
 }
+
+.legal-address {
+  font-style: normal;
+  white-space: pre-line;
+  margin: 0;
+}

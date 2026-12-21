@@ -15,6 +15,7 @@ require_relative "../lib/boardgames_voting/group_plays/repository"
 require_relative "../lib/boardgames_voting/groups/ranker"
 require_relative "../lib/boardgames_voting/groups/recommender_guide_sandbox"
 require_relative "../lib/boardgames_voting/groups/repository"
+require_relative "../lib/boardgames_voting/operator_info"
 require_relative "../lib/boardgames_voting/security/csrf_protection"
 require_relative "../lib/boardgames_voting/signup_invite_codes/repository"
 require_relative "../lib/boardgames_voting/users/repository"
@@ -29,6 +30,8 @@ require_relative "routes/group_memberships"
 require_relative "routes/group_plays"
 require_relative "routes/group_recommender"
 require_relative "routes/groups"
+require_relative "routes/legal"
+require_relative "routes/privacy"
 require_relative "routes/rankings"
 require_relative "routes/sessions"
 require_relative "routes/users"
@@ -229,6 +232,8 @@ module BoardgamesVoting
     register Routes::GroupPlays
     register Routes::GroupRecommender
     register Routes::Groups
+    register Routes::Legal
+    register Routes::Privacy
     register Routes::Rankings
     register Routes::Sessions
     register Routes::Users

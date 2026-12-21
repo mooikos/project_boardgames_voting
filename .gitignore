@@ -5,6 +5,7 @@
 # Environment variables
 .env
 .env.*
+!.env.example
 
 # macOS
 .DS_Store

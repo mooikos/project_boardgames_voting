@@ -13,10 +13,10 @@ primary_region = "fra"
 # Non-secret runtime defaults (secrets live in `fly secrets`)
 [env]
   APP_ENV = "production"
-  RACK_ENV = "production"
+  DB_POOL_SIZE = "5"
   PORT = "8080"
   PUMA_THREADS = "5"
-  DB_POOL_SIZE = "5"
+  RACK_ENV = "production"
   REQUIRE_SIGNUP_INVITE = "true"
 
 # Public HTTPS service with bounded request concurrency to shed overload at the edge

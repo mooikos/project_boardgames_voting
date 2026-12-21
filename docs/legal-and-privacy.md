@@ -6,7 +6,7 @@
 - **Review cadence**: Every **3 months** (`Next review due: 2027-03-21`) **or immediately on any trigger event below**.
 - **Reference checklist**: [GDPR for Small Businesses (gdprregulation.eu)](https://www.gdprregulation.eu/gdpr-for-small-businesses)
 
-> **AI Periodic Review Rule**: Whenever working on this repository, check the `Last reviewed` date above. If more than **3 months** have elapsed — or if the current task touches any trigger event listed in Section 6 — proactively alert the user, re-research current EU/German web privacy laws and BoardGameGeek API Terms of Use, update this document (and `app/views/legal/*`), and bump `Last reviewed` + `Next review due`.
+> **AI Periodic Review Rule**: Whenever working on this repository, check the `Last reviewed` date above. If more than **3 months** have elapsed — or if the current task touches any trigger event listed in Section 6 — proactively alert the user, re-research current EU/German web privacy laws and BoardGameGeek API Terms of Use, update this document (and `app/views/privacy.erb` / `app/views/legal.erb`), and bump `Last reviewed` + `Next review due`.
 
 ---
 
